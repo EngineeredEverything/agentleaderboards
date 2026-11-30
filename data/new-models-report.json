@@ -1,126 +1,126 @@
 {
-  "timestamp": "2026-11-29T17:25:29.750Z",
+  "timestamp": "2026-11-30T21:57:17.791Z",
   "existingCount": 0,
   "newModels": [],
   "recentPapers": [
     {
-      "title": "Know the Design, Pick the Attack: Sentence-Keyed Watermarks for LLMs",
-      "date": "2026-11-25T14:56:55.000Z",
-      "url": "http://arxiv.org/abs/2611.34505v1",
+      "title": "Training with Honeypots: Reshaping How LLMs Fail Under Adversarial Attacks",
+      "date": "2026-11-27T18:52:43.000Z",
+      "url": "http://arxiv.org/abs/2611.37917v1",
       "source": "arxiv"
     },
     {
-      "title": "Any-Rate: Half-Bit Multi-Precision LLM Quantization with Coded Bit-Planes",
-      "date": "2026-11-25T14:01:05.000Z",
-      "url": "http://arxiv.org/abs/2611.34402v1",
+      "title": "GeoGroup: Scalable Geometry-Preserving Dictionary Sharing for LLM Compression",
+      "date": "2026-11-27T18:00:24.000Z",
+      "url": "http://arxiv.org/abs/2611.37838v1",
       "source": "arxiv"
     },
     {
-      "title": "SOLO: Towards Sample-Faithful and Detectable LLM Watermarking under Repeated Sampling via Content-Anchored Single-Owner Contexts",
-      "date": "2026-11-25T11:19:40.000Z",
-      "url": "http://arxiv.org/abs/2611.34190v1",
+      "title": "Explanation-Guided Distillation for Human-Aligned LLM-Judges",
+      "date": "2026-11-27T17:52:26.000Z",
+      "url": "http://arxiv.org/abs/2611.37828v1",
       "source": "arxiv"
     },
     {
-      "title": "Out of Sight, Not Out of Clues: Can Video LLMs Guess from Partial Evidence?",
-      "date": "2026-11-25T10:30:08.000Z",
-      "url": "http://arxiv.org/abs/2611.34126v1",
+      "title": "Same Change, Different Meaning: A Paired Audit of Epistemic Drift in LLM Rewrites",
+      "date": "2026-11-27T16:41:34.000Z",
+      "url": "http://arxiv.org/abs/2611.37726v1",
       "source": "arxiv"
     },
     {
-      "title": "Too Smart for Its Own Good? Cognitive Fidelity and Competence Leakage in LLM Simulations of Young Learners",
-      "date": "2026-11-25T09:22:32.000Z",
-      "url": "http://arxiv.org/abs/2611.34042v1",
+      "title": "Can an LLM Reason Like a Lawyer? Benchmarking the ability of LLMs to map the facts of a case to the elements of the applicable legal rule",
+      "date": "2026-11-27T16:27:27.000Z",
+      "url": "http://arxiv.org/abs/2611.37706v1",
       "source": "arxiv"
     },
     {
-      "title": "JHealthBench-L: Clinician-Reviewed Localization of HealthBench for Rubric-Based Medical LLM Evaluation in Japan",
-      "date": "2026-11-25T09:12:36.000Z",
-      "url": "http://arxiv.org/abs/2611.34024v1",
+      "title": "Prompt Geometry: Pullback Fisher Metrics for LLM Interpretability",
+      "date": "2026-11-27T13:53:08.000Z",
+      "url": "http://arxiv.org/abs/2611.37472v1",
       "source": "arxiv"
     },
     {
-      "title": "Auto-Features: An LLM-Assisted Corpus for Contextual Recognition of Standard and Optional Car Features",
-      "date": "2026-11-25T08:36:24.000Z",
-      "url": "http://arxiv.org/abs/2611.33974v1",
+      "title": "Scaling Laws for LLM Memory Sparsity",
+      "date": "2026-11-27T13:52:57.000Z",
+      "url": "http://arxiv.org/abs/2611.37471v1",
       "source": "arxiv"
     },
     {
-      "title": "Fine-Tuning Without Gradients? Closed-Form, LLM-Written Classifiers on a Frozen Encoder",
-      "date": "2026-11-25T08:34:46.000Z",
-      "url": "http://arxiv.org/abs/2611.33972v1",
+      "title": "Reconciling Conflicting Signals in LLM Post-Training",
+      "date": "2026-11-27T12:51:59.000Z",
+      "url": "http://arxiv.org/abs/2611.37385v1",
       "source": "arxiv"
     },
     {
-      "title": "ChemDeduce: Benchmarking LLMs for Unknown Chemical Identification through Interactive Simulated Experiments",
-      "date": "2026-11-25T06:19:38.000Z",
-      "url": "http://arxiv.org/abs/2611.33848v1",
+      "title": "To Optimize or Not to Optimize: When Input Optimization Helps and Hurts LLM Agents",
+      "date": "2026-11-27T12:43:55.000Z",
+      "url": "http://arxiv.org/abs/2611.37373v1",
       "source": "arxiv"
     },
     {
-      "title": "Tells of a Lying Machine: Analyzing LLM-Generated Strategic Dialogue in Chinese Werewolf",
-      "date": "2026-11-25T04:08:20.000Z",
-      "url": "http://arxiv.org/abs/2611.33747v1",
+      "title": "Assessing Cross-lingual Knowledge Conductivity in LLMs",
+      "date": "2026-11-27T12:16:25.000Z",
+      "url": "http://arxiv.org/abs/2611.37344v1",
       "source": "arxiv"
     },
     {
-      "title": "Temporal Weight Surgery: Repairing Video Grounding with LLM Editors",
-      "date": "2026-11-24T19:25:42.000Z",
-      "url": "http://arxiv.org/abs/2611.33339v1",
+      "title": "Schema-Guided LLM Verification and Conflict Resolution between LLM-Based and Data-Driven Causal Discovery",
+      "date": "2026-11-27T12:05:18.000Z",
+      "url": "http://arxiv.org/abs/2611.37328v1",
       "source": "arxiv"
     },
     {
-      "title": "AIChipBench: Benchmarking LLM Agents for Automated AI Accelerator Design",
-      "date": "2026-11-24T18:28:41.000Z",
-      "url": "http://arxiv.org/abs/2611.33093v1",
+      "title": "When Multi-LLM Agreement Misses Shared Errors: Evidence from Debt Covenants in 10-K Filings",
+      "date": "2026-11-27T11:29:51.000Z",
+      "url": "http://arxiv.org/abs/2611.37296v1",
       "source": "arxiv"
     },
     {
-      "title": "FOL-Proof: Verifying LLM Text-to-Logic Translations via Deterministic Semantics",
-      "date": "2026-11-24T18:13:28.000Z",
-      "url": "http://arxiv.org/abs/2611.33078v1",
+      "title": "From Prompt to Variable: How Acceptance, Section, and Label Rules Shape LLM-Extracted Financial Disclosures",
+      "date": "2026-11-27T11:29:10.000Z",
+      "url": "http://arxiv.org/abs/2611.37293v1",
       "source": "arxiv"
     },
     {
-      "title": "Towards Realistic Evaluation of Uncertainty Quantification for LLM-Based Recommender Systems",
-      "date": "2026-11-24T17:48:54.000Z",
-      "url": "http://arxiv.org/abs/2611.33036v1",
+      "title": "Disentangling and Mitigating Biases in LLM-as-a-Judge Evaluation of Summaries",
+      "date": "2026-11-27T11:28:59.000Z",
+      "url": "http://arxiv.org/abs/2611.37292v1",
       "source": "arxiv"
     },
     {
-      "title": "Can a Frontier LLM Repair a Quantized Network by Tool-Free Weight-Space Programming?",
-      "date": "2026-11-24T17:43:09.000Z",
-      "url": "http://arxiv.org/abs/2611.33031v1",
+      "title": "Internal, Verbalised, and Perceived Confidence in Multilingual LLMs",
+      "date": "2026-11-27T11:18:51.000Z",
+      "url": "http://arxiv.org/abs/2611.37283v1",
       "source": "arxiv"
     },
     {
-      "title": "SALSA: Sampling Adversarial Suffixes from Learned Distributions for LLM Safety Assessment",
-      "date": "2026-11-24T17:43:09.000Z",
-      "url": "http://arxiv.org/abs/2611.33030v1",
+      "title": "The Resolution Blind Spot: How Proxy Metrics and LLM-as-a-Judge Mask Forgetting and Reject Pareto-Superior Models in Low-Resource 7B Fine-Tuning",
+      "date": "2026-11-27T09:29:26.000Z",
+      "url": "http://arxiv.org/abs/2611.37140v1",
       "source": "arxiv"
     },
     {
-      "title": "Can LLM Judges Catch Unsafe Clinical Actions? A Fault-Injection Study",
-      "date": "2026-11-24T17:32:40.000Z",
-      "url": "http://arxiv.org/abs/2611.33012v1",
+      "title": "EvidenceAgentBench: rubric-scored evaluation of LLM agents on clinical evidence synthesis",
+      "date": "2026-11-27T09:13:47.000Z",
+      "url": "http://arxiv.org/abs/2611.37125v1",
       "source": "arxiv"
     },
     {
-      "title": "Modeling Bilingual Learning Through LLM Training: A Critical-Period Exploration",
-      "date": "2026-11-24T17:25:04.000Z",
-      "url": "http://arxiv.org/abs/2611.32997v2",
+      "title": "DSArena: Evaluating LLMs as Data Science Agents through Human Preferences",
+      "date": "2026-11-27T04:39:53.000Z",
+      "url": "http://arxiv.org/abs/2611.36888v1",
       "source": "arxiv"
     },
     {
-      "title": "\"I Do Intend to Deliver\": Will LLMs Run a Marketplace Advance-Fee Scam?",
-      "date": "2026-11-24T16:56:34.000Z",
-      "url": "http://arxiv.org/abs/2611.32957v1",
+      "title": "CLASH: Detecting Contradictions in Multi-Document Policy Corpora with a Two-Stage LLM framework",
+      "date": "2026-11-27T01:24:34.000Z",
+      "url": "http://arxiv.org/abs/2611.36774v1",
       "source": "arxiv"
     },
     {
-      "title": "Fresh Keys, Stale Secrets: Numeric Leakage across Linked LLM Prompts",
-      "date": "2026-11-24T16:02:46.000Z",
-      "url": "http://arxiv.org/abs/2611.32864v1",
+      "title": "Assessing LLM Program Reasoning through Equivalence Proofs",
+      "date": "2026-11-26T22:02:35.000Z",
+      "url": "http://arxiv.org/abs/2611.36678v1",
       "source": "arxiv"
     }
   ],
