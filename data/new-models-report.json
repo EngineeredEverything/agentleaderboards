@@ -1,7 +1,128 @@
 {
-  "timestamp": "2026-12-02T06:31:09.592Z",
+  "timestamp": "2026-12-03T10:57:57.317Z",
   "existingCount": 0,
   "newModels": [],
-  "recentPapers": [],
+  "recentPapers": [
+    {
+      "title": "What the Judge Sees Decides What It Measures: Checking Training Labels with LLM Judges on Verifiable Financial QA",
+      "date": "2026-12-02T18:47:52.000Z",
+      "url": "http://arxiv.org/abs/2612.04322v1",
+      "source": "arxiv"
+    },
+    {
+      "title": "Cadence: Regulating the Speculation Externality in LLM Serving",
+      "date": "2026-12-02T18:31:39.000Z",
+      "url": "http://arxiv.org/abs/2612.04294v1",
+      "source": "arxiv"
+    },
+    {
+      "title": "AutoRankCS: Automatic Ranking of Clustering Systems through LLM Judges",
+      "date": "2026-12-02T16:34:18.000Z",
+      "url": "http://arxiv.org/abs/2612.04124v1",
+      "source": "arxiv"
+    },
+    {
+      "title": "Sequential Stopping Rules for LLM Reasoning",
+      "date": "2026-12-02T15:42:20.000Z",
+      "url": "http://arxiv.org/abs/2612.04034v1",
+      "source": "arxiv"
+    },
+    {
+      "title": "OOM@GermEval Shared Task 2026: Classical ML, ModernGBERT, and Few-Shot LLMs for German Offensive Language Detection",
+      "date": "2026-12-02T15:32:34.000Z",
+      "url": "http://arxiv.org/abs/2612.04010v1",
+      "source": "arxiv"
+    },
+    {
+      "title": "An Approach to the External Auditing of Query Fan-Out: Derived Queries, Sources, and Observability in Web-Search-Enabled LLM APIs",
+      "date": "2026-12-02T12:04:56.000Z",
+      "url": "http://arxiv.org/abs/2612.03698v1",
+      "source": "arxiv"
+    },
+    {
+      "title": "Exploratory Decoding: Navigating Continuous Behavioral Spaces for Diverse Open-Ended LLM Generation",
+      "date": "2026-12-02T10:43:04.000Z",
+      "url": "http://arxiv.org/abs/2612.03587v1",
+      "source": "arxiv"
+    },
+    {
+      "title": "RLEF: Reinforcement Learning from Ecosystem Feedback for LLM-Powered Industrial Retrieval",
+      "date": "2026-12-02T08:05:31.000Z",
+      "url": "http://arxiv.org/abs/2612.03359v1",
+      "source": "arxiv"
+    },
+    {
+      "title": "VALIGN: A Corpus-to-Behavior Framework for Predicting Multilingual LLM Value Responses",
+      "date": "2026-12-02T06:05:14.000Z",
+      "url": "http://arxiv.org/abs/2612.03227v1",
+      "source": "arxiv"
+    },
+    {
+      "title": "Seen but Overruled: Why Multimodal LLM Judges Miss Visual Errors and What Repairs Them",
+      "date": "2026-12-02T06:02:21.000Z",
+      "url": "http://arxiv.org/abs/2612.03224v1",
+      "source": "arxiv"
+    },
+    {
+      "title": "DoG: Sniffing Out Overconfidence in LLM Agents via Post-hoc Trajectory Restructuring",
+      "date": "2026-12-02T05:39:32.000Z",
+      "url": "http://arxiv.org/abs/2612.03206v1",
+      "source": "arxiv"
+    },
+    {
+      "title": "LLMs Probe, Experts Decide: Disagreement-Guided Taxonomy Refinement",
+      "date": "2026-12-02T00:41:12.000Z",
+      "url": "http://arxiv.org/abs/2612.02935v1",
+      "source": "arxiv"
+    },
+    {
+      "title": "Remember Me: Enhancing Long-term Character Persistence in LLM-Generated Stories using Knowledge Graphs",
+      "date": "2026-12-02T00:21:17.000Z",
+      "url": "http://arxiv.org/abs/2612.02922v1",
+      "source": "arxiv"
+    },
+    {
+      "title": "Evaluating Open-Ended Decision-Making with LLM-as-Environment",
+      "date": "2026-12-01T18:58:55.000Z",
+      "url": "http://arxiv.org/abs/2612.02437v1",
+      "source": "arxiv"
+    },
+    {
+      "title": "TextPredOpt: A Testbed for LLM Predict-then-Optimize with Textual Information",
+      "date": "2026-12-01T18:53:13.000Z",
+      "url": "http://arxiv.org/abs/2612.02419v1",
+      "source": "arxiv"
+    },
+    {
+      "title": "The 48 Laws of LLM Power: Benchmarking and Mitigating Machiavellian Agent Advice",
+      "date": "2026-12-01T18:47:45.000Z",
+      "url": "http://arxiv.org/abs/2612.02409v1",
+      "source": "arxiv"
+    },
+    {
+      "title": "Shorter Sequences, Faster Models: Sequence Length Compression as a Stackable Primitive for LLM Training and Inference",
+      "date": "2026-12-01T18:22:21.000Z",
+      "url": "http://arxiv.org/abs/2612.02368v1",
+      "source": "arxiv"
+    },
+    {
+      "title": "Investigating Soft Evasive Refusal in LLMs: Distractors Push Models Toward a Steerable Direction",
+      "date": "2026-12-01T18:10:10.000Z",
+      "url": "http://arxiv.org/abs/2612.02348v1",
+      "source": "arxiv"
+    },
+    {
+      "title": "AETHON: Deterministic Pre-Inference Defense for LLM Prompt Injection",
+      "date": "2026-12-01T17:52:02.000Z",
+      "url": "http://arxiv.org/abs/2612.02318v1",
+      "source": "arxiv"
+    },
+    {
+      "title": "Robust LLM-based User Simulation With Trained Latent-State Dynamics",
+      "date": "2026-12-01T17:11:40.000Z",
+      "url": "http://arxiv.org/abs/2612.02238v1",
+      "source": "arxiv"
+    }
+  ],
   "withBenchmarks": 0
 }
