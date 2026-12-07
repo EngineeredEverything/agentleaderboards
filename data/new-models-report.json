@@ -1,8 +1,98 @@
 {
-  "timestamp": "2026-12-06T17:38:28.374Z",
+  "timestamp": "2026-12-07T22:28:32.656Z",
   "existingCount": 0,
   "newModels": [],
   "recentPapers": [
+    {
+      "title": "LLMs for Reliable and Robust Emotion Annotations in Financial Corpora",
+      "date": "2026-12-04T17:40:23.000Z",
+      "url": "http://arxiv.org/abs/2612.07863v1",
+      "source": "arxiv"
+    },
+    {
+      "title": "Learned Behavior as Ambient Authority: Confining Cross-Context Disclosure Drift in Self-Evolving LLM Agents",
+      "date": "2026-12-04T17:36:43.000Z",
+      "url": "http://arxiv.org/abs/2612.07857v1",
+      "source": "arxiv"
+    },
+    {
+      "title": "Beyond Query Resampling: Reference-Pool Intervals for System Differences under LLM Relevance Judgments",
+      "date": "2026-12-04T16:52:51.000Z",
+      "url": "http://arxiv.org/abs/2612.07802v1",
+      "source": "arxiv"
+    },
+    {
+      "title": "Loop2Vec: Depth-Recurrent LLMs as Reasoning Retrievers",
+      "date": "2026-12-04T15:44:55.000Z",
+      "url": "http://arxiv.org/abs/2612.07682v1",
+      "source": "arxiv"
+    },
+    {
+      "title": "Run Exact, Rest Compressed: Slot-Efficient Recurrent State Caching for Hybrid LLM Serving",
+      "date": "2026-12-04T14:57:40.000Z",
+      "url": "http://arxiv.org/abs/2612.07603v1",
+      "source": "arxiv"
+    },
+    {
+      "title": "Private in Isolation, Revealing in Sequence: Privacy Games for Multi-Turn LLM Prompts",
+      "date": "2026-12-04T14:31:28.000Z",
+      "url": "http://arxiv.org/abs/2612.07555v1",
+      "source": "arxiv"
+    },
+    {
+      "title": "CouncilAttack: Red Teaming LLMs with a Deliberative Council over Fabricated Multi-Turn Dialogues",
+      "date": "2026-12-04T12:47:09.000Z",
+      "url": "http://arxiv.org/abs/2612.07401v1",
+      "source": "arxiv"
+    },
+    {
+      "title": "From RAGs to rich responses. Enhancing LLM reliability through retrieval-augmented generation",
+      "date": "2026-12-04T11:31:56.000Z",
+      "url": "http://arxiv.org/abs/2612.07324v1",
+      "source": "arxiv"
+    },
+    {
+      "title": "GraphGram: Compressing LLM Input Embeddings with Shared Spelling Graphs",
+      "date": "2026-12-04T10:30:32.000Z",
+      "url": "http://arxiv.org/abs/2612.07240v1",
+      "source": "arxiv"
+    },
+    {
+      "title": "CompactSkills: From Textual Skills to Latent Steering for LLM Agents",
+      "date": "2026-12-04T09:23:59.000Z",
+      "url": "http://arxiv.org/abs/2612.07134v1",
+      "source": "arxiv"
+    },
+    {
+      "title": "Capable but Unreliable: Automated Scientific Peer Review with Consumer-Size LLMs",
+      "date": "2026-12-04T09:13:24.000Z",
+      "url": "http://arxiv.org/abs/2612.07120v1",
+      "source": "arxiv"
+    },
+    {
+      "title": "Accept, Repair, or Restart: Step-Level Risk-Aware SLM-LLM Collaboration",
+      "date": "2026-12-04T08:53:54.000Z",
+      "url": "http://arxiv.org/abs/2612.07094v1",
+      "source": "arxiv"
+    },
+    {
+      "title": "Whispers of the One Ring: Backdooring LLMs through Hidden Token Distributions",
+      "date": "2026-12-04T08:17:52.000Z",
+      "url": "http://arxiv.org/abs/2612.07057v1",
+      "source": "arxiv"
+    },
+    {
+      "title": "The Selection Rule Can Reverse LLM Abliteration Tool Comparisons: A Case Study of Heretic 1.x and 2.0 on Qwen2.5",
+      "date": "2026-12-04T01:27:33.000Z",
+      "url": "http://arxiv.org/abs/2612.06691v1",
+      "source": "arxiv"
+    },
+    {
+      "title": "Evidential Graph Reasoning for LLM Factuality: A Belief-Function Fusion of Retrieved Triples",
+      "date": "2026-12-03T19:25:27.000Z",
+      "url": "http://arxiv.org/abs/2612.06456v1",
+      "source": "arxiv"
+    },
     {
       "title": "Take It with a Grain of Salt: When Watermarking Undermines Uncertainty Quantification for LLMs",
       "date": "2026-12-03T18:39:41.000Z",
@@ -22,105 +112,15 @@
       "source": "arxiv"
     },
     {
+      "title": "From Confidence to Reliability: Error-Controlled Online LLM Judging with Adaptive JEV Cascades",
+      "date": "2026-12-03T15:45:20.000Z",
+      "url": "http://arxiv.org/abs/2612.06384v1",
+      "source": "arxiv"
+    },
+    {
       "title": "VALAA: Learning When to Trust Annotations in LLM-based Active Learning for Information Extraction",
       "date": "2026-12-03T14:19:43.000Z",
       "url": "http://arxiv.org/abs/2612.05780v1",
-      "source": "arxiv"
-    },
-    {
-      "title": "Second Opinions or Echoes? Measuring Shared Errors Across LLM Peer Review Stages",
-      "date": "2026-12-03T14:03:09.000Z",
-      "url": "http://arxiv.org/abs/2612.05742v1",
-      "source": "arxiv"
-    },
-    {
-      "title": "A Survey for LLM Agent Trajectory Analysis: From Failure Attribution to Enhancement",
-      "date": "2026-12-03T13:45:26.000Z",
-      "url": "http://arxiv.org/abs/2612.05702v1",
-      "source": "arxiv"
-    },
-    {
-      "title": "Same Request, Another Script, Opposite Verdicts: LLM Safety Judges on Script-Swapped Jailbreaks",
-      "date": "2026-12-03T13:35:07.000Z",
-      "url": "http://arxiv.org/abs/2612.05682v1",
-      "source": "arxiv"
-    },
-    {
-      "title": "VAI-1.3: Sovereign Vietnamese LLMs through Frontier-Scale Post-Training",
-      "date": "2026-12-03T11:28:02.000Z",
-      "url": "http://arxiv.org/abs/2612.05507v1",
-      "source": "arxiv"
-    },
-    {
-      "title": "Ontology-RAG: Zero-LLM-Index Subject-Document Ontologies and Receiver-Typed VirtualSet Traversal for Multi-Hop Reasoning",
-      "date": "2026-12-03T10:18:10.000Z",
-      "url": "http://arxiv.org/abs/2612.05414v1",
-      "source": "arxiv"
-    },
-    {
-      "title": "Counterexample-Aware Influence Routing for Budgeted LLM Reasoning",
-      "date": "2026-12-03T09:42:43.000Z",
-      "url": "http://arxiv.org/abs/2612.05356v1",
-      "source": "arxiv"
-    },
-    {
-      "title": "Risk-Aware Decision-Making in LLM Agents: Evaluating Abstention, Verification, and Evidence Freshness",
-      "date": "2026-12-03T08:30:26.000Z",
-      "url": "http://arxiv.org/abs/2612.05236v1",
-      "source": "arxiv"
-    },
-    {
-      "title": "DECoR: Boosting Coding LLMs Through Disciplined and Scalable Code Pre-Training Data Comment Rewriting",
-      "date": "2026-12-03T08:12:45.000Z",
-      "url": "http://arxiv.org/abs/2612.05203v1",
-      "source": "arxiv"
-    },
-    {
-      "title": "MuddleBench: Benchmarking LLM Agents Across Surface Ambiguity and Information Completeness",
-      "date": "2026-12-03T05:44:18.000Z",
-      "url": "http://arxiv.org/abs/2612.05041v1",
-      "source": "arxiv"
-    },
-    {
-      "title": "The Economics of LLM-Driven Program Search: What Model, Method, and Budget Achieve",
-      "date": "2026-12-03T04:18:09.000Z",
-      "url": "http://arxiv.org/abs/2612.04951v1",
-      "source": "arxiv"
-    },
-    {
-      "title": "When LLMs Speak for Groups: Demographic Misrepresentation in Synthetic Survey Responses",
-      "date": "2026-12-03T03:06:22.000Z",
-      "url": "http://arxiv.org/abs/2612.04885v1",
-      "source": "arxiv"
-    },
-    {
-      "title": "A Knowledge-Base-Grounded Framework for Task-Agnostic Semantic Communication via In-Context LLM Decoding",
-      "date": "2026-12-03T03:03:15.000Z",
-      "url": "http://arxiv.org/abs/2612.04878v1",
-      "source": "arxiv"
-    },
-    {
-      "title": "Beyond Artifact Fidelity: Measuring Epistemic Drift in LLM-Assisted Digital Forensics",
-      "date": "2026-12-03T02:35:13.000Z",
-      "url": "http://arxiv.org/abs/2612.04853v1",
-      "source": "arxiv"
-    },
-    {
-      "title": "Architectural Limits on Working Memory Make LLMs More Human-Like",
-      "date": "2026-12-02T20:01:06.000Z",
-      "url": "http://arxiv.org/abs/2612.04579v1",
-      "source": "arxiv"
-    },
-    {
-      "title": "What the Judge Sees Decides What It Measures: Checking Training Labels with LLM Judges on Verifiable Financial QA",
-      "date": "2026-12-02T18:47:52.000Z",
-      "url": "http://arxiv.org/abs/2612.04322v1",
-      "source": "arxiv"
-    },
-    {
-      "title": "Cadence: Regulating the Speculation Externality in LLM Serving",
-      "date": "2026-12-02T18:31:39.000Z",
-      "url": "http://arxiv.org/abs/2612.04294v1",
       "source": "arxiv"
     }
   ],
