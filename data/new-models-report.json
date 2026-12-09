@@ -1,126 +1,126 @@
 {
-  "timestamp": "2026-12-08T21:07:52.012Z",
+  "timestamp": "2026-12-09T23:52:38.979Z",
   "existingCount": 0,
   "newModels": [],
   "recentPapers": [
     {
-      "title": "Latent Depth Recursion Reveals Post-Training Dynamics in Multimodal LLMs",
-      "date": "2026-12-07T16:36:41.000Z",
-      "url": "http://arxiv.org/abs/2612.11435v1",
+      "title": "Many Sites, Rich Gates: Scaling LLMs with Per-Layer N-gram Embeddings",
+      "date": "2026-12-08T17:40:04.000Z",
+      "url": "http://arxiv.org/abs/2612.13575v1",
       "source": "arxiv"
     },
     {
-      "title": "Universality in LLM representations",
-      "date": "2026-12-07T15:10:00.000Z",
-      "url": "http://arxiv.org/abs/2612.11262v1",
+      "title": "WüNLP at COILD-INDIC-MT 2026: LoRA-Tuned LLMs for Direct Indic-Indic Translation and the Cost of Romanization",
+      "date": "2026-12-08T17:33:00.000Z",
+      "url": "http://arxiv.org/abs/2612.13565v1",
       "source": "arxiv"
     },
     {
-      "title": "Less Is More: Generating High-Impact Essay Feedback via Ranked LLM Revisions",
-      "date": "2026-12-07T15:07:48.000Z",
-      "url": "http://arxiv.org/abs/2612.11256v1",
+      "title": "What Do Extra LLM Calls Buy? A Break-Even Analysis of Voting, Discussion, and Cascades in Financial Numerical QA",
+      "date": "2026-12-08T15:50:18.000Z",
+      "url": "http://arxiv.org/abs/2612.13402v1",
       "source": "arxiv"
     },
     {
-      "title": "Q-Filtered Decoding: Tuning LLMs While Retaining Their Strengths",
-      "date": "2026-12-07T14:21:55.000Z",
-      "url": "http://arxiv.org/abs/2612.11172v1",
+      "title": "Classify by Position, Not by Label: Deploying an LLM Pipeline to Make US Early Learning Standards Machine-Readable",
+      "date": "2026-12-08T14:32:51.000Z",
+      "url": "http://arxiv.org/abs/2612.13280v1",
       "source": "arxiv"
     },
     {
-      "title": "Optimizing LLM Personas for the Two-Agent Divergent Association Task",
-      "date": "2026-12-07T13:02:20.000Z",
-      "url": "http://arxiv.org/abs/2612.11008v1",
+      "title": "Micro-Perturb: An Automated Perturbation-Based Framework for Evaluating LLMs on Table-Text Weakness Detection",
+      "date": "2026-12-08T13:42:33.000Z",
+      "url": "http://arxiv.org/abs/2612.13188v1",
       "source": "arxiv"
     },
     {
-      "title": "Unlocking Native Fine-Grained Controllability for Token-Efficient Reasoning in LLMs and MLLMs",
-      "date": "2026-12-07T12:35:31.000Z",
-      "url": "http://arxiv.org/abs/2612.10965v1",
+      "title": "From Supervision Scarcity to Scalable Practice: Structured LLM Feedback for Resistance-Aware Counselor Training",
+      "date": "2026-12-08T13:23:28.000Z",
+      "url": "http://arxiv.org/abs/2612.13159v1",
       "source": "arxiv"
     },
     {
-      "title": "JudgeFolio: Weighting LLM Judges Like a Portfolio with Training Priors Across Labeling Budgets",
-      "date": "2026-12-07T12:22:23.000Z",
-      "url": "http://arxiv.org/abs/2612.10937v1",
+      "title": "The AI Sedition Acts: Sabotage-by-Omission in LLM Briefing Pipelines",
+      "date": "2026-12-08T13:06:59.000Z",
+      "url": "http://arxiv.org/abs/2612.13127v1",
       "source": "arxiv"
     },
     {
-      "title": "PATHOS: Evaluating Emotional Narration in LLM-Generated Long-Form News",
-      "date": "2026-12-07T11:42:33.000Z",
-      "url": "http://arxiv.org/abs/2612.10880v1",
+      "title": "Bridging Local and Global Knowledge Gap: An LLM Augmented Dual-Scale Graph Learning Framework for Joint Information Extraction",
+      "date": "2026-12-08T12:59:42.000Z",
+      "url": "http://arxiv.org/abs/2612.13115v1",
       "source": "arxiv"
     },
     {
-      "title": "Folio: Retractable Nogoods and Shared Lemmas for Multi-Branch LLM Reasoning",
-      "date": "2026-12-07T11:10:56.000Z",
-      "url": "http://arxiv.org/abs/2612.10848v1",
+      "title": "OpticsLab: Can LLM Agents Run Laboratory Experiments?",
+      "date": "2026-12-08T12:34:48.000Z",
+      "url": "http://arxiv.org/abs/2612.13082v1",
       "source": "arxiv"
     },
     {
-      "title": "Verifying and Repairing LLM Reasoning When Step Dependencies Are Uncertain",
-      "date": "2026-12-07T10:48:16.000Z",
-      "url": "http://arxiv.org/abs/2612.10817v1",
+      "title": "Sense-Based Annotation of Geographical Nouns in Ancient Greek and Latin: A Diachronic Study with LLMs",
+      "date": "2026-12-08T11:59:12.000Z",
+      "url": "http://arxiv.org/abs/2612.13026v1",
       "source": "arxiv"
     },
     {
-      "title": "Beyond Surface Fairness: A Bidirectional, Attribute-Level Diagnostic Framework for Measuring Implicit Bias in Generative LLMs",
-      "date": "2026-12-07T09:38:14.000Z",
-      "url": "http://arxiv.org/abs/2612.10697v1",
+      "title": "ForeAct: Training Autoregressive LLM Agents to Look Ahead, Not by Searching",
+      "date": "2026-12-08T11:39:30.000Z",
+      "url": "http://arxiv.org/abs/2612.12987v1",
       "source": "arxiv"
     },
     {
-      "title": "Errors Have Dependents, Not Successors: Dependency-Preserving Repair for Verifier-Guided LLM Reasoning",
-      "date": "2026-12-07T09:33:31.000Z",
-      "url": "http://arxiv.org/abs/2612.10690v1",
+      "title": "MariBench: Benchmarking LLM Agents for Maritime Operational Judgment over Raw AIS Data",
+      "date": "2026-12-08T11:39:00.000Z",
+      "url": "http://arxiv.org/abs/2612.12986v1",
       "source": "arxiv"
     },
     {
-      "title": "B-TreeWM: A Watermark for LLM-Based Structured Decision Models",
-      "date": "2026-12-07T09:29:09.000Z",
-      "url": "http://arxiv.org/abs/2612.10683v1",
+      "title": "Quantization Scientist: Agent-Driven Discovery of Optimized Quantization Recipes for LLM Serving",
+      "date": "2026-12-08T11:18:05.000Z",
+      "url": "http://arxiv.org/abs/2612.12957v1",
       "source": "arxiv"
     },
     {
-      "title": "Different Strokes for Different Folks: Memory Transformation Routing for LLM Agents",
-      "date": "2026-12-07T04:33:57.000Z",
-      "url": "http://arxiv.org/abs/2612.10320v1",
+      "title": "LLM Sycophancy Follows Who Claims to Know, Not Who Is Judged to Know",
+      "date": "2026-12-08T09:51:53.000Z",
+      "url": "http://arxiv.org/abs/2612.12830v1",
       "source": "arxiv"
     },
     {
-      "title": "GraphToolBench: Benchmarking LLMs for Sequential Graph Comprehension and Conflict Identification in Tool Learning",
-      "date": "2026-12-07T01:53:42.000Z",
-      "url": "http://arxiv.org/abs/2612.10184v1",
+      "title": "Can LLM Interviewers Hear What Is Not Said: A Benchmark and Human Interview Corpus for Deep Listening",
+      "date": "2026-12-08T08:56:03.000Z",
+      "url": "http://arxiv.org/abs/2612.12757v1",
       "source": "arxiv"
     },
     {
-      "title": "Tokens in the Bank: Cumulative Deadlines and Slack Reserves for Chunked-Prefill LLM Serving",
-      "date": "2026-12-06T23:09:53.000Z",
-      "url": "http://arxiv.org/abs/2612.10091v1",
+      "title": "LLM Memory After Source Revocation: Claim Persistence and Targeted Invalidation in RAG",
+      "date": "2026-12-08T06:38:15.000Z",
+      "url": "http://arxiv.org/abs/2612.12564v1",
       "source": "arxiv"
     },
     {
-      "title": "Auditing the Validity of LLM-Generated Survey Responses: An Exploratory Evaluation of Nonresponse, Respondent Linkage, and Calibration",
-      "date": "2026-12-06T19:10:57.000Z",
-      "url": "http://arxiv.org/abs/2612.09959v1",
+      "title": "Recoverable Context Compression for Long-Horizon LLM Agents",
+      "date": "2026-12-08T05:21:06.000Z",
+      "url": "http://arxiv.org/abs/2612.12493v1",
       "source": "arxiv"
     },
     {
-      "title": "gTrex: Making LLM Extractions Auditable. Compliance-Grade Provenance with Five Levels of Grounding and Guarded Repair",
-      "date": "2026-12-06T19:10:07.000Z",
-      "url": "http://arxiv.org/abs/2612.09958v1",
+      "title": "Certunda: Certified Rounding for Bit-Identical LLM Inference Across Independent Implementations",
+      "date": "2026-12-08T04:48:16.000Z",
+      "url": "http://arxiv.org/abs/2612.12468v1",
       "source": "arxiv"
     },
     {
-      "title": "Do Instruct and CoT Always Help? Task-Dependent Model Selection and Adaptation of Open-Source LLMs for Biomedical Tasks",
-      "date": "2026-12-06T18:53:55.000Z",
-      "url": "http://arxiv.org/abs/2612.09950v1",
+      "title": "ReCAT: Recalibrating LLM Confidence on African-Language Tasks",
+      "date": "2026-12-08T04:19:13.000Z",
+      "url": "http://arxiv.org/abs/2612.12449v1",
       "source": "arxiv"
     },
     {
-      "title": "Beyond Task-Based Data for Low-Resource Languages: Language Adaptation of LLMs for Maltese",
-      "date": "2026-12-06T18:08:05.000Z",
-      "url": "http://arxiv.org/abs/2612.09926v1",
+      "title": "SRGuard: Step-by-Step Reasoning Guard Against Indirect Prompt Injection in LLM Agents",
+      "date": "2026-12-08T03:56:07.000Z",
+      "url": "http://arxiv.org/abs/2612.12436v1",
       "source": "arxiv"
     }
   ],
