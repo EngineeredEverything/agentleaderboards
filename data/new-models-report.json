@@ -1,126 +1,126 @@
 {
-  "timestamp": "2026-12-09T23:52:38.979Z",
+  "timestamp": "2026-12-11T02:18:12.845Z",
   "existingCount": 0,
   "newModels": [],
   "recentPapers": [
     {
-      "title": "Many Sites, Rich Gates: Scaling LLMs with Per-Layer N-gram Embeddings",
-      "date": "2026-12-08T17:40:04.000Z",
-      "url": "http://arxiv.org/abs/2612.13575v1",
+      "title": "How to Train a Frontier LLM-based ASR Model",
+      "date": "2026-12-10T00:29:01.000Z",
+      "url": "http://arxiv.org/abs/2612.15931v1",
       "source": "arxiv"
     },
     {
-      "title": "WüNLP at COILD-INDIC-MT 2026: LoRA-Tuned LLMs for Direct Indic-Indic Translation and the Cost of Romanization",
-      "date": "2026-12-08T17:33:00.000Z",
-      "url": "http://arxiv.org/abs/2612.13565v1",
+      "title": "LoopBit: Low-Bit Looped LLMs Whose Loops Learn to Refine",
+      "date": "2026-12-10T00:14:25.000Z",
+      "url": "http://arxiv.org/abs/2612.15928v1",
       "source": "arxiv"
     },
     {
-      "title": "What Do Extra LLM Calls Buy? A Break-Even Analysis of Voting, Discussion, and Cascades in Financial Numerical QA",
-      "date": "2026-12-08T15:50:18.000Z",
-      "url": "http://arxiv.org/abs/2612.13402v1",
+      "title": "Running a Lap Until LLMs Output the Same Word: Language Models Converge Faster and More Directly Than Humans in As One",
+      "date": "2026-12-09T21:06:16.000Z",
+      "url": "http://arxiv.org/abs/2612.15785v1",
       "source": "arxiv"
     },
     {
-      "title": "Classify by Position, Not by Label: Deploying an LLM Pipeline to Make US Early Learning Standards Machine-Readable",
-      "date": "2026-12-08T14:32:51.000Z",
-      "url": "http://arxiv.org/abs/2612.13280v1",
+      "title": "Auditing Evidence Use in LLM Judges: An Evidence-Contract Pilot",
+      "date": "2026-12-09T19:44:15.000Z",
+      "url": "http://arxiv.org/abs/2612.15729v1",
       "source": "arxiv"
     },
     {
-      "title": "Micro-Perturb: An Automated Perturbation-Based Framework for Evaluating LLMs on Table-Text Weakness Detection",
-      "date": "2026-12-08T13:42:33.000Z",
-      "url": "http://arxiv.org/abs/2612.13188v1",
+      "title": "Possible Words: Morphological Productivity of LLM Italian Neologisms",
+      "date": "2026-12-09T19:31:45.000Z",
+      "url": "http://arxiv.org/abs/2612.15722v1",
       "source": "arxiv"
     },
     {
-      "title": "From Supervision Scarcity to Scalable Practice: Structured LLM Feedback for Resistance-Aware Counselor Training",
-      "date": "2026-12-08T13:23:28.000Z",
-      "url": "http://arxiv.org/abs/2612.13159v1",
+      "title": "Training LLMs to Guide Research by Studying AI Research Papers",
+      "date": "2026-12-09T18:40:59.000Z",
+      "url": "http://arxiv.org/abs/2612.15445v1",
       "source": "arxiv"
     },
     {
-      "title": "The AI Sedition Acts: Sabotage-by-Omission in LLM Briefing Pipelines",
-      "date": "2026-12-08T13:06:59.000Z",
-      "url": "http://arxiv.org/abs/2612.13127v1",
+      "title": "When English Says Only \"You\": Script and Social Register in LLM Generation",
+      "date": "2026-12-09T18:22:03.000Z",
+      "url": "http://arxiv.org/abs/2612.15419v1",
       "source": "arxiv"
     },
     {
-      "title": "Bridging Local and Global Knowledge Gap: An LLM Augmented Dual-Scale Graph Learning Framework for Joint Information Extraction",
-      "date": "2026-12-08T12:59:42.000Z",
-      "url": "http://arxiv.org/abs/2612.13115v1",
+      "title": "Learning to Share, Not to Reason: What Recursive Collective Intelligence Teaches LLM Agent Groups",
+      "date": "2026-12-09T17:46:54.000Z",
+      "url": "http://arxiv.org/abs/2612.15369v1",
       "source": "arxiv"
     },
     {
-      "title": "OpticsLab: Can LLM Agents Run Laboratory Experiments?",
-      "date": "2026-12-08T12:34:48.000Z",
-      "url": "http://arxiv.org/abs/2612.13082v1",
+      "title": "OTKnow: Measuring Closed-Book Factual Knowledge of Operational Technology Devices in LLMs",
+      "date": "2026-12-09T16:05:04.000Z",
+      "url": "http://arxiv.org/abs/2612.15217v1",
       "source": "arxiv"
     },
     {
-      "title": "Sense-Based Annotation of Geographical Nouns in Ancient Greek and Latin: A Diachronic Study with LLMs",
-      "date": "2026-12-08T11:59:12.000Z",
-      "url": "http://arxiv.org/abs/2612.13026v1",
+      "title": "Latent Geometry Compression for Spatially Intelligent Multimodal LLMs",
+      "date": "2026-12-09T14:12:08.000Z",
+      "url": "http://arxiv.org/abs/2612.15037v1",
       "source": "arxiv"
     },
     {
-      "title": "ForeAct: Training Autoregressive LLM Agents to Look Ahead, Not by Searching",
-      "date": "2026-12-08T11:39:30.000Z",
-      "url": "http://arxiv.org/abs/2612.12987v1",
+      "title": "Steering by Osmosis: Implicit LLM Behavior Steering through Context",
+      "date": "2026-12-09T13:19:40.000Z",
+      "url": "http://arxiv.org/abs/2612.14954v1",
       "source": "arxiv"
     },
     {
-      "title": "MariBench: Benchmarking LLM Agents for Maritime Operational Judgment over Raw AIS Data",
-      "date": "2026-12-08T11:39:00.000Z",
-      "url": "http://arxiv.org/abs/2612.12986v1",
+      "title": "Automated Arabic Employment Contract Compliance Review under the Saudi Labor Law: The AraEmpCont Dataset and a Comparison of Fine-Tuning, RAG, and Hybrid LLM Approaches",
+      "date": "2026-12-09T12:56:23.000Z",
+      "url": "http://arxiv.org/abs/2612.14920v1",
       "source": "arxiv"
     },
     {
-      "title": "Quantization Scientist: Agent-Driven Discovery of Optimized Quantization Recipes for LLM Serving",
-      "date": "2026-12-08T11:18:05.000Z",
-      "url": "http://arxiv.org/abs/2612.12957v1",
+      "title": "UNTRACE: Visual Analytics of Uncertainty Dynamics in LLM Reasoning Traces",
+      "date": "2026-12-09T12:53:55.000Z",
+      "url": "http://arxiv.org/abs/2612.14917v1",
       "source": "arxiv"
     },
     {
-      "title": "LLM Sycophancy Follows Who Claims to Know, Not Who Is Judged to Know",
-      "date": "2026-12-08T09:51:53.000Z",
-      "url": "http://arxiv.org/abs/2612.12830v1",
+      "title": "Linguistic Competence as Knowledge of Paradigms: Pattern-Structured Evaluation of LLMs",
+      "date": "2026-12-09T11:51:01.000Z",
+      "url": "http://arxiv.org/abs/2612.14835v1",
       "source": "arxiv"
     },
     {
-      "title": "Can LLM Interviewers Hear What Is Not Said: A Benchmark and Human Interview Corpus for Deep Listening",
-      "date": "2026-12-08T08:56:03.000Z",
-      "url": "http://arxiv.org/abs/2612.12757v1",
+      "title": "The Shelf Life of LLM Findings",
+      "date": "2026-12-09T11:30:56.000Z",
+      "url": "http://arxiv.org/abs/2612.14811v1",
       "source": "arxiv"
     },
     {
-      "title": "LLM Memory After Source Revocation: Claim Persistence and Targeted Invalidation in RAG",
-      "date": "2026-12-08T06:38:15.000Z",
-      "url": "http://arxiv.org/abs/2612.12564v1",
+      "title": "Verification of Thoughts: Leveraging Intermediate Thoughts for Unsupervised LLM Output Verification",
+      "date": "2026-12-09T10:23:08.000Z",
+      "url": "http://arxiv.org/abs/2612.14731v1",
       "source": "arxiv"
     },
     {
-      "title": "Recoverable Context Compression for Long-Horizon LLM Agents",
-      "date": "2026-12-08T05:21:06.000Z",
-      "url": "http://arxiv.org/abs/2612.12493v1",
+      "title": "Residual Thinking Injection: Rethinking Soft Token Signals for LLM Reasoning Enhancement",
+      "date": "2026-12-09T08:34:50.000Z",
+      "url": "http://arxiv.org/abs/2612.14564v1",
       "source": "arxiv"
     },
     {
-      "title": "Certunda: Certified Rounding for Bit-Identical LLM Inference Across Independent Implementations",
-      "date": "2026-12-08T04:48:16.000Z",
-      "url": "http://arxiv.org/abs/2612.12468v1",
+      "title": "Bridging the Gap between Theory of Mind and Action in LLMs",
+      "date": "2026-12-09T05:37:58.000Z",
+      "url": "http://arxiv.org/abs/2612.14374v1",
       "source": "arxiv"
     },
     {
-      "title": "ReCAT: Recalibrating LLM Confidence on African-Language Tasks",
-      "date": "2026-12-08T04:19:13.000Z",
-      "url": "http://arxiv.org/abs/2612.12449v1",
+      "title": "AtFree: Evidence Selection Before Prefill for Long-Context LLM Inference",
+      "date": "2026-12-09T04:04:22.000Z",
+      "url": "http://arxiv.org/abs/2612.14279v1",
       "source": "arxiv"
     },
     {
-      "title": "SRGuard: Step-by-Step Reasoning Guard Against Indirect Prompt Injection in LLM Agents",
-      "date": "2026-12-08T03:56:07.000Z",
-      "url": "http://arxiv.org/abs/2612.12436v1",
+      "title": "Instruction Distillation for Startup Pitch Ranking: LLMs as a Scalable First-Pass Filter",
+      "date": "2026-12-08T23:34:42.000Z",
+      "url": "http://arxiv.org/abs/2612.14092v1",
       "source": "arxiv"
     }
   ],
