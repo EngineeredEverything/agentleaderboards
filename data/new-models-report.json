@@ -1,8 +1,44 @@
 {
-  "timestamp": "2026-12-11T02:18:12.845Z",
+  "timestamp": "2026-12-12T02:07:54.944Z",
   "existingCount": 0,
   "newModels": [],
   "recentPapers": [
+    {
+      "title": "Anytime-Valid LLM Evaluation with Cost-Aware Adaptive Generation Depth",
+      "date": "2026-12-10T18:32:30.000Z",
+      "url": "http://arxiv.org/abs/2612.17256v1",
+      "source": "arxiv"
+    },
+    {
+      "title": "LLM-Human Agreement in AES: A Meta-Analysis of Studies Using TOEFL11",
+      "date": "2026-12-10T16:18:07.000Z",
+      "url": "http://arxiv.org/abs/2612.17029v1",
+      "source": "arxiv"
+    },
+    {
+      "title": "No One-Size-Fits-All: Context-Shaped Neuronal Differentiation for Fully Spike-Driven LLM Conversion",
+      "date": "2026-12-10T08:47:13.000Z",
+      "url": "http://arxiv.org/abs/2612.16361v1",
+      "source": "arxiv"
+    },
+    {
+      "title": "Into the Continuum: Efficient Semi-Continuous Diffusion LLMs",
+      "date": "2026-12-10T08:07:35.000Z",
+      "url": "http://arxiv.org/abs/2612.16310v1",
+      "source": "arxiv"
+    },
+    {
+      "title": "Scale or Scrutiny? Evaluating a Conversational Fact-Checking Assistant with LLM Simulators and Professional Fact-Checkers",
+      "date": "2026-12-10T08:02:08.000Z",
+      "url": "http://arxiv.org/abs/2612.16303v1",
+      "source": "arxiv"
+    },
+    {
+      "title": "State-Grouped Task Memory and Repeated Reads in LLM Agents for Batch Verification",
+      "date": "2026-12-10T07:00:52.000Z",
+      "url": "http://arxiv.org/abs/2612.16239v1",
+      "source": "arxiv"
+    },
     {
       "title": "How to Train a Frontier LLM-based ASR Model",
       "date": "2026-12-10T00:29:01.000Z",
@@ -85,42 +121,6 @@
       "title": "Linguistic Competence as Knowledge of Paradigms: Pattern-Structured Evaluation of LLMs",
       "date": "2026-12-09T11:51:01.000Z",
       "url": "http://arxiv.org/abs/2612.14835v1",
-      "source": "arxiv"
-    },
-    {
-      "title": "The Shelf Life of LLM Findings",
-      "date": "2026-12-09T11:30:56.000Z",
-      "url": "http://arxiv.org/abs/2612.14811v1",
-      "source": "arxiv"
-    },
-    {
-      "title": "Verification of Thoughts: Leveraging Intermediate Thoughts for Unsupervised LLM Output Verification",
-      "date": "2026-12-09T10:23:08.000Z",
-      "url": "http://arxiv.org/abs/2612.14731v1",
-      "source": "arxiv"
-    },
-    {
-      "title": "Residual Thinking Injection: Rethinking Soft Token Signals for LLM Reasoning Enhancement",
-      "date": "2026-12-09T08:34:50.000Z",
-      "url": "http://arxiv.org/abs/2612.14564v1",
-      "source": "arxiv"
-    },
-    {
-      "title": "Bridging the Gap between Theory of Mind and Action in LLMs",
-      "date": "2026-12-09T05:37:58.000Z",
-      "url": "http://arxiv.org/abs/2612.14374v1",
-      "source": "arxiv"
-    },
-    {
-      "title": "AtFree: Evidence Selection Before Prefill for Long-Context LLM Inference",
-      "date": "2026-12-09T04:04:22.000Z",
-      "url": "http://arxiv.org/abs/2612.14279v1",
-      "source": "arxiv"
-    },
-    {
-      "title": "Instruction Distillation for Startup Pitch Ranking: LLMs as a Scalable First-Pass Filter",
-      "date": "2026-12-08T23:34:42.000Z",
-      "url": "http://arxiv.org/abs/2612.14092v1",
       "source": "arxiv"
     }
   ],
