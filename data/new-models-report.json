@@ -1,126 +1,126 @@
 {
-  "timestamp": "2026-12-15T06:05:56.654Z",
+  "timestamp": "2026-12-16T04:05:30.932Z",
   "existingCount": 0,
   "newModels": [],
   "recentPapers": [
     {
-      "title": "WriTrace: Bridging Mediation Gaps in LLM-assisted Source-Grounded Authoring",
-      "date": "2026-12-14T10:43:53.000Z",
-      "url": "http://arxiv.org/abs/2612.21949v1",
+      "title": "Forgetting Is Affordable When Information Is Recoverable: Unbounded-Context Hybrid LLMs with $O(1)$ GPU Memory",
+      "date": "2026-12-15T16:35:52.000Z",
+      "url": "http://arxiv.org/abs/2612.24831v1",
       "source": "arxiv"
     },
     {
-      "title": "WETAP: Width-Entropy-Aware Token Tree with Probability-Depth Pruning for LLM Speculative Decoding",
-      "date": "2026-12-14T10:02:52.000Z",
-      "url": "http://arxiv.org/abs/2612.21876v1",
+      "title": "When Theory of Mind Becomes Bargaining Power: Behavioral Profiles of LLM Negotiators",
+      "date": "2026-12-15T15:17:55.000Z",
+      "url": "http://arxiv.org/abs/2612.24649v1",
       "source": "arxiv"
     },
     {
-      "title": "What Should Agents Disclose? A Controlled Study of Cost-Aware Multi-Agent LLM Coordination",
-      "date": "2026-12-14T08:55:32.000Z",
-      "url": "http://arxiv.org/abs/2612.21786v1",
+      "title": "HistCaliper: A Scholar-Calibrated LLM Framework for Quantitative Historical Analysis via Idea Graph Induction",
+      "date": "2026-12-15T14:40:40.000Z",
+      "url": "http://arxiv.org/abs/2612.24578v1",
       "source": "arxiv"
     },
     {
-      "title": "When Is It Worth Asking the Large Model? Value-of-Information Routing for LLM Cascades",
-      "date": "2026-12-14T05:27:01.000Z",
-      "url": "http://arxiv.org/abs/2612.21516v1",
+      "title": "Belief Probes Can Read Outdated Photographs Too: A False-Photograph Control for Story-Level Belief Decoding in LLMs",
+      "date": "2026-12-15T14:09:56.000Z",
+      "url": "http://arxiv.org/abs/2612.24521v1",
       "source": "arxiv"
     },
     {
-      "title": "Did Your Agent Tell You? Evaluating Deviation Disclosure in LLM Agents",
-      "date": "2026-12-14T05:22:05.000Z",
-      "url": "http://arxiv.org/abs/2612.21511v1",
+      "title": "Criterion-Level LLM Judging Improves Human Alignment in Enterprise Evaluation",
+      "date": "2026-12-15T09:30:53.000Z",
+      "url": "http://arxiv.org/abs/2612.24087v1",
       "source": "arxiv"
     },
     {
-      "title": "Uproot: Black-Box Discovery of Re-Derivation Routes for Fact Forgetting in LLM Agent Memory",
-      "date": "2026-12-14T04:54:33.000Z",
-      "url": "http://arxiv.org/abs/2612.21492v1",
+      "title": "What's Lost in Leaderboards? Use-Case-Specific Criteria for Preference-Based LLM Leaderboards",
+      "date": "2026-12-15T04:11:44.000Z",
+      "url": "http://arxiv.org/abs/2612.23694v1",
       "source": "arxiv"
     },
     {
-      "title": "Humor Tax: Post-Training Improves LLM Humor But At What Cost?",
-      "date": "2026-12-14T04:17:59.000Z",
-      "url": "http://arxiv.org/abs/2612.21459v1",
+      "title": "Betting on Truth: Shaping LLM Metacognitive Confidence through Game-Theoretic Incentives and Batch Contrast",
+      "date": "2026-12-15T03:19:39.000Z",
+      "url": "http://arxiv.org/abs/2612.23649v1",
       "source": "arxiv"
     },
     {
-      "title": "LaboroAI at LLMs4OL 2026 Tasks Flagship and Reuse: Less is More for LLM-based Ontology Learning",
-      "date": "2026-12-14T03:12:59.000Z",
-      "url": "http://arxiv.org/abs/2612.21402v1",
+      "title": "Training LLM Agents to Recover from Tool-Response Interruptions",
+      "date": "2026-12-15T00:49:13.000Z",
+      "url": "http://arxiv.org/abs/2612.23508v1",
       "source": "arxiv"
     },
     {
-      "title": "Covert Attenuation and Trainable Persistence of Antagonistic Behavior in LLMs",
-      "date": "2026-12-13T22:43:33.000Z",
-      "url": "http://arxiv.org/abs/2612.21216v1",
+      "title": "Validate, Diagnose, Distill: Meaning-First Evaluation of LLM Text Simplification for Accessible Psychosocial Counselling",
+      "date": "2026-12-14T20:13:17.000Z",
+      "url": "http://arxiv.org/abs/2612.23275v1",
       "source": "arxiv"
     },
     {
-      "title": "Automating Combinatorial Optimization Knowledge Transfer with LLMs",
-      "date": "2026-12-13T18:30:36.000Z",
-      "url": "http://arxiv.org/abs/2612.21047v1",
+      "title": "SoloSpec: Turning Any LLM into Its Own Diffusion Drafter",
+      "date": "2026-12-14T19:38:30.000Z",
+      "url": "http://arxiv.org/abs/2612.23239v1",
       "source": "arxiv"
     },
     {
-      "title": "TravelPlanner: Intelligent Multimodal Route Optimization and LLM-Driven Personalized Itinerary Generation",
-      "date": "2026-12-13T16:33:22.000Z",
-      "url": "http://arxiv.org/abs/2612.20941v1",
+      "title": "The Metacognitive Anatomy of Multi-Turn Failures in LLMs",
+      "date": "2026-12-14T18:57:58.000Z",
+      "url": "http://arxiv.org/abs/2612.22939v1",
       "source": "arxiv"
     },
     {
-      "title": "Uncovering Multilingual Forward-Pass Representation Dynamics across LLMs",
-      "date": "2026-12-13T11:13:03.000Z",
-      "url": "http://arxiv.org/abs/2612.20658v1",
+      "title": "PreferTripPlan: Benchmarking Preference-Aware Planning with LLMs",
+      "date": "2026-12-14T17:51:40.000Z",
+      "url": "http://arxiv.org/abs/2612.22794v1",
       "source": "arxiv"
     },
     {
-      "title": "Do Linear Layers Really Remember? Disentangling Recurrent Memory from Softmax Free-Riding in Hybrid LLMs",
-      "date": "2026-12-13T09:22:26.000Z",
-      "url": "http://arxiv.org/abs/2612.20573v1",
+      "title": "LLM Inference as a Learning Rule: Neural Weight Adaptation from Scalar Feedback",
+      "date": "2026-12-14T17:50:21.000Z",
+      "url": "http://arxiv.org/abs/2612.22787v1",
       "source": "arxiv"
     },
     {
-      "title": "Towards Edit-Adapted LLMs: Learning to Use Edited Knowledge for Multi-Hop Reasoning",
-      "date": "2026-12-13T06:29:14.000Z",
-      "url": "http://arxiv.org/abs/2612.20468v1",
+      "title": "ActiveTool Discovery and Retrieval for LLM Agents: From Relevance toExecution",
+      "date": "2026-12-14T17:31:57.000Z",
+      "url": "http://arxiv.org/abs/2612.22756v1",
       "source": "arxiv"
     },
     {
-      "title": "CogFaith: Counterfactual Auditing of LLM Rationales for Cognitive Screening from Language",
-      "date": "2026-12-13T00:47:05.000Z",
-      "url": "http://arxiv.org/abs/2612.20329v1",
+      "title": "LLM Code Judging Declines Less Than Code Writing in Low-Resource Programming Languages",
+      "date": "2026-12-14T17:18:21.000Z",
+      "url": "http://arxiv.org/abs/2612.22722v1",
       "source": "arxiv"
     },
     {
-      "title": "Scaling up humour understanding? Frontier LLMs increasingly reproduce professional comedians' structural sensitivity to joke variants",
-      "date": "2026-12-12T23:57:30.000Z",
-      "url": "http://arxiv.org/abs/2612.20317v1",
+      "title": "DEFECT: Query-Calibrated Mixed-Precision KV Cache Compression for Long-Context LLM Serving",
+      "date": "2026-12-14T17:14:39.000Z",
+      "url": "http://arxiv.org/abs/2612.22714v1",
       "source": "arxiv"
     },
     {
-      "title": "Second Opinion or Confidence Score? A Budget-Matched Test of Multi-Vendor LLM Panels for Auditing Medical Benchmark Labels",
-      "date": "2026-12-12T22:32:27.000Z",
-      "url": "http://arxiv.org/abs/2612.20284v1",
+      "title": "Borrowing Another Model's Eyes: Zero-Shot Cross-Modal Transfer to Text-Only LLMs",
+      "date": "2026-12-14T15:32:27.000Z",
+      "url": "http://arxiv.org/abs/2612.22508v1",
       "source": "arxiv"
     },
     {
-      "title": "LokoKotha: Model, Not Culture, Shapes LLM-Generated Folk Narratives for Twelve Bangladeshi Communities",
-      "date": "2026-12-12T16:59:57.000Z",
-      "url": "http://arxiv.org/abs/2612.20122v1",
+      "title": "Rubric-as-a-Variable: A Large-Scale Controlled Study of Rubric Design Properties and LLM-Judge Reliability",
+      "date": "2026-12-14T15:23:14.000Z",
+      "url": "http://arxiv.org/abs/2612.22475v1",
       "source": "arxiv"
     },
     {
-      "title": "The Problem Is the Problem: REDUCE to Easier Representations for LLM Reasoning",
-      "date": "2026-12-12T16:57:47.000Z",
-      "url": "http://arxiv.org/abs/2612.20119v1",
+      "title": "Cross-Lingual Equity in LLM Phonological Competence: G2P and IPA Comprehension",
+      "date": "2026-12-14T15:16:30.000Z",
+      "url": "http://arxiv.org/abs/2612.22457v1",
       "source": "arxiv"
     },
     {
-      "title": "HighSchoolBench: Is Your Multimodal LLM Smarter Than a High Schooler?",
-      "date": "2026-12-12T16:11:09.000Z",
-      "url": "http://arxiv.org/abs/2612.20086v1",
+      "title": "Gradient-Guided Smoothing for LLM Safety Defense",
+      "date": "2026-12-14T15:04:34.000Z",
+      "url": "http://arxiv.org/abs/2612.22423v1",
       "source": "arxiv"
     }
   ],
