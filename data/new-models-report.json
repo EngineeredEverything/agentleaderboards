@@ -1,8 +1,14 @@
 {
-  "timestamp": "2026-12-16T04:05:30.932Z",
+  "timestamp": "2026-12-16T19:16:07.985Z",
   "existingCount": 0,
   "newModels": [],
   "recentPapers": [
+    {
+      "title": "Digital personas, human biases: Measuring math-related gender biases and anxiety in LLMs",
+      "date": "2026-12-15T18:29:18.000Z",
+      "url": "http://arxiv.org/abs/2612.25052v1",
+      "source": "arxiv"
+    },
     {
       "title": "Forgetting Is Affordable When Information Is Recoverable: Unbounded-Context Hybrid LLMs with $O(1)$ GPU Memory",
       "date": "2026-12-15T16:35:52.000Z",
@@ -25,6 +31,12 @@
       "title": "Belief Probes Can Read Outdated Photographs Too: A False-Photograph Control for Story-Level Belief Decoding in LLMs",
       "date": "2026-12-15T14:09:56.000Z",
       "url": "http://arxiv.org/abs/2612.24521v1",
+      "source": "arxiv"
+    },
+    {
+      "title": "More Agents, More Echo: Why LLM Multi-Agent Systems Overlook What Only One Agent Knows",
+      "date": "2026-12-15T11:35:58.000Z",
+      "url": "http://arxiv.org/abs/2612.24280v1",
       "source": "arxiv"
     },
     {
@@ -109,18 +121,6 @@
       "title": "Rubric-as-a-Variable: A Large-Scale Controlled Study of Rubric Design Properties and LLM-Judge Reliability",
       "date": "2026-12-14T15:23:14.000Z",
       "url": "http://arxiv.org/abs/2612.22475v1",
-      "source": "arxiv"
-    },
-    {
-      "title": "Cross-Lingual Equity in LLM Phonological Competence: G2P and IPA Comprehension",
-      "date": "2026-12-14T15:16:30.000Z",
-      "url": "http://arxiv.org/abs/2612.22457v1",
-      "source": "arxiv"
-    },
-    {
-      "title": "Gradient-Guided Smoothing for LLM Safety Defense",
-      "date": "2026-12-14T15:04:34.000Z",
-      "url": "http://arxiv.org/abs/2612.22423v1",
       "source": "arxiv"
     }
   ],
