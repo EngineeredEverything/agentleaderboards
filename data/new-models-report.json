@@ -1,8 +1,74 @@
 {
-  "timestamp": "2026-12-16T19:16:07.985Z",
+  "timestamp": "2026-12-17T15:36:23.924Z",
   "existingCount": 0,
   "newModels": [],
   "recentPapers": [
+    {
+      "title": "PathMark: Structured Encoding and Two-Stage List Decoding for Multi-Bit LLM Watermarking",
+      "date": "2026-12-16T18:20:58.000Z",
+      "url": "http://arxiv.org/abs/2612.27116v1",
+      "source": "arxiv"
+    },
+    {
+      "title": "Characterizing Paraphrase Inconsistency through Representational Geometry in LLM-Based Clinical Triage",
+      "date": "2026-12-16T17:30:59.000Z",
+      "url": "http://arxiv.org/abs/2612.27016v1",
+      "source": "arxiv"
+    },
+    {
+      "title": "Human brain maps shape psychological response profiles in LLMs",
+      "date": "2026-12-16T16:44:32.000Z",
+      "url": "http://arxiv.org/abs/2612.26929v1",
+      "source": "arxiv"
+    },
+    {
+      "title": "Climbing the Ladder: Quantile-based Curricula for the Distributional Approximation of LLMs under Rare Constraints",
+      "date": "2026-12-16T16:20:31.000Z",
+      "url": "http://arxiv.org/abs/2612.26885v1",
+      "source": "arxiv"
+    },
+    {
+      "title": "Knowing How to Respond: Response-Strategy Alignment and LLM-as-a-Judge Reliability",
+      "date": "2026-12-16T13:13:52.000Z",
+      "url": "http://arxiv.org/abs/2612.26537v1",
+      "source": "arxiv"
+    },
+    {
+      "title": "ReTree: Reusing Target-Scored Branches for Training-Free Speculative Decoding to Accelerate LLM Inference",
+      "date": "2026-12-16T07:15:47.000Z",
+      "url": "http://arxiv.org/abs/2612.26034v1",
+      "source": "arxiv"
+    },
+    {
+      "title": "Can Weight-Space Programming Replace GRPO for LLM Post-Training?",
+      "date": "2026-12-16T04:28:34.000Z",
+      "url": "http://arxiv.org/abs/2612.25872v1",
+      "source": "arxiv"
+    },
+    {
+      "title": "Disagree to Deploy: Discordance Retrieval for Sparse Evaluation of LLMs",
+      "date": "2026-12-16T02:42:55.000Z",
+      "url": "http://arxiv.org/abs/2612.25779v1",
+      "source": "arxiv"
+    },
+    {
+      "title": "When Agreement Breaks: How LLMs Handle Competing Nouns in Center Embedding",
+      "date": "2026-12-15T20:33:19.000Z",
+      "url": "http://arxiv.org/abs/2612.25450v1",
+      "source": "arxiv"
+    },
+    {
+      "title": "Temporal Accuracy Changes and Prompt Sensitivity in Zero-Shot LLM Classifiers",
+      "date": "2026-12-15T20:16:51.000Z",
+      "url": "http://arxiv.org/abs/2612.25438v1",
+      "source": "arxiv"
+    },
+    {
+      "title": "Hindsight Process Reward Modeling for Reinforcement Learning of Multi-turn LLM Agents",
+      "date": "2026-12-15T20:12:57.000Z",
+      "url": "http://arxiv.org/abs/2612.25436v1",
+      "source": "arxiv"
+    },
     {
       "title": "Digital personas, human biases: Measuring math-related gender biases and anxiety in LLMs",
       "date": "2026-12-15T18:29:18.000Z",
@@ -55,72 +121,6 @@
       "title": "Betting on Truth: Shaping LLM Metacognitive Confidence through Game-Theoretic Incentives and Batch Contrast",
       "date": "2026-12-15T03:19:39.000Z",
       "url": "http://arxiv.org/abs/2612.23649v1",
-      "source": "arxiv"
-    },
-    {
-      "title": "Training LLM Agents to Recover from Tool-Response Interruptions",
-      "date": "2026-12-15T00:49:13.000Z",
-      "url": "http://arxiv.org/abs/2612.23508v1",
-      "source": "arxiv"
-    },
-    {
-      "title": "Validate, Diagnose, Distill: Meaning-First Evaluation of LLM Text Simplification for Accessible Psychosocial Counselling",
-      "date": "2026-12-14T20:13:17.000Z",
-      "url": "http://arxiv.org/abs/2612.23275v1",
-      "source": "arxiv"
-    },
-    {
-      "title": "SoloSpec: Turning Any LLM into Its Own Diffusion Drafter",
-      "date": "2026-12-14T19:38:30.000Z",
-      "url": "http://arxiv.org/abs/2612.23239v1",
-      "source": "arxiv"
-    },
-    {
-      "title": "The Metacognitive Anatomy of Multi-Turn Failures in LLMs",
-      "date": "2026-12-14T18:57:58.000Z",
-      "url": "http://arxiv.org/abs/2612.22939v1",
-      "source": "arxiv"
-    },
-    {
-      "title": "PreferTripPlan: Benchmarking Preference-Aware Planning with LLMs",
-      "date": "2026-12-14T17:51:40.000Z",
-      "url": "http://arxiv.org/abs/2612.22794v1",
-      "source": "arxiv"
-    },
-    {
-      "title": "LLM Inference as a Learning Rule: Neural Weight Adaptation from Scalar Feedback",
-      "date": "2026-12-14T17:50:21.000Z",
-      "url": "http://arxiv.org/abs/2612.22787v1",
-      "source": "arxiv"
-    },
-    {
-      "title": "ActiveTool Discovery and Retrieval for LLM Agents: From Relevance toExecution",
-      "date": "2026-12-14T17:31:57.000Z",
-      "url": "http://arxiv.org/abs/2612.22756v1",
-      "source": "arxiv"
-    },
-    {
-      "title": "LLM Code Judging Declines Less Than Code Writing in Low-Resource Programming Languages",
-      "date": "2026-12-14T17:18:21.000Z",
-      "url": "http://arxiv.org/abs/2612.22722v1",
-      "source": "arxiv"
-    },
-    {
-      "title": "DEFECT: Query-Calibrated Mixed-Precision KV Cache Compression for Long-Context LLM Serving",
-      "date": "2026-12-14T17:14:39.000Z",
-      "url": "http://arxiv.org/abs/2612.22714v1",
-      "source": "arxiv"
-    },
-    {
-      "title": "Borrowing Another Model's Eyes: Zero-Shot Cross-Modal Transfer to Text-Only LLMs",
-      "date": "2026-12-14T15:32:27.000Z",
-      "url": "http://arxiv.org/abs/2612.22508v1",
-      "source": "arxiv"
-    },
-    {
-      "title": "Rubric-as-a-Variable: A Large-Scale Controlled Study of Rubric Design Properties and LLM-Judge Reliability",
-      "date": "2026-12-14T15:23:14.000Z",
-      "url": "http://arxiv.org/abs/2612.22475v1",
       "source": "arxiv"
     }
   ],
