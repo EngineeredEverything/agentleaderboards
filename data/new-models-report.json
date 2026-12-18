@@ -1,8 +1,104 @@
 {
-  "timestamp": "2026-12-17T15:36:23.924Z",
+  "timestamp": "2026-12-18T15:35:25.847Z",
   "existingCount": 0,
   "newModels": [],
   "recentPapers": [
+    {
+      "title": "Expert-Reviewed Benchmark and Domain-Specialized LLM for Subsurface Well-Log Interpretation",
+      "date": "2026-12-17T18:27:25.000Z",
+      "url": "http://arxiv.org/abs/2612.29327v1",
+      "source": "arxiv"
+    },
+    {
+      "title": "Specific or Generic? Localising Order Effects in LLM Judgements Across Two Cognitive Paradigms",
+      "date": "2026-12-17T16:33:14.000Z",
+      "url": "http://arxiv.org/abs/2612.29082v1",
+      "source": "arxiv"
+    },
+    {
+      "title": "Undated but Datable: Masked Bond-Market News and the Limits of LLM Backtests",
+      "date": "2026-12-17T14:50:17.000Z",
+      "url": "http://arxiv.org/abs/2612.28838v1",
+      "source": "arxiv"
+    },
+    {
+      "title": "FaithProfile-Bench: Benchmarking Faithfulness in LLM-Generated Natural-Language User Profiles for Recommendation",
+      "date": "2026-12-17T14:40:18.000Z",
+      "url": "http://arxiv.org/abs/2612.28814v1",
+      "source": "arxiv"
+    },
+    {
+      "title": "Lossless but Meaningless: A Diagnostic for Latent Communication in Multi-Agent LLMs",
+      "date": "2026-12-17T14:29:36.000Z",
+      "url": "http://arxiv.org/abs/2612.28783v1",
+      "source": "arxiv"
+    },
+    {
+      "title": "When Predicting the Environment Hurts Control: Loss Normalization and Target Alignment in Multi-Turn LLM Agents",
+      "date": "2026-12-17T11:56:05.000Z",
+      "url": "http://arxiv.org/abs/2612.28456v1",
+      "source": "arxiv"
+    },
+    {
+      "title": "FAIR-ALLOC: A Trajectory-Level Audit of Fairness in Feedback-Driven LLM Multi-Agent Allocation Systems",
+      "date": "2026-12-17T10:45:54.000Z",
+      "url": "http://arxiv.org/abs/2612.28372v1",
+      "source": "arxiv"
+    },
+    {
+      "title": "Mark Now, Sweep Later: Scheduling Context Edits under Prefix Caching in LLM Agents",
+      "date": "2026-12-17T06:49:19.000Z",
+      "url": "http://arxiv.org/abs/2612.28038v1",
+      "source": "arxiv"
+    },
+    {
+      "title": "Decoupling Medical LLM Reasoning with AgentTool Reinforcement Learning",
+      "date": "2026-12-17T06:16:22.000Z",
+      "url": "http://arxiv.org/abs/2612.27998v1",
+      "source": "arxiv"
+    },
+    {
+      "title": "Tracking Evolving Subspaces: Online Low-Rank Recurrent State Compression for Hybrid LLMs",
+      "date": "2026-12-17T06:01:13.000Z",
+      "url": "http://arxiv.org/abs/2612.27979v1",
+      "source": "arxiv"
+    },
+    {
+      "title": "Using LLM-Generated Scale Responses in Structural Equation Modeling: A Tutorial From Generation to Psychometric Checks",
+      "date": "2026-12-17T05:22:49.000Z",
+      "url": "http://arxiv.org/abs/2612.27941v1",
+      "source": "arxiv"
+    },
+    {
+      "title": "Beyond Numerical Accuracy: Assessing the Temporal Resolution of LLM Recall in Government Bond Yields",
+      "date": "2026-12-17T03:49:25.000Z",
+      "url": "http://arxiv.org/abs/2612.27852v1",
+      "source": "arxiv"
+    },
+    {
+      "title": "Do LLM Judges Agree With Experts? An LLM-as-a-Judge Audit of Medical AI Agent Benchmarks",
+      "date": "2026-12-17T01:06:13.000Z",
+      "url": "http://arxiv.org/abs/2612.27710v1",
+      "source": "arxiv"
+    },
+    {
+      "title": "Streaming Contextual Biasing for On-Device Speech LLMs",
+      "date": "2026-12-16T23:53:16.000Z",
+      "url": "http://arxiv.org/abs/2612.27663v1",
+      "source": "arxiv"
+    },
+    {
+      "title": "Tool Use and Reasoning are Key to Weight Space Programming with Open-Weight LLMs",
+      "date": "2026-12-16T19:57:19.000Z",
+      "url": "http://arxiv.org/abs/2612.27474v1",
+      "source": "arxiv"
+    },
+    {
+      "title": "Leveraging Similar Patient Context from Longitudinal EHRs to Enhance LLM Clinical Prediction",
+      "date": "2026-12-16T19:06:51.000Z",
+      "url": "http://arxiv.org/abs/2612.27409v1",
+      "source": "arxiv"
+    },
     {
       "title": "PathMark: Structured Encoding and Two-Stage List Decoding for Multi-Bit LLM Watermarking",
       "date": "2026-12-16T18:20:58.000Z",
@@ -25,102 +121,6 @@
       "title": "Climbing the Ladder: Quantile-based Curricula for the Distributional Approximation of LLMs under Rare Constraints",
       "date": "2026-12-16T16:20:31.000Z",
       "url": "http://arxiv.org/abs/2612.26885v1",
-      "source": "arxiv"
-    },
-    {
-      "title": "Knowing How to Respond: Response-Strategy Alignment and LLM-as-a-Judge Reliability",
-      "date": "2026-12-16T13:13:52.000Z",
-      "url": "http://arxiv.org/abs/2612.26537v1",
-      "source": "arxiv"
-    },
-    {
-      "title": "ReTree: Reusing Target-Scored Branches for Training-Free Speculative Decoding to Accelerate LLM Inference",
-      "date": "2026-12-16T07:15:47.000Z",
-      "url": "http://arxiv.org/abs/2612.26034v1",
-      "source": "arxiv"
-    },
-    {
-      "title": "Can Weight-Space Programming Replace GRPO for LLM Post-Training?",
-      "date": "2026-12-16T04:28:34.000Z",
-      "url": "http://arxiv.org/abs/2612.25872v1",
-      "source": "arxiv"
-    },
-    {
-      "title": "Disagree to Deploy: Discordance Retrieval for Sparse Evaluation of LLMs",
-      "date": "2026-12-16T02:42:55.000Z",
-      "url": "http://arxiv.org/abs/2612.25779v1",
-      "source": "arxiv"
-    },
-    {
-      "title": "When Agreement Breaks: How LLMs Handle Competing Nouns in Center Embedding",
-      "date": "2026-12-15T20:33:19.000Z",
-      "url": "http://arxiv.org/abs/2612.25450v1",
-      "source": "arxiv"
-    },
-    {
-      "title": "Temporal Accuracy Changes and Prompt Sensitivity in Zero-Shot LLM Classifiers",
-      "date": "2026-12-15T20:16:51.000Z",
-      "url": "http://arxiv.org/abs/2612.25438v1",
-      "source": "arxiv"
-    },
-    {
-      "title": "Hindsight Process Reward Modeling for Reinforcement Learning of Multi-turn LLM Agents",
-      "date": "2026-12-15T20:12:57.000Z",
-      "url": "http://arxiv.org/abs/2612.25436v1",
-      "source": "arxiv"
-    },
-    {
-      "title": "Digital personas, human biases: Measuring math-related gender biases and anxiety in LLMs",
-      "date": "2026-12-15T18:29:18.000Z",
-      "url": "http://arxiv.org/abs/2612.25052v1",
-      "source": "arxiv"
-    },
-    {
-      "title": "Forgetting Is Affordable When Information Is Recoverable: Unbounded-Context Hybrid LLMs with $O(1)$ GPU Memory",
-      "date": "2026-12-15T16:35:52.000Z",
-      "url": "http://arxiv.org/abs/2612.24831v1",
-      "source": "arxiv"
-    },
-    {
-      "title": "When Theory of Mind Becomes Bargaining Power: Behavioral Profiles of LLM Negotiators",
-      "date": "2026-12-15T15:17:55.000Z",
-      "url": "http://arxiv.org/abs/2612.24649v1",
-      "source": "arxiv"
-    },
-    {
-      "title": "HistCaliper: A Scholar-Calibrated LLM Framework for Quantitative Historical Analysis via Idea Graph Induction",
-      "date": "2026-12-15T14:40:40.000Z",
-      "url": "http://arxiv.org/abs/2612.24578v1",
-      "source": "arxiv"
-    },
-    {
-      "title": "Belief Probes Can Read Outdated Photographs Too: A False-Photograph Control for Story-Level Belief Decoding in LLMs",
-      "date": "2026-12-15T14:09:56.000Z",
-      "url": "http://arxiv.org/abs/2612.24521v1",
-      "source": "arxiv"
-    },
-    {
-      "title": "More Agents, More Echo: Why LLM Multi-Agent Systems Overlook What Only One Agent Knows",
-      "date": "2026-12-15T11:35:58.000Z",
-      "url": "http://arxiv.org/abs/2612.24280v1",
-      "source": "arxiv"
-    },
-    {
-      "title": "Criterion-Level LLM Judging Improves Human Alignment in Enterprise Evaluation",
-      "date": "2026-12-15T09:30:53.000Z",
-      "url": "http://arxiv.org/abs/2612.24087v1",
-      "source": "arxiv"
-    },
-    {
-      "title": "What's Lost in Leaderboards? Use-Case-Specific Criteria for Preference-Based LLM Leaderboards",
-      "date": "2026-12-15T04:11:44.000Z",
-      "url": "http://arxiv.org/abs/2612.23694v1",
-      "source": "arxiv"
-    },
-    {
-      "title": "Betting on Truth: Shaping LLM Metacognitive Confidence through Game-Theoretic Incentives and Batch Contrast",
-      "date": "2026-12-15T03:19:39.000Z",
-      "url": "http://arxiv.org/abs/2612.23649v1",
       "source": "arxiv"
     }
   ],
