@@ -49,6 +49,8 @@ td.r,th.r{text-align:right}
 tr.spotrow td{background:rgba(240,180,41,.06)}
 .btn{display:inline-block;margin:10px 12px 0 0;padding:7px 16px;border-radius:7px;border:1px solid var(--accent);color:var(--accent);font-weight:600;font-size:.9rem}
 .btn:hover{text-decoration:none;background:var(--accent);color:var(--bg)}
+.card.aff h3{margin-top:0}
+.aff-badge{display:inline-block;padding:1px 8px;border-radius:10px;font-size:.72rem;font-weight:600;border:1px solid var(--muted);color:var(--muted);vertical-align:middle;margin-left:6px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px;margin-top:14px}
 code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.87em;background:var(--panel2);border-radius:5px}
 code{padding:2px 6px}
@@ -481,7 +483,7 @@ restore();render();
 <footer><div class="wrap">
 <p>AgentLeaderboards — live, source-linked standings for AI models and agent frameworks. Data refreshed daily; generated 2026-12-20 UTC.</p>
 <p style="margin-top:6px">Machine-readable: <a href="/api/v1/index.json">JSON API</a> · <a href="/llms.txt">llms.txt</a> · <a href="/leaderboard.md">leaderboard.md</a> · <a href="/.well-known/agent.json">agent.json</a>. Free with attribution.</p>
-<p style="margin-top:6px">Disclosure: <a href="https://gcrab.com">gcrab</a>, listed on the frameworks page, is built by this site's operators — see our <a href="/conflicts.html">conflicts of interest</a> page for that and every source's known bias. Free to reuse with attribution.</p>
+<p style="margin-top:6px">Disclosure: <a href="https://gcrab.com">gcrab</a>, listed on the frameworks page, is built by this site's operators, and links marked Affiliate earn us a commission. Neither affects any ranking — see our <a href="/conflicts.html">conflicts of interest</a> page for both and every source's known bias. Free to reuse with attribution.</p>
 </div></footer>
 <script>document.querySelectorAll('th.sort').forEach(function(th){th.addEventListener('click',function(){
 var t=th.closest('table'),tb=t.tBodies[0],i=Array.prototype.indexOf.call(th.parentNode.children,th);
