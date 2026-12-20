@@ -3,6 +3,8 @@
 // script adds table sorting as progressive enhancement — bots get the
 // pre-rendered tables without running any JS.
 
+const config = require('./config');
+
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const num = n => n == null ? '—' : n.toLocaleString('en-US');
 const usd = n => n == null ? '—' : (n === 0 ? 'free' : '$' + n.toFixed(2));
@@ -47,6 +49,8 @@ td.r,th.r{text-align:right}
 tr.spotrow td{background:rgba(240,180,41,.06)}
 .btn{display:inline-block;margin:10px 12px 0 0;padding:7px 16px;border-radius:7px;border:1px solid var(--accent);color:var(--accent);font-weight:600;font-size:.9rem}
 .btn:hover{text-decoration:none;background:var(--accent);color:var(--bg)}
+.card.aff h3{margin-top:0}
+.aff-badge{display:inline-block;padding:1px 8px;border-radius:10px;font-size:.72rem;font-weight:600;border:1px solid var(--muted);color:var(--muted);vertical-align:middle;margin-left:6px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px;margin-top:14px}
 code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.87em;background:var(--panel2);border-radius:5px}
 code{padding:2px 6px}
@@ -129,7 +133,7 @@ ${body}
 <footer><div class="wrap">
 <p>AgentLeaderboards — live, source-linked standings for AI models and agent frameworks. Data refreshed daily; generated ${esc(day(data.generated_at))} UTC.</p>
 <p style="margin-top:6px">Machine-readable: <a href="/api/v1/index.json">JSON API</a> · <a href="/llms.txt">llms.txt</a> · <a href="/leaderboard.md">leaderboard.md</a> · <a href="/.well-known/agent.json">agent.json</a>. Free with attribution.</p>
-<p style="margin-top:6px">Disclosure: <a href="https://gcrab.com">gcrab</a>, listed on the frameworks page, is built by this site's operators — see our <a href="/conflicts.html">conflicts of interest</a> page for that and every source's known bias. Free to reuse with attribution.</p>
+<p style="margin-top:6px">Disclosure: <a href="https://gcrab.com">gcrab</a>, listed on the frameworks page, is built by this site's operators, and links marked Affiliate earn us a commission. Neither affects any ranking — see our <a href="/conflicts.html">conflicts of interest</a> page for both and every source's known bias. Free to reuse with attribution.</p>
 </div></footer>
 <script>${SORT_JS}</script>
 </body>
@@ -314,6 +318,17 @@ function routerPage(d, routes) {
 
 // ---------------- pages ----------------
 
+// Affiliate box: the only paid links on the site. Kept out of every ranked
+// table, labelled inline, rel="sponsored", and listed on /conflicts.html.
+function affiliateBox() {
+  const list = (config.affiliates || []).filter(a => a.url);
+  if (!list.length) return '';
+  return list.map(a => `<div class="card aff"><h3>Where to run your agent: ${esc(a.name)} <span class="aff-badge" title="We earn a commission if you sign up through this link">Affiliate</span></h3>
+<p class="sub" style="margin-top:6px">${esc(a.blurb)}</p>
+<p class="src" style="margin-top:6px">${esc(a.terms)} This is not a ranking, and it has no effect on any table on this site. <a href="/conflicts.html">How we handle this</a>.</p>
+<a class="btn" href="${esc(a.url)}" rel="sponsored noopener" target="_blank">Try ${esc(a.name)} →</a></div>`).join('\n');
+}
+
 // Featured card for gcrab — our own project, so it gets the disclosure built in.
 function gcrabSpotlight(d, compact = false) {
   const g = d.frameworks.find(f => f.id === 'gcrab');
@@ -434,6 +449,8 @@ ${sw.board_last_updated ? `<div class="card note"><b>Read this board with care.<
 
 ${gcrabSpotlight(d, true)}
 
+${affiliateBox()}
+
 <section><h2>Are you an agent?</h2>
 <div class="card">This whole site is machine-readable with no key and open CORS. Ask it a question directly: <code>GET /api/v1/route/coding.json</code> returns the ranked capability-vs-cost table for that task. Also <a href="/llms.txt">/llms.txt</a>, <a href="/leaderboard.md">/leaderboard.md</a>, and <a href="/api/v1/index.json">the full API index</a>. See <a href="/api.html">API &amp; Bots</a>.</div></section>
 </div>
@@ -475,6 +492,8 @@ function frameworksPage(d) {
 <p class="src">Source: <a href="https://api.github.com">GitHub REST API</a>, live per-repo · retrieved ${esc(day(gh.retrieved_at))}. Stars measure adoption/attention, not capability — see <a href="/methodology.html">methodology</a>.</p></section>
 
 ${gcrabSpotlight(d)}
+
+${affiliateBox()}
 
 <section><h2>SWE-bench Verified — top ${(d.swebench['Verified']?.top ?? []).length}</h2>
 <p class="sub">"Checked" means the SWE-bench maintainers verified the run themselves; "self-reported" entries were submitted with logs by the authors.</p>
@@ -609,6 +628,13 @@ t.addEventListener('change',upd);n.addEventListener('input',upd);upd();
   return layout('Embed a Leaderboard — AgentLeaderboards', 'Free embeddable, self-updating AI model capability-vs-cost tables for your site. Attribution link required, nothing else.', 'api', body, d);
 }
 
+function affiliateDisclosure() {
+  const list = (config.affiliates || []).filter(a => a.url);
+  if (!list.length) return '<div class="card">There are no affiliate or referral links on this site. If that changes it will be disclosed here and labelled inline.</div>';
+  const items = list.map(a => `<li><b>${esc(a.name)}</b>: ${esc(a.terms)}</li>`).join('');
+  return `<div class="card note"><b>Affiliate links.</b> Some links to tools for running agents are affiliate links: if you sign up through one, we may earn a commission, which helps pay for this site. Each one is marked with an <span class="aff-badge">Affiliate</span> badge where it appears and tagged rel="sponsored". They sit in their own box, never inside a ranked table, and they have no effect on any score or ordering. None of these companies is a model provider, framework or benchmark we rank. Current affiliate links:<ul style="margin-top:6px">${items}</ul></div>`;
+}
+
 function conflictsPage(d) {
   const body = `
 <header class="hero"><div class="wrap"><h1>Conflicts of interest</h1>
@@ -617,7 +643,8 @@ function conflictsPage(d) {
 <div class="wrap">
 <section><h2>What we have a stake in</h2>
 <div class="card note"><b>gcrab</b> — an open-source Go agent runtime built by the operators of this site, listed on the <a href="/frameworks.html">agent frameworks</a> page. It is labelled "our project" everywhere it appears, it is ranked by the same public GitHub metrics as everything else, and it receives no scoring adjustment. If its numbers are ever missing, that means the public source had none, not that we hid them.</div>
-<div class="card">We are not paid by any model provider, framework, or benchmark operator. There is no sponsored placement, no paid inclusion, and no affiliate or referral link anywhere on this site. If that ever changes it will be disclosed on this page and labelled inline, not buried in a footer.</div>
+<div class="card">We are not paid by any model provider, framework, or benchmark operator. There is no sponsored placement and no paid inclusion: nothing on this site can be bought into a table or up a ranking.</div>
+${affiliateDisclosure()}
 </section>
 
 <section><h2>Where our data comes from, and who runs it</h2>

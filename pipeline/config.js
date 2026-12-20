@@ -51,4 +51,15 @@ module.exports = {
   },
 
   swebenchTopN: 20,
+
+  // Affiliate links. These are the only paid links on the site. They render in a
+  // separate "Where to run your agent" box, never as ranked rows, each with an
+  // inline Affiliate badge and rel="sponsored". They never touch any score or
+  // ordering. An entry with an empty url is not shown. Every entry must also be
+  // named on /conflicts.html (that page lists this array).
+  affiliates: [
+    { id: 'railway', name: 'Railway', url: 'https://railway.com?referralCode=RPTa0i',
+      blurb: 'Hosting that deploys an agent, bot or API straight from a GitHub repo, so you can run things like OpenClaw, Hermes Agent or a LangGraph service without managing a server yourself.',
+      terms: 'New accounts get $20 in Railway credit through our link. If you become a paying customer, we earn 15% of your Railway bills for your first 12 months. You pay the same either way.' },
+  ],
 };
