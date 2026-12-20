@@ -1,0 +1,194 @@
+{
+  "generated_at": "2026-12-20T05:58:33.049Z",
+  "description": "Per-task model routing: capability vs blended price, with an objective Pareto frontier and practical picks. One file per task; fetch all.json for everything at once.",
+  "how_to_choose": "Pick the task closest to your workload, then either take picks.best_value, or filter models[] yourself by price/context/tool_calling. pareto_frontier lists ids where nothing tracked is both better and cheaper.",
+  "blended_price_formula": "(input x 3 + output x 1) / 4 USD per million tokens",
+  "caveats": [
+    "Capability comes from human pairwise preference votes (Arena, formerly LMArena), not a fixed correctness test set.",
+    "Models with no score on a board are omitted from that task rather than assigned an estimate.",
+    "measured_variant tells you exactly which published entry a score came from (e.g. a -high effort variant)."
+  ],
+  "task_count": 18,
+  "tasks": [
+    {
+      "task": "coding",
+      "label": "Writing & editing code",
+      "description": "General programming: writing functions, refactoring, explaining code, debugging.",
+      "endpoint": "/api/v1/route/coding.json",
+      "capability_metric": "Arena text / coding",
+      "model_count": 38,
+      "best_capability": "openai/gpt-6.3-astra",
+      "best_value": "google/gemini-helium"
+    },
+    {
+      "task": "agentic",
+      "label": "Autonomous agent work",
+      "description": "Multi-step tool-using tasks judged by humans on real agentic sessions — the closest signal to \"will this model run my agent well\".",
+      "endpoint": "/api/v1/route/agentic.json",
+      "capability_metric": "Arena agent",
+      "model_count": 32,
+      "best_capability": "anthropic/claude-fable-5.2",
+      "best_value": "anthropic/claude-fable-5.2"
+    },
+    {
+      "task": "agent-tool-reliability",
+      "label": "Tool-call reliability",
+      "description": "How rarely the model hallucinates or misuses tool calls during agent runs. Higher is better.",
+      "endpoint": "/api/v1/route/agent-tool-reliability.json",
+      "capability_metric": "Arena agent_tool_hallucination",
+      "model_count": 25,
+      "best_capability": "openai/gpt-6.2-astra",
+      "best_value": "z-ai/glm-5.3-flash"
+    },
+    {
+      "task": "agent-steerability",
+      "label": "Following operator instructions",
+      "description": "How well an agent stays on the rails it was given during a session.",
+      "endpoint": "/api/v1/route/agent-steerability.json",
+      "capability_metric": "Arena agent_steerability",
+      "model_count": 34,
+      "best_capability": "anthropic/claude-fable-5.2",
+      "best_value": "anthropic/claude-opus-5.5"
+    },
+    {
+      "task": "agent-recovery",
+      "label": "Recovering from shell errors",
+      "description": "How well the model recovers after a failed terminal command instead of thrashing.",
+      "endpoint": "/api/v1/route/agent-recovery.json",
+      "capability_metric": "Arena agent_bash_recovery_steps",
+      "model_count": 18,
+      "best_capability": "anthropic/claude-sonnet-5.5",
+      "best_value": "anthropic/claude-sonnet-5.5"
+    },
+    {
+      "task": "reasoning",
+      "label": "Hard reasoning",
+      "description": "Difficult prompts that separate frontier models from mid-tier ones.",
+      "endpoint": "/api/v1/route/reasoning.json",
+      "capability_metric": "Arena text / hard_prompts",
+      "model_count": 38,
+      "best_capability": "openai/gpt-6.3-astra",
+      "best_value": "google/gemini-4-neon"
+    },
+    {
+      "task": "math",
+      "label": "Mathematics",
+      "description": "Quantitative and symbolic problem solving.",
+      "endpoint": "/api/v1/route/math.json",
+      "capability_metric": "Arena text / math",
+      "model_count": 37,
+      "best_capability": "openai/gpt-6.3-astra",
+      "best_value": "openai/gpt-6.3-astra"
+    },
+    {
+      "task": "instruction-following",
+      "label": "Precise instruction following",
+      "description": "Doing exactly what was asked, including format and constraint compliance.",
+      "endpoint": "/api/v1/route/instruction-following.json",
+      "capability_metric": "Arena text / instruction_following",
+      "model_count": 38,
+      "best_capability": "google/gemini-4-carbon",
+      "best_value": "google/gemini-4-hydrogen"
+    },
+    {
+      "task": "long-conversation",
+      "label": "Long multi-turn chat",
+      "description": "Holding context and coherence across a long back-and-forth.",
+      "endpoint": "/api/v1/route/long-conversation.json",
+      "capability_metric": "Arena text / multi_turn",
+      "model_count": 38,
+      "best_capability": "openai/gpt-6.3-astra",
+      "best_value": "google/gemini-4-carbon"
+    },
+    {
+      "task": "long-input",
+      "label": "Long inputs",
+      "description": "Handling long prompts well. Pair this with the context-window column.",
+      "endpoint": "/api/v1/route/long-input.json",
+      "capability_metric": "Arena text / longer_query",
+      "model_count": 38,
+      "best_capability": "google/gemini-4-carbon",
+      "best_value": "google/gemini-4-hydrogen"
+    },
+    {
+      "task": "creative-writing",
+      "label": "Creative writing",
+      "description": "Fiction, copy, and stylistic work.",
+      "endpoint": "/api/v1/route/creative-writing.json",
+      "capability_metric": "Arena text / creative_writing",
+      "model_count": 38,
+      "best_capability": "google/gemini-4-carbon",
+      "best_value": "google/gemini-4-neon"
+    },
+    {
+      "task": "general",
+      "label": "General assistant",
+      "description": "Broad everyday use with no single specialism.",
+      "endpoint": "/api/v1/route/general.json",
+      "capability_metric": "Arena text",
+      "model_count": 38,
+      "best_capability": "openai/gpt-6.3-astra",
+      "best_value": "google/gemini-4-neon"
+    },
+    {
+      "task": "software-it",
+      "label": "Software & IT services",
+      "description": "Professional software/IT domain questions.",
+      "endpoint": "/api/v1/route/software-it.json",
+      "capability_metric": "Arena text / industry_software_and_it_services",
+      "model_count": 38,
+      "best_capability": "openai/gpt-6.3-astra",
+      "best_value": "google/gemini-4-carbon"
+    },
+    {
+      "task": "legal",
+      "label": "Legal & government",
+      "description": "Legal-domain prompts. Not legal advice; check outputs.",
+      "endpoint": "/api/v1/route/legal.json",
+      "capability_metric": "Arena text / industry_legal_and_government",
+      "model_count": 37,
+      "best_capability": "openai/gpt-6.3-astra",
+      "best_value": "google/gemini-4-hydrogen"
+    },
+    {
+      "task": "medicine",
+      "label": "Medicine & healthcare",
+      "description": "Clinical and healthcare prompts. Not medical advice; check outputs.",
+      "endpoint": "/api/v1/route/medicine.json",
+      "capability_metric": "Arena text / industry_medicine_and_healthcare",
+      "model_count": 37,
+      "best_capability": "google/gemini-4-carbon",
+      "best_value": "qwen/qwen3.8-max-0902"
+    },
+    {
+      "task": "science",
+      "label": "Science",
+      "description": "Life, physical and social science prompts.",
+      "endpoint": "/api/v1/route/science.json",
+      "capability_metric": "Arena text / industry_life_and_physical_and_social_science",
+      "model_count": 38,
+      "best_capability": "openai/gpt-6.3-astra",
+      "best_value": "google/gemini-4-hydrogen"
+    },
+    {
+      "task": "business-finance",
+      "label": "Business & finance",
+      "description": "Management, operations and financial prompts.",
+      "endpoint": "/api/v1/route/business-finance.json",
+      "capability_metric": "Arena text / industry_business_and_management_and_financial_operations",
+      "model_count": 38,
+      "best_capability": "openai/gpt-6.3-astra",
+      "best_value": "google/gemini-4-carbon"
+    },
+    {
+      "task": "writing",
+      "label": "Writing & language",
+      "description": "Literature, language and professional writing.",
+      "endpoint": "/api/v1/route/writing.json",
+      "capability_metric": "Arena text / industry_writing_and_literature_and_language",
+      "model_count": 38,
+      "best_capability": "google/gemini-4-carbon",
+      "best_value": "google/gemini-4-neon"
+    }
+  ]
+}

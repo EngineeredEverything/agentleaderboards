@@ -1,27 +1,28 @@
 {
   "name": "AgentLeaderboards",
-  "description": "The definitive leaderboard for tracking, comparing, and ranking AI models. Real benchmark data from LM Council, SWE-bench, Hugging Face, and community sources.",
+  "description": "Live, source-linked leaderboards for AI models and agent frameworks: pricing, context windows, tool-calling support, SWE-bench standings, GitHub traction. Refreshed daily.",
   "url": "https://agentleaderboards.com",
   "capabilities": [
-    "Browse leaderboard of 20+ frontier AI models",
-    "Side-by-side model comparison",
-    "API cost calculator",
-    "Benchmark data by category (coding, reasoning, research, analysis)",
-    "Daily updates with new model releases",
-    "Premium API access to structured benchmark data"
+    "Track 72 frontier models with live pricing and capabilities",
+    "Rank 12 agent frameworks by live GitHub metrics",
+    "SWE-bench Verified/Lite/Multilingual/bash-only extracts",
+    "Per-metric source URLs and retrieved-at timestamps"
   ],
-  "api": "/api/v1/agents",
-  "api_docs": "/api/v1/docs",
+  "api": "/api/v1/index.json",
+  "llms_txt": "/llms.txt",
+  "markdown_mirror": "/leaderboard.md",
   "sitemap": "/sitemap.xml",
   "contact": "hi@agentleaderboards.com",
   "accepts_agent_traffic": true,
-  "feedback_endpoint": "/api/v1/feedback",
-  "data_sources": [
-    "https://huggingface.co/spaces/open-llm-leaderboard/open_llm_leaderboard",
-    "https://lmcouncil.ai/benchmarks",
-    "https://www.swebench.com"
-  ],
+  "auth": "none",
+  "cors": "*",
   "update_frequency": "daily",
-  "schema_version": "1.0",
-  "last_updated": "2026-03-01"
+  "data_sources": [
+    "https://openrouter.ai/api/v1/models",
+    "https://www.swebench.com",
+    "https://api.github.com"
+  ],
+  "disclosure": "gcrab (https://gcrab.com) is built by this site’s operators and labeled as such where listed.",
+  "schema_version": "2.0",
+  "last_updated": "2026-12-20T05:58:33.049Z"
 }

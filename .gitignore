@@ -2,3 +2,6 @@ node_modules/
 .env
 *.log
 .DS_Store
+
+# Daily snapshots archived by pipeline/run.sh on the server (about 90 MB and growing); kept out of git
+data/history/

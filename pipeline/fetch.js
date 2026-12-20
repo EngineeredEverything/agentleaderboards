@@ -1,0 +1,110 @@
+#!/usr/bin/env node
+// Fetch stage: pull raw data from live sources into data/sources/*.json.
+// Each snapshot is written atomically and only replaced on a successful fetch,
+// so a source outage leaves the last-good snapshot in place (build still runs).
+
+const fs = require('fs');
+const path = require('path');
+const config = require('./config');
+
+const SRC_DIR = path.join(__dirname, '..', 'data', 'sources');
+fs.mkdirSync(SRC_DIR, { recursive: true });
+
+const UA = 'AgentLeaderboardsBot/1.0 (+https://agentleaderboards.com; data refresh)';
+
+async function get(url, accept = 'application/json') {
+  const res = await fetch(url, { headers: { 'User-Agent': UA, 'Accept': accept }, signal: AbortSignal.timeout(45000) });
+  if (!res.ok) throw new Error(`${res.status} ${res.statusText} for ${url}`);
+  return accept === 'application/json' ? res.json() : res.text();
+}
+
+function saveSnapshot(name, payload, sourceUrl) {
+  const out = { source: sourceUrl, retrieved_at: new Date().toISOString(), payload };
+  const file = path.join(SRC_DIR, `${name}.json`);
+  const tmp = file + '.tmp';
+  fs.writeFileSync(tmp, JSON.stringify(out));
+  fs.renameSync(tmp, file);
+  console.log(`✓ ${name} snapshot saved (${(fs.statSync(file).size / 1024).toFixed(0)} KB)`);
+}
+
+async function fetchOpenRouter() {
+  const data = await get(config.sources.openrouter.url);
+  if (!Array.isArray(data.data) || data.data.length < 50) throw new Error('OpenRouter payload looks wrong');
+  saveSnapshot('openrouter', data.data, config.sources.openrouter.url);
+}
+
+async function fetchSwebench() {
+  const html = await get(config.sources.swebench.url, 'text/html');
+  const m = html.match(/<script[^>]*id="leaderboard-data"[^>]*>([\s\S]*?)<\/script>/);
+  if (!m) throw new Error('SWE-bench embedded leaderboard JSON not found');
+  const boards = JSON.parse(m[1]);
+  if (!Array.isArray(boards)) throw new Error('SWE-bench payload shape changed');
+  saveSnapshot('swebench', boards, config.sources.swebench.url);
+}
+
+// OpenRouter publishes per-category model rankings (revealed preference: what
+// people actually route to for each kind of work). Undocumented but public.
+async function fetchOrCategories() {
+  const cats = ['programming', 'roleplay', 'marketing', 'technology', 'science',
+    'translation', 'legal', 'finance', 'health', 'trivia', 'academia'];
+  const out = {};
+  for (const c of cats) {
+    try {
+      const d = await get(`https://openrouter.ai/api/v1/models?category=${c}`);
+      if (Array.isArray(d.data) && d.data.length) {
+        out[c] = d.data.map((m, i) => ({ rank: i + 1, id: m.id, name: m.name }));
+      }
+    } catch (e) {
+      console.error(`  category ${c} failed: ${e.message}`);
+    }
+    await new Promise(r => setTimeout(r, 400));
+  }
+  if (!Object.keys(out).length) throw new Error('all category fetches failed');
+  saveSnapshot('or_categories', out, 'https://openrouter.ai/api/v1/models?category=');
+}
+
+async function fetchGithub() {
+  const repos = {};
+  for (const fw of config.frameworks) {
+    if (!fw.repo) continue;
+    try {
+      const d = await get(config.sources.github.url + fw.repo);
+      repos[fw.repo] = {
+        stars: d.stargazers_count,
+        forks: d.forks_count,
+        open_issues: d.open_issues_count,
+        pushed_at: d.pushed_at,
+        created_at: d.created_at,
+        language: d.language,
+        license: d.license ? (d.license.spdx_id !== 'NOASSERTION' ? d.license.spdx_id : d.license.name) : null,
+        description: d.description,
+        archived: d.archived,
+        url: d.html_url,
+      };
+      console.log(`  gh ${fw.repo}: ${d.stargazers_count} stars`);
+    } catch (e) {
+      console.error(`  gh ${fw.repo} FAILED: ${e.message}`);
+    }
+    await new Promise(r => setTimeout(r, 1500));
+  }
+  if (Object.keys(repos).length === 0) throw new Error('all GitHub fetches failed');
+  saveSnapshot('github', repos, 'https://api.github.com (per-repo)');
+}
+
+(async () => {
+  const jobs = [
+    ['openrouter', fetchOpenRouter],
+    ['or_categories', fetchOrCategories],
+    ['swebench', fetchSwebench],
+    ['github', fetchGithub],
+  ];
+  let failures = 0;
+  for (const [name, fn] of jobs) {
+    try { await fn(); } catch (e) { failures++; console.error(`✗ ${name}: ${e.message} (keeping last-good snapshot)`); }
+  }
+  // Exit 0 as long as every source has SOME snapshot (fresh or last-good); build stage stamps ages.
+  // lmarena.json is produced by fetch_lmarena.py, which run.sh invokes alongside this.
+  const missing = ['openrouter', 'swebench', 'github'].filter(n => !fs.existsSync(path.join(SRC_DIR, `${n}.json`)));
+  if (missing.length) { console.error(`FATAL: no snapshot for: ${missing.join(', ')}`); process.exit(1); }
+  console.log(failures ? `done with ${failures} stale source(s)` : 'all sources fresh');
+})();

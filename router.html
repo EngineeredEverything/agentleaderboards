@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Which AI model should I use? — AgentLeaderboards</title>
+<meta name="description" content="Pick a task and a budget, see which AI model gives the most capability per dollar. Live pricing, human-preference capability scores, Pareto frontier. Free JSON API for agents.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="canonical" href="https://agentleaderboards.com/router.html">
+<link rel="alternate" type="text/markdown" href="https://agentleaderboards.com/leaderboard.md">
+<meta property="og:title" content="Which AI model should I use? — AgentLeaderboards">
+<meta property="og:description" content="Pick a task and a budget, see which AI model gives the most capability per dollar. Live pricing, human-preference capability scores, Pareto frontier. Free JSON API for agents.">
+<meta name="robots" content="index,follow">
+<style>
+:root{--bg:#0d1117;--panel:#161b22;--panel2:#1c2330;--border:#2d333b;--text:#e6edf3;--muted:#8b949e;--accent:#f0b429;--accent2:#58a6ff;--good:#3fb950}
+@media (prefers-color-scheme: light){:root{--bg:#f6f8fa;--panel:#ffffff;--panel2:#eef1f4;--border:#d0d7de;--text:#1f2328;--muted:#57606a;--accent:#9a6700;--accent2:#0969da;--good:#1a7f37}}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:var(--accent2);text-decoration:none}a:hover{text-decoration:underline}
+.wrap{max-width:1150px;margin:0 auto;padding:0 20px}
+nav{position:sticky;top:0;background:var(--panel);border-bottom:1px solid var(--border);z-index:10}
+nav .wrap{display:flex;align-items:center;gap:22px;padding:13px 20px;flex-wrap:wrap}
+nav .logo{font-weight:700;font-size:1.1rem;color:var(--text)}nav .logo span{color:var(--accent)}
+nav a.item{color:var(--muted);font-size:.95rem}nav a.item.on,nav a.item:hover{color:var(--text);text-decoration:none}
+header.hero{padding:52px 0 34px;border-bottom:1px solid var(--border)}
+h1{font-size:2rem;line-height:1.25;margin-bottom:12px}
+h2{font-size:1.35rem;margin:38px 0 6px}
+h3{font-size:1.05rem;margin:22px 0 6px}
+.sub{color:var(--muted);max-width:72ch}
+.stamp{display:inline-block;margin-top:14px;padding:5px 12px;border:1px solid var(--border);border-radius:20px;background:var(--panel);color:var(--muted);font-size:.85rem}
+.stamp b{color:var(--good);font-weight:600}
+.src{color:var(--muted);font-size:.82rem;margin:6px 0 0}
+.tablewrap{overflow-x:auto;border:1px solid var(--border);border-radius:8px;margin-top:14px;background:var(--panel)}
+table{border-collapse:collapse;width:100%;font-size:.92rem;min-width:640px}
+th,td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--border);white-space:nowrap}
+td.wide{white-space:normal;min-width:200px}
+th{background:var(--panel2);color:var(--muted);font-weight:600;font-size:.82rem;text-transform:uppercase;letter-spacing:.03em;position:sticky;top:0}
+th.sort{cursor:pointer}th.sort:hover{color:var(--text)}
+tr:last-child td{border-bottom:none}
+td.r,th.r{text-align:right}
+.tag{display:inline-block;padding:1px 8px;border-radius:10px;font-size:.75rem;border:1px solid var(--border);background:var(--panel2);color:var(--muted)}
+.tag.new{border-color:var(--good);color:var(--good)}
+.tag.yes{color:var(--good);border-color:var(--good)}
+.rank{color:var(--muted)}
+.card{border:1px solid var(--border);border-radius:8px;background:var(--panel);padding:16px 18px;margin-top:14px}
+.card.note{border-left:3px solid var(--accent)}
+.card.spot{border:1px solid var(--accent);background:linear-gradient(160deg,var(--panel) 60%,var(--panel2))}
+.card.spot h3{margin-top:0}.card.spot .pill{color:var(--accent);border:1px solid var(--accent);border-radius:12px;padding:1px 10px;font-size:.75rem;vertical-align:middle}
+tr.spotrow td{background:rgba(240,180,41,.06)}
+.btn{display:inline-block;margin:10px 12px 0 0;padding:7px 16px;border-radius:7px;border:1px solid var(--accent);color:var(--accent);font-weight:600;font-size:.9rem}
+.btn:hover{text-decoration:none;background:var(--accent);color:var(--bg)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px;margin-top:14px}
+code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.87em;background:var(--panel2);border-radius:5px}
+code{padding:2px 6px}
+pre{padding:14px;overflow-x:auto;border:1px solid var(--border);margin-top:8px}
+pre code{background:none;padding:0}
+/* interactive picker */
+.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px;margin-top:22px;padding:16px 18px;border:1px solid var(--border);border-radius:10px;background:var(--panel)}
+.ctl label{display:block;font-size:.82rem;color:var(--muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:.03em;font-weight:600}
+.ctl select,.ctl input[type=range]{width:100%}
+.ctl select{padding:8px 10px;border-radius:7px;border:1px solid var(--border);background:var(--panel2);color:var(--text);font-size:.95rem}
+.ctl .out{color:var(--accent);text-transform:none;letter-spacing:0}
+.ctl.chk label{text-transform:none;letter-spacing:0;color:var(--text);font-size:.95rem;font-weight:500}
+.ctl .hint{display:block;color:var(--muted);font-size:.78rem;margin-top:4px}
+.picks{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:16px}
+.pickcard{border:1px solid var(--border);border-radius:10px;background:var(--panel);padding:16px 18px}
+.pickcard.best{border-color:var(--accent)}.pickcard.value{border-color:var(--good)}
+.pk-tag{font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:700}
+.pickcard.best .pk-tag{color:var(--accent)}.pickcard.value .pk-tag{color:var(--good)}
+.pk-name{font-size:1.15rem;font-weight:700;margin-top:6px}
+.pk-prov{color:var(--muted);font-size:.85rem}
+.pk-price{font-size:1.5rem;font-weight:700;margin-top:10px}.pk-price span{font-size:.78rem;font-weight:400;color:var(--muted)}
+.pk-bar{height:6px;border-radius:3px;background:var(--panel2);margin-top:10px;overflow:hidden}
+.pk-bar i{display:block;height:100%;background:var(--accent2)}
+.pk-note{font-size:.82rem;color:var(--muted);margin-top:6px}
+.pk-id{display:block;margin-top:8px;font-size:.75rem;word-break:break-all}
+/* answer strip on the homepage */
+.answers{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:18px}
+.ans{border:1px solid var(--border);border-radius:10px;background:var(--panel);padding:16px 18px}
+.ans h3{margin:0 0 2px;font-size:.95rem}
+.ans .q{color:var(--muted);font-size:.82rem;margin-bottom:10px}
+.ans .a{font-size:1.05rem;font-weight:700}
+.ans .meta{color:var(--muted);font-size:.82rem;margin-top:4px}
+.ans .alt{margin-top:10px;padding-top:10px;border-top:1px solid var(--border);font-size:.85rem}
+.ans .alt b{color:var(--good)}
+.filterbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
+.filterbar input[type=search]{flex:1;min-width:200px;padding:9px 12px;border-radius:7px;border:1px solid var(--border);background:var(--panel);color:var(--text);font-size:.95rem}
+.filterbar .pillbtn{padding:7px 13px;border-radius:16px;border:1px solid var(--border);background:var(--panel);color:var(--muted);font-size:.85rem;cursor:pointer}
+.filterbar .pillbtn[aria-pressed=true]{border-color:var(--accent2);color:var(--accent2)}
+footer{margin-top:56px;padding:26px 0 40px;border-top:1px solid var(--border);color:var(--muted);font-size:.88rem}
+ul{padding-left:22px}li{margin:4px 0}
+section{margin-top:8px}
+</style>
+</head>
+<body>
+<nav><div class="wrap"><a class="logo" href="/">🏆 Agent<span>Leaderboards</span></a><a class="item" href="/index.html">Models</a><a class="item on" href="/router.html">Which model?</a><a class="item" href="/frameworks.html">Agent Frameworks</a><a class="item" href="/methodology.html">Methodology</a><a class="item" href="/api.html">API & Bots</a><a class="item" href="/llms.txt">llms.txt</a></div></nav>
+
+<header class="hero"><div class="wrap">
+<h1>Which model should I use?</h1>
+<p class="sub">Pick the job, set what you're willing to pay, and see what the measured data says. Capability comes from human preference votes on that specific kind of work; price is live API pricing. Nothing here is a blended "intelligence score" we invented.</p>
+</div></header>
+<div class="wrap">
+
+<div class="controls">
+  <div class="ctl"><label for="r-task">Task</label><select id="r-task"><option value="coding" selected>Writing &amp; editing code</option><option value="agentic">Autonomous agent work</option><option value="agent-tool-reliability">Tool-call reliability</option><option value="agent-steerability">Following operator instructions</option><option value="agent-recovery">Recovering from shell errors</option><option value="reasoning">Hard reasoning</option><option value="math">Mathematics</option><option value="instruction-following">Precise instruction following</option><option value="long-conversation">Long multi-turn chat</option><option value="long-input">Long inputs</option><option value="creative-writing">Creative writing</option><option value="general">General assistant</option><option value="software-it">Software &amp; IT services</option><option value="legal">Legal &amp; government</option><option value="medicine">Medicine &amp; healthcare</option><option value="science">Science</option><option value="business-finance">Business &amp; finance</option><option value="writing">Writing &amp; language</option></select></div>
+  <div class="ctl"><label for="r-budget">Max blended price <span id="r-budget-out" class="out"></span></label>
+    <input type="range" id="r-budget" min="0.1" max="30" step="0.1" value="30"></div>
+  <div class="ctl"><label for="r-strength">Min strength vs leader <span id="r-strength-out" class="out"></span></label>
+    <input type="range" id="r-strength" min="0" max="100" step="5" value="0"></div>
+  <div class="ctl chk"><label><input type="checkbox" id="r-tools" checked> Must support tool calling</label>
+    <span class="hint">Required by every agent framework</span></div>
+</div>
+
+<p class="src" id="r-desc" style="margin-top:14px"></p>
+<div id="r-answer" class="picks"></div>
+
+<section><h2><span id="r-count">38</span> models measured · <span id="r-metric">Arena text / coding</span></h2>
+<p class="sub">Rows on the <span class="tag yes">frontier</span> are Pareto-optimal: nothing we track is both stronger and cheaper. "Strength vs leader" rescales the board so 100% = parity with the best model on it.</p>
+<div class="tablewrap"><table><thead><tr><th>#</th><th class="sort">Model</th><th class="sort">Provider</th><th class="r sort">Score</th><th class="r sort">Strength</th><th class="r sort">$/1M</th><th class="r sort">Context</th><th>Tools</th><th>Frontier</th></tr></thead>
+<tbody id="r-tbody">
+<tr class="spotrow"><td class="rank">1</td>
+<td class="wide"><b>GPT-6.3 Astra</b><br><code>openai/gpt-6.3-astra</code></td><td>OpenAI</td>
+<td class="r">1562</td>
+<td class="r">100%</td>
+<td class="r">$16.00</td><td class="r">1.05M</td>
+<td><span class="tag yes">tools</span></td>
+<td><span class="tag yes">frontier</span></td></tr>
+<tr class="spotrow"><td class="rank">2</td>
+<td class="wide"><b>Gemini 4 Neon</b><br><code>google/gemini-4-neon</code></td><td>Google</td>
+<td class="r">1548</td>
+<td class="r">96%</td>
+<td class="r">$6.00</td><td class="r">1.048576M</td>
+<td><span class="tag yes">tools</span></td>
+<td><span class="tag yes">frontier</span></td></tr>
+<tr><td class="rank">3</td>
+<td class="wide"><b>Gemini 4 Carbon</b><br><code>google/gemini-4-carbon</code></td><td>Google</td>
+<td class="r">1547</td>
+<td class="r">96%</td>
+<td class="r">$8.00</td><td class="r">1.048576M</td>
+<td><span class="tag yes">tools</span></td>
+<td></td></tr>
+<tr class="spotrow"><td class="rank">4</td>
+<td class="wide"><b>Gemini Helium</b><br><code>google/gemini-helium</code></td><td>Google</td>
+<td class="r">1541</td>
+<td class="r">94%</td>
+<td class="r">$3.00</td><td class="r">1.048576M</td>
+<td><span class="tag yes">tools</span></td>
+<td><span class="tag yes">frontier</span></td></tr>
+<tr><td class="rank">5</td>
+<td class="wide"><b>Claude Opus 5.5</b><br><code>anthropic/claude-opus-5.5</code></td><td>Anthropic</td>
+<td class="r">1539</td>
+<td class="r">93%</td>
+<td class="r">$8.00</td><td class="r">1M</td>
+<td><span class="tag yes">tools</span></td>
+<td></td></tr>
+<tr><td class="rank">6</td>
+<td class="wide"><b>Claude Fable 5.1</b><br><code>anthropic/claude-fable-5.1</code></td><td>Anthropic</td>
+<td class="r">1528</td>
+<td class="r">90%</td>
+<td class="r">$20.00</td><td class="r">1M</td>
+<td><span class="tag yes">tools</span></td>
+<td></td></tr>
+<tr class="spotrow"><td class="rank">7</td>
+<td class="wide"><b>Gemini 4 Hydrogen</b><br><code>google/gemini-4-hydrogen</code></td><td>Google</td>
+<td class="r">1511</td>
+<td class="r">86%</td>
+<td class="r">$3.00</td><td class="r">1.048576M</td>
+<td><span class="tag yes">tools</span></td>
+<td><span class="tag yes">frontier</span></td></tr>
+<tr class="spotrow"><td class="rank">8</td>
+<td class="wide"><b>GLM 5.3 Flash</b><br><code>z-ai/glm-5.3-flash</code></td><td>Z.ai (Zhipu)</td>
+<td class="r">1508</td>
+<td class="r">85%</td>
+<td class="r">$0.07</td><td class="r">1.048576M</td>
+<td><span class="tag yes">tools</span></td>
+<td><span class="tag yes">frontier</span></td></tr>
+<tr><td class="rank">9</td>
+<td class="wide"><b>Kimi K3</b><br><code>moonshotai/kimi-k3</code></td><td>Moonshot AI</td>
+<td class="r">1506</td>
+<td class="r">84%</td>
+<td class="r">$4.12</td><td class="r">1.048576M</td>
+<td><span class="tag yes">tools</span></td>
+<td></td></tr>
+<tr><td class="rank">10</td>
+<td class="wide"><b>Qwen3.8 Max (0902)</b><br><code>qwen/qwen3.8-max-0902</code></td><td>Qwen (Alibaba)</td>
+<td class="r">1503</td>
+<td class="r">83%</td>
+<td class="r">$3.00</td><td class="r">1M</td>
+<td><span class="tag yes">tools</span></td>
+<td></td></tr>
+<tr><td class="rank">11</td>
+<td class="wide"><b>Claude Sonnet 5.5</b><br><code>anthropic/claude-sonnet-5.5</code></td><td>Anthropic</td>
+<td class="r">1500</td>
+<td class="r">83%</td>
+<td class="r">$4.00</td><td class="r">1M</td>
+<td><span class="tag yes">tools</span></td>
+<td></td></tr>
+<tr><td class="rank">12</td>
+<td class="wide"><b>GLM 5.3</b><br><code>z-ai/glm-5.3</code></td><td>Z.ai (Zhipu)</td>
+<td class="r">1500</td>
+<td class="r">82%</td>
+<td class="r">$0.40</td><td class="r">1.048576M</td>
+<td><span class="tag yes">tools</span></td>
+<td></td></tr>
+<tr><td class="rank">13</td>
+<td class="wide"><b>Claude Fable 5.2</b><br><code>anthropic/claude-fable-5.2</code></td><td>Anthropic</td>
+<td class="r">1493</td>
+<td class="r">81%</td>
+<td class="r">$16.00</td><td class="r">1M</td>
+<td><span class="tag yes">tools</span></td>
+<td></td></tr>
+<tr><td class="rank">14</td>
+<td class="wide"><b>Kimi K3.1 Pro</b><br><code>moonshotai/kimi-k3.1-pro</code></td><td>Moonshot AI</td>
+<td class="r">1489</td>
+<td class="r">79%</td>
+<td class="r">$2.18</td><td class="r">1.048576M</td>
+<td><span class="tag yes">tools</span></td>
+<td></td></tr>
+<tr><td class="rank">15</td>
+<td class="wide"><b>Kimi K2.6</b><br><code>moonshotai/kimi-k2.6</code></td><td>Moonshot AI</td>
+<td class="r">1489</td>
+<td class="r">79%</td>
+<td class="r">$1.34</td><td class="r">262K</td>
+<td><span class="tag yes">tools</span></td>
+<td></td></tr>
+<tr><td class="rank">16</td>
+<td class="wide"><b>GLM 5.2</b><br><code>z-ai/glm-5.2</code></td><td>Z.ai (Zhipu)</td>
+<td class="r">1488</td>
+<td class="r">79%</td>
+<td class="r">$1.07</td><td class="r">1.048576M</td>
+<td><span class="tag yes">tools</span></td>
+<td></td></tr>
+<tr><td class="rank">17</td>
+<td class="wide"><b>GLM 5.1</b><br><code>z-ai/glm-5.1</code></td><td>Z.ai (Zhipu)</td>
+<td class="r">1485</td>
+<td class="r">78%</td>
+<td class="r">$1.44</td><td class="r">205K</td>
+<td><span class="tag yes">tools</span></td>
+<td></td></tr>
+<tr><td class="rank">18</td>
+<td class="wide"><b>Kimi K2.5</b><br><code>moonshotai/kimi-k2.5</code></td><td>Moonshot AI</td>
+<td class="r">1484</td>
+<td class="r">78%</td>
+<td class="r">$1.20</td><td class="r">262K</td>
+<td><span class="tag yes">tools</span></td>
+<td></td></tr>
+<tr><td class="rank">19</td>
+<td class="wide"><b>Qwen3.8 27B</b><br><code>qwen/qwen3.8-27b</code></td><td>Qwen (Alibaba)</td>
+<td class="r">1482</td>
+<td class="r">77%</td>
+<td class="r">$0.54</td><td class="r">1.024M</td>
+<td><span class="tag yes">tools</span></td>
+<td></td></tr>
+<tr><td class="rank">20</td>
+<td class="wide"><b>GPT-6.1 Terra</b><br><code>openai/gpt-6.1-terra</code></td><td>OpenAI</td>
+<td class="r">1476</td>
+<td class="r">76%</td>
+<td class="r">$2.00</td><td class="r">1.05M</td>
+<td><span class="tag yes">tools</span></td>
+<td></td></tr>
+<tr><td class="rank">21</td>
+<td class="wide"><b>Grok 4.5</b><br><code>x-ai/grok-4.5</code></td><td>xAI</td>
+<td class="r">1475</td>
+<td class="r">75%</td>
+<td class="r">$3.00</td><td class="r">500K</td>
+<td><span class="tag yes">tools</span></td>
+<td></td></tr>
+<tr><td class="rank">22</td>
+<td class="wide"><b>DeepSeek V4 Pro 0813</b><br><code>deepseek/deepseek-v4-pro-0813</code></td><td>DeepSeek</td>
+<td class="r">1470</td>
+<td class="r">74%</td>
+<td class="r">$0.99</td><td class="r">1.048576M</td>
+<td><span class="tag yes">tools</span></td>
+<td></td></tr>
+<tr><td class="rank">23</td>
+<td class="wide"><b>DeepSeek V4 Pro 0423</b><br><code>deepseek/deepseek-v4-pro</code></td><td>DeepSeek</td>
+<td class="r">1470</td>
+<td class="r">74%</td>
+<td class="r">$1.04</td><td class="r">1.048576M</td>
+<td><span class="tag yes">tools</span></td>
+<td></td></tr>
+<tr><td class="rank">24</td>
+<td class="wide"><b>MiniMax M4</b><br><code>minimax/minimax-m4</code></td><td>MiniMax</td>
+<td class="r">1469</td>
+<td class="r">74%</td>
+<td class="r">$1.38</td><td class="r">1.048576M</td>
+<td><span class="tag yes">tools</span></td>
+<td></td></tr>
+<tr><td class="rank">25</td>
+<td class="wide"><b>MiniMax M3</b><br><code>minimax/minimax-m3</code></td><td>MiniMax</td>
+<td class="r">1465</td>
+<td class="r">73%</td>
+<td class="r">$0.53</td><td class="r">1.048576M</td>
+<td><span class="tag yes">tools</span></td>
+<td></td></tr>
+<tr><td class="rank">26</td>
+<td class="wide"><b>Grok 4.6</b><br><code>x-ai/grok-4.6</code></td><td>xAI</td>
+<td class="r">1463</td>
+<td class="r">72%</td>
+<td class="r">$3.00</td><td class="r">500K</td>
+<td><span class="tag yes">tools</span></td>
+<td></td></tr>
+<tr><td class="rank">27</td>
+<td class="wide"><b>Mistral Medium 3.5</b><br><code>mistralai/mistral-medium-3-5</code></td><td>Mistral</td>
+<td class="r">1461</td>
+<td class="r">72%</td>
+<td class="r">$3.00</td><td class="r">262K</td>
+<td><span class="tag yes">tools</span></td>
+<td></td></tr>
+<tr><td class="rank">28</td>
+<td class="wide"><b>Grok 4.20</b><br><code>x-ai/grok-4.20</code></td><td>xAI</td>
+<td class="r">1459</td>
+<td class="r">71%</td>
+<td class="r">$1.56</td><td class="r">2M</td>
+<td><span class="tag yes">tools</span></td>
+<td></td></tr>
+<tr><td class="rank">29</td>
+<td class="wide"><b>Grok 4.20 Multi-Agent</b><br><code>x-ai/grok-4.20-multi-agent</code></td><td>xAI</td>
+<td class="r">1458</td>
+<td class="r">71%</td>
+<td class="r">$1.56</td><td class="r">2M</td>
+<td><span class="tag">—</span></td>
+<td></td></tr>
+<tr><td class="rank">30</td>
+<td class="wide"><b>DeepSeek V4 Flash 0731</b><br><code>deepseek/deepseek-v4-flash-0731</code></td><td>DeepSeek</td>
+<td class="r">1456</td>
+<td class="r">71%</td>
+<td class="r">$0.09</td><td class="r">1.048576M</td>
+<td><span class="tag yes">tools</span></td>
+<td></td></tr>
+<tr><td class="rank">31</td>
+<td class="wide"><b>DeepSeek V4 Flash 0423</b><br><code>deepseek/deepseek-v4-flash</code></td><td>DeepSeek</td>
+<td class="r">1456</td>
+<td class="r">71%</td>
+<td class="r">$0.11</td><td class="r">1.048576M</td>
+<td><span class="tag yes">tools</span></td>
+<td></td></tr>
+<tr><td class="rank">32</td>
+<td class="wide"><b>Claude Haiku 5.5</b><br><code>anthropic/claude-haiku-5.5</code></td><td>Anthropic</td>
+<td class="r">1453</td>
+<td class="r">70%</td>
+<td class="r">$0.20</td><td class="r">1M</td>
+<td><span class="tag yes">tools</span></td>
+<td></td></tr>
+<tr><td class="rank">33</td>
+<td class="wide"><b>MiniMax M2.7</b><br><code>minimax/minimax-m2.7</code></td><td>MiniMax</td>
+<td class="r">1453</td>
+<td class="r">70%</td>
+<td class="r">$0.90</td><td class="r">197K</td>
+<td><span class="tag yes">tools</span></td>
+<td></td></tr>
+<tr><td class="rank">34</td>
+<td class="wide"><b>GPT-6.2 Sol</b><br><code>openai/gpt-6.2-sol</code></td><td>OpenAI</td>
+<td class="r">1449</td>
+<td class="r">69%</td>
+<td class="r">$4.00</td><td class="r">1.05M</td>
+<td><span class="tag yes">tools</span></td>
+<td></td></tr>
+<tr><td class="rank">35</td>
+<td class="wide"><b>GPT-6.2 Astra</b><br><code>openai/gpt-6.2-astra</code></td><td>OpenAI</td>
+<td class="r">1448</td>
+<td class="r">68%</td>
+<td class="r">$16.00</td><td class="r">1.05M</td>
+<td><span class="tag yes">tools</span></td>
+<td></td></tr>
+<tr><td class="rank">36</td>
+<td class="wide"><b>Grok 4.7</b><br><code>x-ai/grok-4.7</code></td><td>xAI</td>
+<td class="r">1424</td>
+<td class="r">62%</td>
+<td class="r">$3.00</td><td class="r">500K</td>
+<td><span class="tag yes">tools</span></td>
+<td></td></tr>
+<tr><td class="rank">37</td>
+<td class="wide"><b>Grok 4.3</b><br><code>x-ai/grok-4.3</code></td><td>xAI</td>
+<td class="r">1414</td>
+<td class="r">60%</td>
+<td class="r">$1.56</td><td class="r">1M</td>
+<td><span class="tag yes">tools</span></td>
+<td></td></tr>
+<tr><td class="rank">38</td>
+<td class="wide"><b>MiniMax M2.5</b><br><code>minimax/minimax-m2.5</code></td><td>MiniMax</td>
+<td class="r">1380</td>
+<td class="r">52%</td>
+<td class="r">$0.53</td><td class="r">66K</td>
+<td><span class="tag yes">tools</span></td>
+<td></td></tr></tbody></table></div>
+<p class="src">Capability: <a href="https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset">Arena leaderboard dataset</a> (CC-BY-4.0), published 2026-12-18. Pricing: <a href="https://openrouter.ai/api/v1/models">OpenRouter</a>, retrieved 2026-12-20. Blended price = (input×3 + output×1) ÷ 4.</p>
+</section>
+
+<div class="card note"><b>For agents:</b> this whole decision table is one fetch — <code>GET /api/v1/route/{task}.json</code>, or <code>/api/v1/route/all.json</code> for every task at once. No key, open CORS. See <a href="/api.html">API &amp; Bots</a>.</div>
+
+<section><h2>How to read this honestly</h2><div class="card"><ul>
+<li><b>Capability here is human preference, not correctness.</b> Arena scores say which answer people preferred in head-to-head votes on that category. A model can be preferred and still be wrong.</li>
+<li><b>Elo boards and agent boards use different scales.</b> On the Elo boards a dead tie with the leader is a 0.50 win probability; on the Bradley-Terry agent boards parity is 1.0. We rescale both to "% of leader strength" for display and publish the raw numbers in the API.</li>
+<li><b>Models with no score on a board are left out</b> of that task rather than given an estimated one.</li>
+<li><b>Price is OpenRouter's listed price</b> at retrieval time; going direct to a provider can be cheaper or dearer.</li>
+</ul></div></section>
+</div>
+<script>window.__ROUTE__={"models":[["openai/gpt-6.3-astra","GPT-6.3 Astra","OpenAI",8,40,16,1050000,1],["google/gemini-4-neon","Gemini 4 Neon","Google",3,15,6,1048576,1],["google/gemini-4-carbon","Gemini 4 Carbon","Google",4,20,8,1048576,1],["google/gemini-helium","Gemini Helium","Google",1.5,7.5,3,1048576,1],["anthropic/claude-opus-5.5","Claude Opus 5.5","Anthropic",4,20,8,1000000,1],["anthropic/claude-fable-5.1","Claude Fable 5.1","Anthropic",10,50,20,1000000,1],["google/gemini-4-hydrogen","Gemini 4 Hydrogen","Google",1.5,7.5,3,1048576,1],["z-ai/glm-5.3-flash","GLM 5.3 Flash","Z.ai (Zhipu)",0.04,0.18,0.075,1048576,1],["moonshotai/kimi-k3","Kimi K3","Moonshot AI",0.19,15.9,4.117,1048576,1],["qwen/qwen3.8-max-0902","Qwen3.8 Max (0902)","Qwen (Alibaba)",2,6,3,1000000,1],["anthropic/claude-sonnet-5.5","Claude Sonnet 5.5","Anthropic",2,10,4,1000000,1],["z-ai/glm-5.3","GLM 5.3","Z.ai (Zhipu)",0.07,1.4,0.402,1048576,1],["anthropic/claude-fable-5.2","Claude Fable 5.2","Anthropic",8,40,16,1000000,1],["moonshotai/kimi-k3.1-pro","Kimi K3.1 Pro","Moonshot AI",0.21,8.1,2.183,1048576,1],["moonshotai/kimi-k2.6","Kimi K2.6","Moonshot AI",0.65,3.41,1.34,262144,1],["z-ai/glm-5.2","GLM 5.2","Z.ai (Zhipu)",0.62,2.42,1.07,1048576,1],["z-ai/glm-5.1","GLM 5.1","Z.ai (Zhipu)",0.94,2.95,1.442,204800,1],["moonshotai/kimi-k2.5","Kimi K2.5","Moonshot AI",0.6,3,1.2,262144,1],["qwen/qwen3.8-27b","Qwen3.8 27B","Qwen (Alibaba)",0.06,1.96,0.535,1024000,1],["openai/gpt-6.1-terra","GPT-6.1 Terra","OpenAI",1,5,2,1050000,1],["x-ai/grok-4.5","Grok 4.5","xAI",2,6,3,500000,1],["deepseek/deepseek-v4-pro-0813","DeepSeek V4 Pro 0813","DeepSeek",0.66,1.98,0.99,1048576,1],["deepseek/deepseek-v4-pro","DeepSeek V4 Pro 0423","DeepSeek",0.88,1.51,1.038,1048576,1],["minimax/minimax-m4","MiniMax M4","MiniMax",0.8,3.1,1.375,1048576,1],["minimax/minimax-m3","MiniMax M3","MiniMax",0.3,1.2,0.525,1048576,1],["x-ai/grok-4.6","Grok 4.6","xAI",2,6,3,500000,1],["mistralai/mistral-medium-3-5","Mistral Medium 3.5","Mistral",1.5,7.5,3,262144,1],["x-ai/grok-4.20","Grok 4.20","xAI",1.25,2.5,1.563,2000000,1],["x-ai/grok-4.20-multi-agent","Grok 4.20 Multi-Agent","xAI",1.25,2.5,1.563,2000000,0],["deepseek/deepseek-v4-flash-0731","DeepSeek V4 Flash 0731","DeepSeek",0.06,0.18,0.09,1048576,1],["deepseek/deepseek-v4-flash","DeepSeek V4 Flash 0423","DeepSeek",0.09,0.18,0.113,1048576,1],["anthropic/claude-haiku-5.5","Claude Haiku 5.5","Anthropic",0.1,0.5,0.2,1000000,1],["minimax/minimax-m2.7","MiniMax M2.7","MiniMax",0.6,1.8,0.9,196608,1],["openai/gpt-6.2-sol","GPT-6.2 Sol","OpenAI",2,10,4,1050000,1],["openai/gpt-6.2-astra","GPT-6.2 Astra","OpenAI",8,40,16,1050000,1],["x-ai/grok-4.7","Grok 4.7","xAI",2,6,3,500000,1],["x-ai/grok-4.3","Grok 4.3","xAI",1.25,2.5,1.563,1000000,1],["minimax/minimax-m2.5","MiniMax M2.5","MiniMax",0.3,1.2,0.525,65536,1],["qwen/qwen4-max","Qwen4 Max","Qwen (Alibaba)",1.42,4.27,2.132,1000000,1],["mistralai/mistral-5-flash","Mistral 5 Flash","Mistral",0.08,0.24,0.12,1048576,1],["deepseek/deepseek-v4.1-flash","DeepSeek V4.1 Flash","DeepSeek",0.05,0.48,0.158,1048576,1],["z-ai/glm-5.4","GLM 5.4","Z.ai (Zhipu)",1.4,4.4,2.15,1048576,1],["qwen/qwen4-35b-a3b","Qwen4 35B A3B","Qwen (Alibaba)",0.02,0.15,0.052,1048576,1],["mistralai/mistral-5-nano","Mistral 5 Nano","Mistral",0.04,0.12,0.06,1048576,1],["minimax/minimax-m3.1-flash","MiniMax M3.1 Flash","MiniMax",0.15,0.6,0.262,1048576,1],["deepseek/deepseek-v4.1-flash-1214","DeepSeek V4.1 Flash 1214","DeepSeek",0.03,0.6,0.172,1048576,1],["deepseek/deepseek-v4.1-flash-1017","DeepSeek V4.1 Flash 1017","DeepSeek",0.1,0.29,0.148,1048576,1]],"tasks":{"coding":{"l":"Writing & editing code","d":"General programming: writing functions, refactoring, explaining code, debugging.","m":"Arena text / coding","p":0.5,"s":"elo","f":["openai/gpt-6.3-astra","google/gemini-4-neon","google/gemini-helium","google/gemini-4-hydrogen","z-ai/glm-5.3-flash"],"r":[[0,1561.6731,0.5,"GPT-6.3 Astra (Max)"],[1,1548.3154,0.4808,"Gemini 4 Neon (xHigh)"],[2,1547.4649,0.4796,"Gemini 4 Carbon (High)"],[3,1541.1885,0.4706,"Gemini Helium (xHigh)"],[4,1538.591,0.4668,"Claude Opus 5.5 (High)"],[5,1527.5639,0.4511,"Claude Fable 5.1 (Max)"],[6,1511.2857,0.428,"Gemini 4 Hydrogen (xHigh)"],[7,1508.3256,0.4238,"GLM-5.3-Flash"],[8,1505.6795,0.4201,"Kimi K3 (Max)"],[9,1503.3058,0.4168,"Qwen3.8-Max"],[10,1500.2362,0.4125,"Claude Sonnet 5.5 (xHigh)"],[11,1499.9726,0.4121,"GLM-5.3 (Max)"],[12,1493.3294,0.4029,"Claude Fable 5.2 (Max)"],[13,1489.1618,0.3971,"Kimi K3.1 Pro (Max)"],[14,1488.9988,0.3969,"Kimi K2.6"],[15,1487.5505,0.3949,"GLM-5.2 (Max)"],[16,1485.3811,0.3919,"GLM-5.1"],[17,1483.8677,0.3899,"Kimi K2.5 (Instant)"],[18,1481.8556,0.3871,"Qwen3.8-27B"],[19,1476.4018,0.3797,"GPT-6.1 Terra (Max)"],[20,1474.5126,0.3771,"Grok 4.5"],[21,1469.8324,0.3708,"DeepSeek-V4-Pro"],[22,1469.8324,0.3708,"DeepSeek-V4-Pro"],[23,1469.2146,0.37,"MiniMax-M4"],[24,1465.3725,0.3649,"MiniMax-M3"],[25,1463.2556,0.362,"Grok 4.6 (High)"],[26,1461.0587,0.3591,"Mistral Medium 3.5"],[27,1458.9512,0.3563,"Grok 4.20 Beta (Reasoning, 0309)"],[28,1458.408,0.3556,"Grok 4.20 Multi-Agent Beta (0309)"],[29,1456.3243,0.3529,"DeepSeek-V4-Flash"],[30,1456.3243,0.3529,"DeepSeek-V4-Flash"],[31,1453.492,0.3492,"Claude Haiku 5.5 (High)"],[32,1453.4731,0.3491,"MiniMax-M2.7"],[33,1449.1043,0.3434,"GPT-6.2 Sol (Max)"],[34,1447.7354,0.3417,"GPT-6.2 Astra (Max)"],[35,1424.2873,0.312,"Grok 4.7 (xHigh)"],[36,1413.7512,0.2991,"Grok 4.3"],[37,1380.4793,0.2606,"MiniMax-M2.5"]]},"agentic":{"l":"Autonomous agent work","d":"Multi-step tool-using tasks judged by humans on real agentic sessions — the closest signal to \"will this model run my agent well\".","m":"Arena agent","p":1,"s":"bt","f":["anthropic/claude-fable-5.2","openai/gpt-6.3-astra","anthropic/claude-opus-5.5","google/gemini-4-neon","anthropic/claude-sonnet-5.5","google/gemini-helium","google/gemini-4-hydrogen","openai/gpt-6.1-terra","minimax/minimax-m4","mistralai/mistral-5-flash","qwen/qwen4-35b-a3b"],"r":[[12,0.3463,1,"Claude Fable 5.2 (Max)"],[0,0.2937,0.8481,"GPT-6.3 Astra (Max)"],[4,0.2755,0.7956,"Claude Opus 5.5 (Max)"],[1,0.24,0.693,"Gemini 4 Neon (xHigh)"],[2,0.2122,0.6128,"Gemini 4 Carbon (High)"],[10,0.1865,0.5386,"Claude Sonnet 5.5 (Max)"],[3,0.1828,0.5279,"Gemini Helium (xHigh)"],[6,0.163,0.4707,"Gemini 4 Hydrogen (xHigh)"],[5,0.1574,0.4545,"Claude Fable 5.1 (Max)"],[34,0.1446,0.4176,"GPT-6.2 Astra (Max)"],[19,0.1321,0.3815,"GPT-6.1 Terra (Max)"],[33,0.1178,0.3402,"GPT-6.2 Sol (Max)"],[23,0.1095,0.3162,"MiniMax-M4"],[38,0.0639,0.1845,"Qwen4-Max (xHigh)"],[39,0.0599,0.173,"Mistral 5 Flash (max)"],[13,0.0547,0.158,"Kimi K3.1 Pro (Max)"],[40,0.0535,0.1545,"DeepSeek-V4.1-Flash-20261214 (Max)"],[41,0.0336,0.097,"GLM-5.4 (Max)"],[31,-0.0004,-0.0012,"Claude Haiku 5.5 (High)"],[35,-0.0006,-0.0017,"Grok 4.7 (xHigh)"],[9,-0.0029,-0.0084,"Qwen3.8-Max"],[8,-0.003,-0.0087,"Kimi K3 (Max)"],[11,-0.004,-0.0116,"GLM-5.3 (Max)"],[42,-0.0124,-0.0358,"Qwen4-35B-A3B"],[15,-0.0181,-0.0523,"GLM-5.2 (Max)"],[25,-0.0241,-0.0696,"Grok 4.6 (xHigh)"],[43,-0.038,-0.1097,"Mistral 5 Nano (max)"],[7,-0.0385,-0.1112,"GLM-5.3-Flash"],[44,-0.0563,-0.1626,"MiniMax-M3.1-Flash"],[18,-0.0645,-0.1863,"Qwen3.8-27B"],[24,-0.1535,-0.4433,"MiniMax-M3"],[26,-0.1914,-0.5527,"Mistral Medium 3.5"]]},"agent-tool-reliability":{"l":"Tool-call reliability","d":"How rarely the model hallucinates or misuses tool calls during agent runs. Higher is better.","m":"Arena agent_tool_hallucination","p":1,"s":"bt","f":["z-ai/glm-5.3-flash"],"r":[[34,0.0126,1,"GPT-6.2 Astra (Max)"],[33,0.0126,1,"GPT-6.2 Sol (Max)"],[12,0.0126,1,"Claude Fable 5.2 (Max)"],[19,0.0126,1,"GPT-6.1 Terra (Max)"],[13,0.0126,1,"Kimi K3.1 Pro (Max)"],[35,0.0126,1,"Grok 4.7 (xHigh)"],[7,0.0126,1,"GLM-5.3-Flash"],[11,0.0126,1,"GLM-5.3 (Max)"],[25,0.0126,1,"Grok 4.6 (xHigh)"],[8,0.0126,1,"Kimi K3 (Max)"],[15,0.0126,1,"GLM-5.2 (Max)"],[38,0.0124,0.9841,"Qwen4-Max (xHigh)"],[1,0.0105,0.8333,"Gemini 4 Neon (High)"],[10,0.0105,0.8333,"Claude Sonnet 5.5 (Max)"],[5,0.0105,0.8333,"Claude Fable 5.1 (Max)"],[4,0.0104,0.8254,"Claude Opus 5.5 (Max)"],[2,0.0088,0.6984,"Gemini 4 Carbon (High)"],[6,0.0076,0.6032,"Gemini 4 Hydrogen (High)"],[44,0.0053,0.4206,"MiniMax-M3.1-Flash"],[40,0.0002,0.0159,"DeepSeek-V4.1-Flash-20261017 (Max)"],[24,-0.0027,-0.2143,"MiniMax-M3"],[18,-0.0061,-0.4841,"Qwen3.8-27B"],[9,-0.0095,-0.754,"Qwen3.8-Max"],[31,-0.0125,-0.9921,"Claude Haiku 5.5 (High)"],[26,-0.053,-4.2063,"Mistral Medium 3.5"]]},"agent-steerability":{"l":"Following operator instructions","d":"How well an agent stays on the rails it was given during a session.","m":"Arena agent_steerability","p":1,"s":"bt","f":["anthropic/claude-fable-5.2","anthropic/claude-opus-5.5","google/gemini-4-neon","anthropic/claude-sonnet-5.5","openai/gpt-6.1-terra","minimax/minimax-m4","mistralai/mistral-5-flash","qwen/qwen4-35b-a3b"],"r":[[12,0.1919,1,"Claude Fable 5.2 (Max)"],[4,0.1813,0.9448,"Claude Opus 5.5 (Max)"],[0,0.1623,0.8458,"GPT-6.3 Astra (Max)"],[1,0.155,0.8077,"Gemini 4 Neon (xHigh)"],[2,0.1466,0.7639,"Gemini 4 Carbon (High)"],[10,0.1317,0.6863,"Claude Sonnet 5.5 (Max)"],[5,0.1272,0.6628,"Claude Fable 5.1 (Max)"],[19,0.0983,0.5122,"GPT-6.1 Terra (Max)"],[3,0.0968,0.5044,"Gemini Helium (xHigh)"],[6,0.0928,0.4836,"Gemini 4 Hydrogen (xHigh)"],[34,0.085,0.4429,"GPT-6.2 Astra (Max)"],[33,0.0757,0.3945,"GPT-6.2 Sol (Max)"],[23,0.0738,0.3846,"MiniMax-M4"],[39,0.0611,0.3184,"Mistral 5 Flash (max)"],[38,0.0368,0.1918,"Qwen4-Max (xHigh)"],[13,0.0366,0.1907,"Kimi K3.1 Pro (Max)"],[40,0.0348,0.1813,"DeepSeek-V4.1-Flash-20261214 (Max)"],[41,0.0224,0.1167,"GLM-5.4 (Max)"],[31,-0.002,-0.0104,"Claude Haiku 5.5 (High)"],[42,-0.0149,-0.0776,"Qwen4-35B-A3B"],[43,-0.0151,-0.0787,"Mistral 5 Nano (max)"],[25,-0.0192,-0.1001,"Grok 4.6 (xHigh)"],[8,-0.0207,-0.1079,"Kimi K3 (Max)"],[35,-0.0293,-0.1527,"Grok 4.7 (xHigh)"],[21,-0.0296,-0.1542,"DeepSeek-V4-Pro (High, 20260813)"],[22,-0.0296,-0.1542,"DeepSeek-V4-Pro (High, 20260813)"],[11,-0.0304,-0.1584,"GLM-5.3 (Max)"],[9,-0.0328,-0.1709,"Qwen3.8-Max"],[15,-0.0501,-0.2611,"GLM-5.2 (Max)"],[44,-0.0539,-0.2809,"MiniMax-M3.1-Flash"],[7,-0.056,-0.2918,"GLM-5.3-Flash"],[18,-0.0784,-0.4085,"Qwen3.8-27B"],[24,-0.1391,-0.7249,"MiniMax-M3"],[26,-0.1899,-0.9896,"Mistral Medium 3.5"]]},"agent-recovery":{"l":"Recovering from shell errors","d":"How well the model recovers after a failed terminal command instead of thrashing.","m":"Arena agent_bash_recovery_steps","p":1,"s":"bt","f":["anthropic/claude-sonnet-5.5","deepseek/deepseek-v4.1-flash-1017","z-ai/glm-5.3-flash"],"r":[[10,0.1504,1,"Claude Sonnet 5.5 (Max)"],[4,0.1355,0.9009,"Claude Opus 5.5 (High)"],[5,0.116,0.7713,"Claude Fable 5.1 (Max)"],[45,0.0786,0.5226,"Deepseek V4.1 Flash (Max)"],[46,0.0786,0.5226,"Deepseek V4.1 Flash (Max)"],[40,0.0786,0.5226,"Deepseek V4.1 Flash (Max)"],[35,0.072,0.4787,"Grok 4.7 (xHigh)"],[25,0.0568,0.3777,"Grok 4.6 (xHigh)"],[20,0.0514,0.3418,"Grok 4.5"],[21,0.044,0.2926,"DeepSeek V4 Pro (High) (0813)"],[22,0.044,0.2926,"DeepSeek V4 Pro (High) (0813)"],[8,0.0438,0.2912,"Kimi K3 (Max)"],[9,0.028,0.1862,"Qwen3.8 Max"],[15,0.0067,0.0445,"GLM 5.2 (Max)"],[24,0.0058,0.0386,"Minimax M3"],[11,-0.0005,-0.0033,"GLM 5.3 (Max)"],[7,-0.057,-0.379,"GLM 5.3 Flash"],[26,-0.2045,-1.3597,"Mistral Medium 3.5"]]},"reasoning":{"l":"Hard reasoning","d":"Difficult prompts that separate frontier models from mid-tier ones.","m":"Arena text / hard_prompts","p":0.5,"s":"elo","f":["openai/gpt-6.3-astra","google/gemini-4-carbon","google/gemini-4-neon","google/gemini-4-hydrogen","google/gemini-helium","qwen/qwen3.8-max-0902","z-ai/glm-5.3","z-ai/glm-5.3-flash"],"r":[[0,1566.4969,0.5,"GPT-6.3 Astra (Max)"],[2,1553.0717,0.4807,"Gemini 4 Carbon (High)"],[1,1544.285,0.4681,"Gemini 4 Neon (xHigh)"],[4,1527.1481,0.4436,"Claude Opus 5.5 (High)"],[5,1525.7103,0.4416,"Claude Fable 5.1 (Max)"],[6,1519.2301,0.4324,"Gemini 4 Hydrogen (xHigh)"],[3,1516.0713,0.4279,"Gemini Helium (xHigh)"],[9,1501.4961,0.4075,"Qwen3.8-Max"],[8,1494.7404,0.3982,"Kimi K3 (Max)"],[11,1492.6166,0.3953,"GLM-5.3 (Max)"],[12,1488.2336,0.3892,"Claude Fable 5.2 (Max)"],[7,1488.1929,0.3892,"GLM-5.3-Flash"],[10,1486.7612,0.3872,"Claude Sonnet 5.5 (xHigh)"],[15,1480.4129,0.3786,"GLM-5.2 (Max)"],[13,1474.479,0.3706,"Kimi K3.1 Pro (Max)"],[16,1472.6226,0.3681,"GLM-5.1"],[14,1470.7605,0.3656,"Kimi K2.6"],[21,1461.9802,0.354,"DeepSeek-V4-Pro"],[22,1461.9802,0.354,"DeepSeek-V4-Pro"],[20,1461.7529,0.3537,"Grok 4.5"],[18,1459.5787,0.3508,"Qwen3.8-27B"],[23,1457.9433,0.3487,"MiniMax-M4"],[17,1453.155,0.3424,"Kimi K2.5 (Thinking)"],[27,1451.5618,0.3404,"Grok 4.20 Beta (Reasoning, 0309)"],[28,1449.1222,0.3372,"Grok 4.20 Multi-Agent Beta (0309)"],[25,1448.0472,0.3358,"Grok 4.6 (High)"],[19,1446.0365,0.3333,"GPT-6.1 Terra (Max)"],[29,1443.1418,0.3296,"DeepSeek-V4-Flash"],[30,1443.1418,0.3296,"DeepSeek-V4-Flash"],[24,1439.7964,0.3253,"MiniMax-M3"],[26,1436.0812,0.3207,"Mistral Medium 3.5"],[33,1428.6158,0.3114,"GPT-6.2 Sol (Max)"],[32,1421.9467,0.3032,"MiniMax-M2.7"],[34,1421.935,0.3032,"GPT-6.2 Astra (Max)"],[31,1419.2517,0.2999,"Claude Haiku 5.5 (High)"],[35,1415.4448,0.2954,"Grok 4.7 (xHigh)"],[36,1396.4811,0.2732,"Grok 4.3"],[37,1372.0481,0.2461,"MiniMax-M2.5"]]},"math":{"l":"Mathematics","d":"Quantitative and symbolic problem solving.","m":"Arena text / math","p":0.5,"s":"elo","f":["openai/gpt-6.3-astra","google/gemini-4-carbon","google/gemini-4-neon","google/gemini-4-hydrogen","google/gemini-helium","z-ai/glm-5.3-flash"],"r":[[0,1588.7917,0.5,"GPT-6.3 Astra (Max)"],[2,1537.1154,0.4262,"Gemini 4 Carbon (High)"],[1,1535.2393,0.4235,"Gemini 4 Neon (xHigh)"],[5,1530.4258,0.4168,"Claude Fable 5.1 (Max)"],[6,1527.8583,0.4132,"Gemini 4 Hydrogen (xHigh)"],[4,1515.1789,0.3956,"Claude Opus 5.5 (High)"],[3,1512.2399,0.3916,"Gemini Helium (xHigh)"],[7,1506.7816,0.3841,"GLM-5.3-Flash"],[9,1505.8137,0.3828,"Qwen3.8-Max"],[12,1502.8147,0.3787,"Claude Fable 5.2 (Max)"],[11,1499.4954,0.3742,"GLM-5.3 (Max)"],[8,1498.291,0.3726,"Kimi K3 (Max)"],[10,1488.4938,0.3595,"Claude Sonnet 5.5 (xHigh)"],[13,1485.6136,0.3557,"Kimi K3.1 Pro (Max)"],[15,1484.837,0.3547,"GLM-5.2 (Max)"],[14,1474.1413,0.3407,"Kimi K2.6"],[16,1472.6718,0.3388,"GLM-5.1"],[17,1469.1331,0.3343,"Kimi K2.5 (Thinking)"],[18,1457.4282,0.3195,"Qwen3.8-27B"],[20,1455.6378,0.3172,"Grok 4.5"],[27,1453.2357,0.3143,"Grok 4.20 Beta (Reasoning, 0309)"],[33,1449.7346,0.3099,"GPT-6.2 Sol (Max)"],[31,1446.246,0.3056,"Claude Haiku 5.5 (High)"],[19,1444.3857,0.3034,"GPT-6.1 Terra (Max)"],[21,1441.6938,0.3001,"DeepSeek-V4-Pro"],[22,1441.6938,0.3001,"DeepSeek-V4-Pro"],[28,1440.6693,0.2989,"Grok 4.20 Multi-Agent Beta (0309)"],[34,1435.8265,0.2931,"GPT-6.2 Astra (Max)"],[26,1432.2366,0.2888,"Mistral Medium 3.5"],[29,1426.9807,0.2826,"DeepSeek-V4-Flash"],[30,1426.9807,0.2826,"DeepSeek-V4-Flash"],[32,1421.3813,0.2761,"MiniMax-M2.7"],[24,1421.2394,0.276,"MiniMax-M3"],[25,1418.8124,0.2732,"Grok 4.6 (High)"],[35,1415.944,0.2699,"Grok 4.7 (xHigh)"],[36,1387.1375,0.2385,"Grok 4.3"],[37,1377.5201,0.2286,"MiniMax-M2.5"]]},"instruction-following":{"l":"Precise instruction following","d":"Doing exactly what was asked, including format and constraint compliance.","m":"Arena text / instruction_following","p":0.5,"s":"elo","f":["google/gemini-4-carbon","google/gemini-4-neon","google/gemini-4-hydrogen","google/gemini-helium","qwen/qwen3.8-max-0902","z-ai/glm-5.3","z-ai/glm-5.3-flash"],"r":[[2,1545.4859,0.5,"Gemini 4 Carbon (High)"],[0,1542.6079,0.4959,"GPT-6.3 Astra (Max)"],[1,1530.3937,0.4783,"Gemini 4 Neon (xHigh)"],[4,1528.4007,0.4754,"Claude Opus 5.5 (High)"],[5,1519.1256,0.4621,"Claude Fable 5.1 (Max)"],[6,1511.9042,0.4518,"Gemini 4 Hydrogen (xHigh)"],[3,1496.9904,0.4307,"Gemini Helium (xHigh)"],[12,1488.774,0.4191,"Claude Fable 5.2 (Max)"],[9,1486.1421,0.4154,"Qwen3.8-Max"],[8,1486.0569,0.4153,"Kimi K3 (Max)"],[10,1483.1724,0.4113,"Claude Sonnet 5.5 (xHigh)"],[11,1482.1147,0.4098,"GLM-5.3 (Max)"],[7,1477.5143,0.4034,"GLM-5.3-Flash"],[13,1471.2407,0.3947,"Kimi K3.1 Pro (Max)"],[15,1466.6698,0.3885,"GLM-5.2 (Max)"],[16,1452.2839,0.369,"GLM-5.1"],[14,1451.3198,0.3677,"Kimi K2.6"],[21,1447.8014,0.363,"DeepSeek-V4-Pro (High, 20260813)"],[22,1447.8014,0.363,"DeepSeek-V4-Pro (High, 20260813)"],[23,1446.3666,0.3611,"MiniMax-M4"],[20,1445.8429,0.3604,"Grok 4.5"],[19,1437.0677,0.3488,"GPT-6.1 Terra (Max)"],[18,1435.9725,0.3474,"Qwen3.8-27B"],[25,1431.2863,0.3413,"Grok 4.6 (High)"],[17,1430.44,0.3402,"Kimi K2.5 (Thinking)"],[33,1423.2488,0.331,"GPT-6.2 Sol (Max)"],[24,1422.7042,0.3303,"MiniMax-M3"],[29,1420.9052,0.328,"DeepSeek-V4-Flash"],[30,1420.9052,0.328,"DeepSeek-V4-Flash"],[28,1420.7453,0.3278,"Grok 4.20 Multi-Agent Beta (0309)"],[27,1420.5835,0.3276,"Grok 4.20 Beta (Reasoning, 0309)"],[34,1416.331,0.3222,"GPT-6.2 Astra (Max)"],[26,1414.4901,0.3199,"Mistral Medium 3.5"],[31,1408.412,0.3124,"Claude Haiku 5.5 (High)"],[32,1405.106,0.3083,"MiniMax-M2.7"],[35,1402.6311,0.3053,"Grok 4.7 (xHigh)"],[36,1366.2415,0.2627,"Grok 4.3"],[37,1353.0415,0.2483,"MiniMax-M2.5"]]},"long-conversation":{"l":"Long multi-turn chat","d":"Holding context and coherence across a long back-and-forth.","m":"Arena text / multi_turn","p":0.5,"s":"elo","f":["openai/gpt-6.3-astra","google/gemini-4-carbon","google/gemini-4-neon","google/gemini-helium","google/gemini-4-hydrogen","qwen/qwen3.8-max-0902","z-ai/glm-5.3","z-ai/glm-5.3-flash"],"r":[[0,1565.0842,0.5,"GPT-6.3 Astra (Max)"],[2,1547.1965,0.4743,"Gemini 4 Carbon (High)"],[1,1528.8958,0.4481,"Gemini 4 Neon (xHigh)"],[3,1516.0782,0.4299,"Gemini Helium (xHigh)"],[4,1507.7549,0.4182,"Claude Opus 5.5 (High)"],[6,1495.8719,0.4017,"Gemini 4 Hydrogen (xHigh)"],[5,1492.5234,0.3971,"Claude Fable 5.1 (Max)"],[9,1491.9117,0.3962,"Qwen3.8-Max"],[8,1487.6701,0.3904,"Kimi K3 (Max)"],[11,1477.2798,0.3763,"GLM-5.3 (Max)"],[7,1473.237,0.3708,"GLM-5.3-Flash"],[16,1471.8855,0.369,"GLM-5.1"],[15,1468.8429,0.3649,"GLM-5.2 (Max)"],[21,1467.1811,0.3627,"DeepSeek-V4-Pro"],[22,1467.1811,0.3627,"DeepSeek-V4-Pro"],[12,1465.0861,0.3599,"Claude Fable 5.2 (Max)"],[10,1457.0338,0.3493,"Claude Sonnet 5.5 (xHigh)"],[27,1455.7871,0.3477,"Grok 4.20 Beta (Reasoning, 0309)"],[13,1455.7817,0.3477,"Kimi K3.1 Pro (Max)"],[20,1454.4705,0.346,"Grok 4.5"],[14,1453.9097,0.3453,"Kimi K2.6"],[28,1452.2046,0.343,"Grok 4.20 Multi-Agent Beta (0309)"],[29,1448.2714,0.338,"DeepSeek-V4-Flash"],[30,1448.2714,0.338,"DeepSeek-V4-Flash"],[17,1444.2913,0.3328,"Kimi K2.5 (Thinking)"],[18,1438.8907,0.326,"Qwen3.8-27B"],[24,1434.741,0.3208,"MiniMax-M3"],[19,1432.0469,0.3174,"GPT-6.1 Terra (Max)"],[25,1427.186,0.3114,"Grok 4.6 (High)"],[23,1424.1457,0.3076,"MiniMax-M4"],[26,1422.8842,0.3061,"Mistral Medium 3.5"],[33,1412.8425,0.2939,"GPT-6.2 Sol (Max)"],[32,1412.5029,0.2935,"MiniMax-M2.7"],[36,1406.5507,0.2865,"Grok 4.3"],[34,1399.5611,0.2783,"GPT-6.2 Astra (Max)"],[35,1393.6314,0.2715,"Grok 4.7 (xHigh)"],[31,1389.6229,0.267,"Claude Haiku 5.5 (High)"],[37,1364.44,0.2396,"MiniMax-M2.5"]]},"long-input":{"l":"Long inputs","d":"Handling long prompts well. Pair this with the context-window column.","m":"Arena text / longer_query","p":0.5,"s":"elo","f":["google/gemini-4-carbon","google/gemini-4-neon","google/gemini-4-hydrogen","google/gemini-helium","qwen/qwen3.8-max-0902","z-ai/glm-5.3","z-ai/glm-5.3-flash"],"r":[[2,1556.6401,0.5,"Gemini 4 Carbon (High)"],[0,1550.1163,0.4906,"GPT-6.3 Astra (Max)"],[1,1538.7706,0.4743,"Gemini 4 Neon (xHigh)"],[4,1527.7272,0.4585,"Claude Opus 5.5 (High)"],[6,1523.4703,0.4524,"Gemini 4 Hydrogen (xHigh)"],[5,1523.1589,0.452,"Claude Fable 5.1 (Max)"],[3,1514.0514,0.439,"Gemini Helium (xHigh)"],[12,1497.4234,0.4156,"Claude Fable 5.2 (Max)"],[9,1496.1169,0.4138,"Qwen3.8-Max"],[8,1492.1756,0.4083,"Kimi K3 (Max)"],[11,1486.5539,0.4005,"GLM-5.3 (Max)"],[10,1484.8324,0.3981,"Claude Sonnet 5.5 (xHigh)"],[7,1479.4558,0.3907,"GLM-5.3-Flash"],[15,1478.8151,0.3898,"GLM-5.2 (Max)"],[13,1470.7514,0.3789,"Kimi K3.1 Pro (Max)"],[14,1468.7075,0.3761,"Kimi K2.6"],[16,1467.2056,0.3741,"GLM-5.1"],[23,1464.9325,0.371,"MiniMax-M4"],[20,1462.5487,0.3678,"Grok 4.5"],[21,1458.3393,0.3622,"DeepSeek-V4-Pro"],[22,1458.3393,0.3622,"DeepSeek-V4-Pro"],[25,1457.7977,0.3615,"Grok 4.6 (High)"],[18,1446.6739,0.3468,"Qwen3.8-27B"],[17,1443.6291,0.3429,"Kimi K2.5 (Thinking)"],[19,1440.6398,0.339,"GPT-6.1 Terra (Max)"],[27,1437.0488,0.3344,"Grok 4.20 Beta (Reasoning, 0309)"],[24,1435.1256,0.3319,"MiniMax-M3"],[29,1434.5054,0.3311,"DeepSeek-V4-Flash"],[30,1434.5054,0.3311,"DeepSeek-V4-Flash"],[28,1431.8041,0.3277,"Grok 4.20 Multi-Agent Beta (0309)"],[34,1425.0835,0.3192,"GPT-6.2 Astra (Max)"],[33,1424.8364,0.3189,"GPT-6.2 Sol (Max)"],[32,1418.5827,0.3112,"MiniMax-M2.7"],[35,1415.4751,0.3073,"Grok 4.7 (xHigh)"],[26,1414.6519,0.3063,"Mistral Medium 3.5"],[31,1396.2151,0.2842,"Claude Haiku 5.5 (High)"],[36,1392.9125,0.2804,"Grok 4.3"],[37,1366.5037,0.2508,"MiniMax-M2.5"]]},"creative-writing":{"l":"Creative writing","d":"Fiction, copy, and stylistic work.","m":"Arena text / creative_writing","p":0.5,"s":"elo","f":["google/gemini-4-carbon","google/gemini-4-neon","google/gemini-4-hydrogen","google/gemini-helium","qwen/qwen3.8-max-0902","z-ai/glm-5.2","z-ai/glm-5.3","z-ai/glm-5.3-flash"],"r":[[2,1560.2528,0.5,"Gemini 4 Carbon (High)"],[0,1535.7299,0.4648,"GPT-6.3 Astra (Max)"],[1,1530.5965,0.4574,"Gemini 4 Neon (xHigh)"],[4,1529.5439,0.4559,"Claude Opus 5.5 (High)"],[6,1516.9503,0.438,"Gemini 4 Hydrogen (xHigh)"],[5,1515.3325,0.4357,"Claude Fable 5.1 (Max)"],[3,1511.9083,0.4309,"Gemini Helium (xHigh)"],[12,1509.5961,0.4276,"Claude Fable 5.2 (Max)"],[9,1484.2444,0.3923,"Qwen3.8-Max"],[10,1464.397,0.3654,"Claude Sonnet 5.5 (xHigh)"],[15,1459.3482,0.3587,"GLM-5.2 (Max)"],[11,1457.7789,0.3567,"GLM-5.3 (Max)"],[8,1457.4525,0.3562,"Kimi K3 (Max)"],[16,1453.1582,0.3506,"GLM-5.1"],[21,1446.5289,0.3419,"DeepSeek-V4-Pro"],[22,1446.5289,0.3419,"DeepSeek-V4-Pro"],[13,1444.3193,0.3391,"Kimi K3.1 Pro (Max)"],[7,1443.8057,0.3384,"GLM-5.3-Flash"],[20,1441.1525,0.335,"Grok 4.5"],[28,1436.5734,0.3292,"Grok 4.20 Multi-Agent Beta (0309)"],[23,1433.1353,0.3248,"MiniMax-M4"],[14,1432.7484,0.3243,"Kimi K2.6"],[27,1432.0769,0.3235,"Grok 4.20 Beta (Reasoning, 0309)"],[25,1428.9859,0.3196,"Grok 4.6 (High)"],[17,1421.3625,0.3101,"Kimi K2.5 (Thinking)"],[19,1404.5286,0.2898,"GPT-6.1 Terra (Max)"],[34,1402.8016,0.2877,"GPT-6.2 Astra (Max)"],[29,1401.7499,0.2865,"DeepSeek-V4-Flash"],[30,1401.7499,0.2865,"DeepSeek-V4-Flash"],[33,1387.8509,0.2704,"GPT-6.2 Sol (Max)"],[24,1383.2166,0.2652,"MiniMax-M3"],[35,1381.7718,0.2636,"Grok 4.7 (xHigh)"],[36,1379.7997,0.2614,"Grok 4.3"],[18,1379.6112,0.2612,"Qwen3.8-27B"],[26,1372.0396,0.2529,"Mistral Medium 3.5"],[32,1354.0875,0.2338,"MiniMax-M2.7"],[31,1336.6121,0.2163,"Claude Haiku 5.5 (High)"],[37,1329.9185,0.2098,"MiniMax-M2.5"]]},"general":{"l":"General assistant","d":"Broad everyday use with no single specialism.","m":"Arena text","p":0.5,"s":"elo","f":["openai/gpt-6.3-astra","google/gemini-4-carbon","google/gemini-4-neon","google/gemini-4-hydrogen","google/gemini-helium","qwen/qwen3.8-max-0902","z-ai/glm-5.3","z-ai/glm-5.3-flash"],"r":[[0,1545.2478,0.5,"GPT-6.3 Astra (Max)"],[2,1537.3506,0.4886,"Gemini 4 Carbon (High)"],[1,1523.5121,0.4688,"Gemini 4 Neon (xHigh)"],[4,1510.7505,0.4505,"Claude Opus 5.5 (High)"],[5,1510.6729,0.4504,"Claude Fable 5.1 (Max)"],[6,1505.9909,0.4437,"Gemini 4 Hydrogen (xHigh)"],[3,1502.7734,0.4392,"Gemini Helium (xHigh)"],[9,1486.3038,0.416,"Qwen3.8-Max"],[12,1480.9472,0.4085,"Claude Fable 5.2 (Max)"],[11,1476.068,0.4017,"GLM-5.3 (Max)"],[8,1475.1678,0.4005,"Kimi K3 (Max)"],[10,1469.5855,0.3928,"Claude Sonnet 5.5 (xHigh)"],[15,1469.3849,0.3925,"GLM-5.2 (Max)"],[7,1469.3686,0.3925,"GLM-5.3-Flash"],[16,1462.4968,0.3831,"GLM-5.1"],[13,1460.8045,0.3808,"Kimi K3.1 Pro (Max)"],[14,1455.8449,0.3741,"Kimi K2.6"],[21,1451.8543,0.3687,"DeepSeek-V4-Pro"],[22,1451.8543,0.3687,"DeepSeek-V4-Pro"],[27,1451.5226,0.3683,"Grok 4.20 Beta (Reasoning, 0309)"],[28,1451.3865,0.3681,"Grok 4.20 Multi-Agent Beta (0309)"],[20,1447.7611,0.3633,"Grok 4.5"],[23,1445.779,0.3606,"MiniMax-M4"],[17,1444.6467,0.3591,"Kimi K2.5 (Thinking)"],[18,1441.9247,0.3555,"Qwen3.8-27B"],[29,1431.7828,0.3423,"DeepSeek-V4-Flash"],[30,1431.7828,0.3423,"DeepSeek-V4-Flash"],[25,1429.9586,0.3399,"Grok 4.6 (High)"],[19,1425.2373,0.3338,"GPT-6.1 Terra (Max)"],[24,1424.7434,0.3332,"MiniMax-M3"],[26,1420.7122,0.3281,"Mistral Medium 3.5"],[33,1413.0098,0.3184,"GPT-6.2 Sol (Max)"],[34,1405.9635,0.3096,"GPT-6.2 Astra (Max)"],[32,1404.5373,0.3079,"MiniMax-M2.7"],[31,1398.9215,0.301,"Claude Haiku 5.5 (High)"],[35,1398.8047,0.3009,"Grok 4.7 (xHigh)"],[36,1396.9718,0.2987,"Grok 4.3"],[37,1359.2609,0.2553,"MiniMax-M2.5"]]},"software-it":{"l":"Software & IT services","d":"Professional software/IT domain questions.","m":"Arena text / industry_software_and_it_services","p":0.5,"s":"elo","f":["openai/gpt-6.3-astra","google/gemini-4-carbon","google/gemini-4-neon","google/gemini-helium","google/gemini-4-hydrogen","qwen/qwen3.8-max-0902","z-ai/glm-5.3-flash"],"r":[[0,1578.3737,0.5,"GPT-6.3 Astra (Max)"],[2,1543.5129,0.45,"Gemini 4 Carbon (High)"],[1,1538.2609,0.4425,"Gemini 4 Neon (xHigh)"],[4,1530.6984,0.4318,"Claude Opus 5.5 (High)"],[5,1522.8801,0.4208,"Claude Fable 5.1 (Max)"],[3,1521.4985,0.4189,"Gemini Helium (xHigh)"],[6,1512.3182,0.4061,"Gemini 4 Hydrogen (xHigh)"],[9,1501.7229,0.3914,"Qwen3.8-Max"],[7,1498.8847,0.3876,"GLM-5.3-Flash"],[8,1497.6254,0.3858,"Kimi K3 (Max)"],[11,1496.3979,0.3842,"GLM-5.3 (Max)"],[10,1495.3587,0.3828,"Claude Sonnet 5.5 (xHigh)"],[13,1489.7287,0.3751,"Kimi K3.1 Pro (Max)"],[15,1486.5351,0.3708,"GLM-5.2 (Max)"],[14,1484.3565,0.3679,"Kimi K2.6"],[16,1483.5545,0.3668,"GLM-5.1"],[12,1483.3783,0.3666,"Claude Fable 5.2 (Max)"],[18,1474.6536,0.355,"Qwen3.8-27B"],[20,1471.1597,0.3504,"Grok 4.5"],[17,1470.6691,0.3498,"Kimi K2.5 (Instant)"],[21,1469.2286,0.3479,"DeepSeek-V4-Pro"],[22,1469.2286,0.3479,"DeepSeek-V4-Pro"],[24,1462.358,0.339,"MiniMax-M3"],[23,1462.2029,0.3388,"MiniMax-M4"],[28,1461.999,0.3385,"Grok 4.20 Multi-Agent Beta (0309)"],[27,1461.3569,0.3377,"Grok 4.20 Beta (Reasoning, 0309)"],[19,1459.7182,0.3356,"GPT-6.1 Terra (Max)"],[26,1457.9687,0.3333,"Mistral Medium 3.5"],[25,1453.3624,0.3275,"Grok 4.6 (High)"],[29,1452.6558,0.3266,"DeepSeek-V4-Flash"],[30,1452.6558,0.3266,"DeepSeek-V4-Flash"],[32,1445.0494,0.317,"MiniMax-M2.7"],[33,1443.243,0.3148,"GPT-6.2 Sol (Max)"],[31,1442.1136,0.3134,"Claude Haiku 5.5 (High)"],[34,1433.1931,0.3024,"GPT-6.2 Astra (Max)"],[35,1421.1584,0.288,"Grok 4.7 (xHigh)"],[36,1415.5869,0.2815,"Grok 4.3"],[37,1383.3232,0.2455,"MiniMax-M2.5"]]},"legal":{"l":"Legal & government","d":"Legal-domain prompts. Not legal advice; check outputs.","m":"Arena text / industry_legal_and_government","p":0.5,"s":"elo","f":["openai/gpt-6.3-astra","google/gemini-4-carbon","google/gemini-4-hydrogen","qwen/qwen3.8-max-0902","z-ai/glm-5.2","z-ai/glm-5.3","z-ai/glm-5.3-flash"],"r":[[0,1562.585,0.5,"GPT-6.3 Astra (Max)"],[2,1555.9384,0.4904,"Gemini 4 Carbon (High)"],[6,1530.1785,0.4535,"Gemini 4 Hydrogen (xHigh)"],[1,1525.6071,0.447,"Gemini 4 Neon (xHigh)"],[5,1523.8735,0.4445,"Claude Fable 5.1 (Max)"],[4,1523.103,0.4434,"Claude Opus 5.5 (High)"],[9,1503.229,0.4154,"Qwen3.8-Max"],[8,1493.8947,0.4024,"Kimi K3 (Max)"],[15,1488.8369,0.3954,"GLM-5.2 (Max)"],[12,1487.1534,0.3931,"Claude Fable 5.2 (Max)"],[11,1479.7004,0.3829,"GLM-5.3 (Max)"],[7,1476.3819,0.3784,"GLM-5.3-Flash"],[10,1475.794,0.3776,"Claude Sonnet 5.5 (xHigh)"],[16,1466.9747,0.3658,"GLM-5.1"],[20,1463.685,0.3614,"Grok 4.5"],[21,1463.5045,0.3612,"DeepSeek-V4-Pro"],[22,1463.5045,0.3612,"DeepSeek-V4-Pro"],[13,1463.2052,0.3608,"Kimi K3.1 Pro (Max)"],[14,1461.8023,0.3589,"Kimi K2.6"],[27,1455.0737,0.35,"Grok 4.20 Beta (Reasoning, 0309)"],[3,1453.2655,0.3477,"Gemini Helium (xHigh)"],[28,1448.7821,0.3418,"Grok 4.20 Multi-Agent Beta (0309)"],[18,1446.5243,0.3389,"Qwen3.8-27B"],[17,1440.4072,0.3311,"Kimi K2.5 (Thinking)"],[29,1438.4993,0.3287,"DeepSeek-V4-Flash"],[30,1438.4993,0.3287,"DeepSeek-V4-Flash"],[26,1435.9786,0.3255,"Mistral Medium 3.5"],[19,1433.1113,0.3218,"GPT-6.1 Terra (Max)"],[25,1430.9499,0.3191,"Grok 4.6 (High)"],[24,1424.7342,0.3114,"MiniMax-M3"],[33,1419.718,0.3053,"GPT-6.2 Sol (Max)"],[34,1418.7275,0.304,"GPT-6.2 Astra (Max)"],[35,1417.5337,0.3026,"Grok 4.7 (xHigh)"],[32,1402.1784,0.2843,"MiniMax-M2.7"],[31,1390.3298,0.2706,"Claude Haiku 5.5 (High)"],[36,1386.2757,0.266,"Grok 4.3"],[37,1366.387,0.2443,"MiniMax-M2.5"]]},"medicine":{"l":"Medicine & healthcare","d":"Clinical and healthcare prompts. Not medical advice; check outputs.","m":"Arena text / industry_medicine_and_healthcare","p":0.5,"s":"elo","f":["google/gemini-4-carbon","anthropic/claude-opus-5.5","google/gemini-4-neon","qwen/qwen3.8-max-0902","google/gemini-4-hydrogen","z-ai/glm-5.3","z-ai/glm-5.3-flash"],"r":[[2,1538.379,0.5,"Gemini 4 Carbon (High)"],[5,1532.5267,0.4916,"Claude Fable 5.1 (Max)"],[4,1522.135,0.4766,"Claude Opus 5.5 (High)"],[1,1522.0569,0.4765,"Gemini 4 Neon (xHigh)"],[9,1509.9923,0.4592,"Qwen3.8-Max"],[0,1506.9533,0.4549,"GPT-6.3 Astra (Max)"],[6,1502.5329,0.4486,"Gemini 4 Hydrogen (xHigh)"],[11,1484.8943,0.4236,"GLM-5.3 (Max)"],[8,1482.1518,0.4198,"Kimi K3 (Max)"],[7,1475.935,0.4111,"GLM-5.3-Flash"],[15,1474.8309,0.4096,"GLM-5.2 (Max)"],[16,1474.4492,0.409,"GLM-5.1"],[3,1474.1559,0.4086,"Gemini Helium (xHigh)"],[21,1464.7455,0.3956,"DeepSeek-V4-Pro"],[22,1464.7455,0.3956,"DeepSeek-V4-Pro"],[10,1459.1988,0.388,"Claude Sonnet 5.5 (xHigh)"],[12,1458.2673,0.3867,"Claude Fable 5.2 (Max)"],[14,1456.082,0.3837,"Kimi K2.6"],[27,1454.5967,0.3817,"Grok 4.20 Beta (Reasoning, 0309)"],[28,1454.1862,0.3812,"Grok 4.20 Multi-Agent Beta (0309)"],[17,1449.4577,0.3748,"Kimi K2.5 (Thinking)"],[29,1447.345,0.3719,"DeepSeek-V4-Flash"],[30,1447.345,0.3719,"DeepSeek-V4-Flash"],[18,1440.7105,0.363,"Qwen3.8-27B"],[20,1438.464,0.36,"Grok 4.5"],[24,1426.8367,0.3448,"MiniMax-M3"],[13,1424.5664,0.3418,"Kimi K3.1 Pro (Max)"],[25,1422.1719,0.3387,"Grok 4.6 (High)"],[32,1410.3671,0.3237,"MiniMax-M2.7"],[26,1407.138,0.3196,"Mistral Medium 3.5"],[19,1398.2516,0.3086,"GPT-6.1 Terra (Max)"],[33,1396.3147,0.3062,"GPT-6.2 Sol (Max)"],[35,1393.9616,0.3034,"Grok 4.7 (xHigh)"],[36,1383.7123,0.291,"Grok 4.3"],[31,1380.4496,0.2872,"Claude Haiku 5.5 (High)"],[34,1377.1136,0.2833,"GPT-6.2 Astra (Max)"],[37,1357.5083,0.2609,"MiniMax-M2.5"]]},"science":{"l":"Science","d":"Life, physical and social science prompts.","m":"Arena text / industry_life_and_physical_and_social_science","p":0.5,"s":"elo","f":["openai/gpt-6.3-astra","google/gemini-4-carbon","google/gemini-4-neon","google/gemini-4-hydrogen","google/gemini-helium","qwen/qwen3.8-max-0902","z-ai/glm-5.3","z-ai/glm-5.3-flash"],"r":[[0,1556.183,0.5,"GPT-6.3 Astra (Max)"],[2,1547.1071,0.4869,"Gemini 4 Carbon (High)"],[5,1538.4724,0.4745,"Claude Fable 5.1 (Max)"],[1,1537.0565,0.4725,"Gemini 4 Neon (xHigh)"],[6,1530.2985,0.4628,"Gemini 4 Hydrogen (xHigh)"],[3,1526.9277,0.458,"Gemini Helium (xHigh)"],[4,1523.8431,0.4536,"Claude Opus 5.5 (High)"],[9,1516.2785,0.4428,"Qwen3.8-Max"],[12,1502.0182,0.4227,"Claude Fable 5.2 (Max)"],[11,1501.184,0.4215,"GLM-5.3 (Max)"],[8,1498.536,0.4178,"Kimi K3 (Max)"],[15,1487.5882,0.4025,"GLM-5.2 (Max)"],[7,1486.2178,0.4007,"GLM-5.3-Flash"],[10,1479.2497,0.3911,"Claude Sonnet 5.5 (xHigh)"],[16,1479.2365,0.391,"GLM-5.1"],[13,1473.2211,0.3828,"Kimi K3.1 Pro (Max)"],[21,1468.6516,0.3766,"DeepSeek-V4-Pro"],[22,1468.6516,0.3766,"DeepSeek-V4-Pro"],[14,1467.3214,0.3748,"Kimi K2.6"],[18,1465.4148,0.3723,"Qwen3.8-27B"],[20,1463.4939,0.3697,"Grok 4.5"],[27,1462.7423,0.3687,"Grok 4.20 Beta (Reasoning, 0309)"],[23,1462.5248,0.3684,"MiniMax-M4"],[17,1458.0274,0.3624,"Kimi K2.5 (Thinking)"],[28,1455.122,0.3585,"Grok 4.20 Multi-Agent Beta (0309)"],[29,1446.6236,0.3474,"DeepSeek-V4-Flash"],[30,1446.6236,0.3474,"DeepSeek-V4-Flash"],[24,1440.8834,0.3399,"MiniMax-M3"],[25,1437.6515,0.3357,"Grok 4.6 (High)"],[26,1427.5654,0.3229,"Mistral Medium 3.5"],[33,1419.0285,0.3123,"GPT-6.2 Sol (Max)"],[32,1415.856,0.3084,"MiniMax-M2.7"],[19,1415.3997,0.3078,"GPT-6.1 Terra (Max)"],[31,1411.6638,0.3032,"Claude Haiku 5.5 (High)"],[34,1411.3036,0.3028,"GPT-6.2 Astra (Max)"],[35,1411.0666,0.3025,"Grok 4.7 (xHigh)"],[36,1399.7328,0.2889,"Grok 4.3"],[37,1369.4224,0.2544,"MiniMax-M2.5"]]},"business-finance":{"l":"Business & finance","d":"Management, operations and financial prompts.","m":"Arena text / industry_business_and_management_and_financial_operations","p":0.5,"s":"elo","f":["openai/gpt-6.3-astra","google/gemini-4-carbon","google/gemini-4-neon","google/gemini-4-hydrogen","qwen/qwen3.8-max-0902","google/gemini-helium","moonshotai/kimi-k3.1-pro","z-ai/glm-5.3","z-ai/glm-5.3-flash"],"r":[[0,1548.3849,0.5,"GPT-6.3 Astra (Max)"],[2,1527.4516,0.4699,"Gemini 4 Carbon (High)"],[1,1501.3308,0.4327,"Gemini 4 Neon (xHigh)"],[4,1495.2895,0.4242,"Claude Opus 5.5 (High)"],[6,1494.6845,0.4233,"Gemini 4 Hydrogen (xHigh)"],[5,1493.4554,0.4216,"Claude Fable 5.1 (Max)"],[9,1480.6893,0.4038,"Qwen3.8-Max"],[3,1471.7191,0.3914,"Gemini Helium (xHigh)"],[13,1469.3459,0.3882,"Kimi K3.1 Pro (Max)"],[8,1468.9263,0.3876,"Kimi K3 (Max)"],[10,1462.9121,0.3794,"Claude Sonnet 5.5 (xHigh)"],[11,1461.1722,0.3771,"GLM-5.3 (Max)"],[7,1457.942,0.3727,"GLM-5.3-Flash"],[16,1453.6955,0.367,"GLM-5.1"],[15,1449.5373,0.3615,"GLM-5.2 (Max)"],[14,1445.4961,0.3561,"Kimi K2.6"],[21,1442.8426,0.3526,"DeepSeek-V4-Pro"],[22,1442.8426,0.3526,"DeepSeek-V4-Pro"],[12,1441.5596,0.3509,"Claude Fable 5.2 (Max)"],[20,1440.5961,0.3497,"Grok 4.5"],[18,1440.5323,0.3496,"Qwen3.8-27B"],[23,1437.7008,0.3459,"MiniMax-M4"],[27,1432.2141,0.3388,"Grok 4.20 Beta (Reasoning, 0309)"],[24,1427.1186,0.3322,"MiniMax-M3"],[17,1426.5088,0.3315,"Kimi K2.5 (Thinking)"],[26,1425.6238,0.3303,"Mistral Medium 3.5"],[29,1424.9166,0.3294,"DeepSeek-V4-Flash"],[30,1424.9166,0.3294,"DeepSeek-V4-Flash"],[28,1423.7778,0.328,"Grok 4.20 Multi-Agent Beta (0309)"],[25,1413.9676,0.3157,"Grok 4.6 (High)"],[32,1407.0451,0.3071,"MiniMax-M2.7"],[19,1406.9726,0.307,"GPT-6.1 Terra (Max)"],[35,1393.8173,0.2912,"Grok 4.7 (xHigh)"],[33,1391.693,0.2886,"GPT-6.2 Sol (Max)"],[31,1391.4851,0.2884,"Claude Haiku 5.5 (High)"],[34,1382.7337,0.2782,"GPT-6.2 Astra (Max)"],[36,1380.494,0.2756,"Grok 4.3"],[37,1355.8508,0.2482,"MiniMax-M2.5"]]},"writing":{"l":"Writing & language","d":"Literature, language and professional writing.","m":"Arena text / industry_writing_and_literature_and_language","p":0.5,"s":"elo","f":["google/gemini-4-carbon","google/gemini-4-neon","google/gemini-4-hydrogen","google/gemini-helium","qwen/qwen3.8-max-0902","z-ai/glm-5.3","z-ai/glm-5.3-flash"],"r":[[2,1551.8562,0.5,"Gemini 4 Carbon (High)"],[1,1530.9248,0.4699,"Gemini 4 Neon (xHigh)"],[4,1528.8156,0.4669,"Claude Opus 5.5 (High)"],[0,1524.4423,0.4606,"GPT-6.3 Astra (Max)"],[5,1514.8607,0.447,"Claude Fable 5.1 (Max)"],[6,1513.0853,0.4444,"Gemini 4 Hydrogen (xHigh)"],[3,1507.223,0.4361,"Gemini Helium (xHigh)"],[12,1502.367,0.4293,"Claude Fable 5.2 (Max)"],[9,1481.9654,0.4008,"Qwen3.8-Max"],[8,1470.8866,0.3855,"Kimi K3 (Max)"],[10,1468.1412,0.3818,"Claude Sonnet 5.5 (xHigh)"],[11,1467.2731,0.3806,"GLM-5.3 (Max)"],[15,1461.0921,0.3723,"GLM-5.2 (Max)"],[13,1459.6055,0.3703,"Kimi K3.1 Pro (Max)"],[7,1456.2968,0.3658,"GLM-5.3-Flash"],[16,1454.0429,0.3628,"GLM-5.1"],[21,1447.3219,0.3539,"DeepSeek-V4-Pro"],[22,1447.3219,0.3539,"DeepSeek-V4-Pro"],[23,1447.1701,0.3537,"MiniMax-M4"],[20,1444.5475,0.3503,"Grok 4.5"],[14,1439.5894,0.3438,"Kimi K2.6"],[27,1434.8339,0.3377,"Grok 4.20 Beta (Reasoning, 0309)"],[25,1433.7505,0.3363,"Grok 4.6 (High)"],[28,1431.7998,0.3338,"Grok 4.20 Multi-Agent Beta (0309)"],[17,1424.6804,0.3247,"Kimi K2.5 (Thinking)"],[19,1420.3699,0.3193,"GPT-6.1 Terra (Max)"],[34,1414.3597,0.3118,"GPT-6.2 Astra (Max)"],[33,1413.8081,0.3112,"GPT-6.2 Sol (Max)"],[29,1409.7374,0.3062,"DeepSeek-V4-Flash"],[30,1409.7374,0.3062,"DeepSeek-V4-Flash"],[18,1401.9313,0.2967,"Qwen3.8-27B"],[24,1401.6768,0.2964,"MiniMax-M3"],[35,1395.6358,0.2892,"Grok 4.7 (xHigh)"],[36,1384.8593,0.2766,"Grok 4.3"],[26,1382.3362,0.2737,"Mistral Medium 3.5"],[32,1375.6155,0.2661,"MiniMax-M2.7"],[31,1368.2304,0.2579,"Claude Haiku 5.5 (High)"],[37,1345.5182,0.2337,"MiniMax-M2.5"]]}}};</script>
+<script>
+(function(){
+var D=window.__ROUTE__,M=D.models,T=D.tasks;
+var $=function(id){return document.getElementById(id)};
+var fmtP=function(v){return v==null?'—':(v===0?'free':'$'+(v<1?v.toFixed(3):v.toFixed(2)))};
+var fmtC=function(n){return n==null?'—':n>=1e6?(n/1e6)+'M':Math.round(n/1000)+'K'};
+function render(){
+  var key=$('r-task').value,t=T[key];if(!t)return;
+  var maxP=parseFloat($('r-budget').value);
+  var needTools=$('r-tools').checked;
+  var minS=parseFloat($('r-strength').value);
+  $('r-budget-out').textContent=isFinite(maxP)?('$'+maxP+' / 1M'):'any';
+  $('r-strength-out').textContent=minS+'%';
+  $('r-desc').textContent=t.d;
+  $('r-metric').textContent=t.m;
+  var rows=t.r.map(function(r){
+    var m=M[r[0]];
+    return {id:m[0],name:m[1],prov:m[2],pin:m[3],pout:m[4],bl:m[5],ctx:m[6],tools:m[7],
+            score:r[1],ret:r[2],variant:r[3],pct:Math.round((r[2]/t.p)*100),pareto:t.f.indexOf(m[0])>=0};
+  }).filter(function(r){
+    if(needTools&&!r.tools)return false;
+    if(isFinite(maxP)&&r.bl>maxP)return false;
+    if(r.pct<minS)return false;
+    return true;
+  });
+  rows.sort(function(a,b){return b.score-a.score});
+  var best=rows[0];
+  var cheap=rows.slice().sort(function(a,b){return a.bl-b.bl})[0];
+  var val=rows.filter(function(r){return r.pct>=90}).sort(function(a,b){return a.bl-b.bl})[0]||best;
+  if(!rows.length){
+    $('r-answer').innerHTML='<div class="card"><b>No model matches those constraints.</b><p class="sub" style="margin-top:6px">Raise the budget or lower the minimum strength.</p></div>';
+    $('r-tbody').innerHTML='';$('r-count').textContent='0';return;
+  }
+  function card(cls,tag,r,note){
+    return '<div class="pickcard '+cls+'"><div class="pk-tag">'+tag+'</div>'+
+      '<div class="pk-name">'+r.name+'</div><div class="pk-prov">'+r.prov+'</div>'+
+      '<div class="pk-price">'+fmtP(r.bl)+'<span> / 1M blended</span></div>'+
+      '<div class="pk-bar"><i style="width:'+Math.min(100,r.pct)+'%"></i></div>'+
+      '<div class="pk-note">'+r.pct+'% of leader strength'+(note?' · '+note:'')+'</div>'+
+      '<code class="pk-id">'+r.id+'</code></div>';
+  }
+  var save=(best.bl>0&&val.id!==best.id)?Math.round(100*(1-val.bl/best.bl))+'% cheaper':'';
+  $('r-answer').innerHTML=card('best','Most capable',best,'')+
+    card('value','Best value',val,save)+
+    card('cheap','Cheapest that qualifies',cheap,'');
+  $('r-count').textContent=rows.length;
+  $('r-tbody').innerHTML=rows.map(function(r,i){
+    return '<tr'+(r.pareto?' class="spotrow"':'')+'><td class="rank">'+(i+1)+'</td>'+
+      '<td class="wide"><b>'+r.name+'</b><br><code>'+r.id+'</code></td>'+
+      '<td>'+r.prov+'</td>'+
+      '<td class="r" data-v="'+r.score+'">'+(r.score>100?Math.round(r.score):r.score.toFixed(4))+'</td>'+
+      '<td class="r" data-v="'+r.pct+'">'+r.pct+'%</td>'+
+      '<td class="r" data-v="'+r.bl+'">'+fmtP(r.bl)+'</td>'+
+      '<td class="r" data-v="'+(r.ctx||0)+'">'+fmtC(r.ctx)+'</td>'+
+      '<td>'+(r.tools?'<span class="tag yes">tools</span>':'<span class="tag">—</span>')+'</td>'+
+      '<td>'+(r.pareto?'<span class="tag yes">frontier</span>':'')+'</td></tr>';
+  }).join('');
+}
+// Filter state lives in the URL so any view can be shared or bookmarked.
+function syncUrl(){
+  var p=new URLSearchParams();
+  p.set('task',$('r-task').value);
+  if($('r-budget').value!=='30')p.set('budget',$('r-budget').value);
+  if($('r-strength').value!=='0')p.set('min',$('r-strength').value);
+  if(!$('r-tools').checked)p.set('tools','0');
+  history.replaceState(null,'','?'+p.toString());
+}
+function restore(){
+  var p=new URLSearchParams(location.search);
+  if(p.get('task')&&T[p.get('task')])$('r-task').value=p.get('task');
+  if(p.get('budget'))$('r-budget').value=p.get('budget');
+  if(p.get('min'))$('r-strength').value=p.get('min');
+  if(p.get('tools')==='0')$('r-tools').checked=false;
+}
+['r-task','r-budget','r-tools','r-strength'].forEach(function(id){
+  var el=$(id);
+  el.addEventListener('input',function(){render();syncUrl()});
+  el.addEventListener('change',function(){render();syncUrl()});
+});
+restore();render();
+})();</script>
+<footer><div class="wrap">
+<p>AgentLeaderboards — live, source-linked standings for AI models and agent frameworks. Data refreshed daily; generated 2026-12-20 UTC.</p>
+<p style="margin-top:6px">Machine-readable: <a href="/api/v1/index.json">JSON API</a> · <a href="/llms.txt">llms.txt</a> · <a href="/leaderboard.md">leaderboard.md</a> · <a href="/.well-known/agent.json">agent.json</a>. Free with attribution.</p>
+<p style="margin-top:6px">Disclosure: <a href="https://gcrab.com">gcrab</a>, listed on the frameworks page, is built by this site's operators — see our <a href="/conflicts.html">conflicts of interest</a> page for that and every source's known bias. Free to reuse with attribution.</p>
+</div></footer>
+<script>document.querySelectorAll('th.sort').forEach(function(th){th.addEventListener('click',function(){
+var t=th.closest('table'),tb=t.tBodies[0],i=Array.prototype.indexOf.call(th.parentNode.children,th);
+var asc=th.dataset.asc!=='1';th.dataset.asc=asc?'1':'0';
+Array.prototype.slice.call(tb.rows).sort(function(a,b){
+var x=a.cells[i].dataset.v??a.cells[i].textContent,y=b.cells[i].dataset.v??b.cells[i].textContent;
+var nx=parseFloat(x),ny=parseFloat(y);
+var c=(!isNaN(nx)&&!isNaN(ny))?nx-ny:String(x).localeCompare(String(y));
+return asc?c:-c;}).forEach(function(r){tb.appendChild(r);});});});</script>
+</body>
+</html>

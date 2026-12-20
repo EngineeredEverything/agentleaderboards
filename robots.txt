@@ -1,30 +1,78 @@
-# AgentLeaderboards robots.txt
-# Allow all search engines and AI crawlers
+# AgentLeaderboards — all crawlers welcome, including AI/LLM bots.
+# Machine-readable data: /llms.txt, /leaderboard.md, /api/v1/index.json
 
 User-agent: *
+Content-Signal: search=yes,ai-input=yes,ai-train=yes,use=full
 Allow: /
+Disallow: /data/sources/
 
-# Explicitly allow AI crawlers
-User-agent: GPTBot
+# AI crawlers — explicitly allowed (search, retrieval/grounding, and training).
+User-agent: OAI-SearchBot
 Allow: /
+Disallow: /data/sources/
 
 User-agent: ChatGPT-User
 Allow: /
+Disallow: /data/sources/
 
-User-agent: Google-Extended
+User-agent: GPTBot
 Allow: /
+Disallow: /data/sources/
 
-User-agent: anthropic-ai
+User-agent: ClaudeBot
 Allow: /
+Disallow: /data/sources/
 
 User-agent: Claude-Web
 Allow: /
+Disallow: /data/sources/
+
+User-agent: anthropic-ai
+Allow: /
+Disallow: /data/sources/
 
 User-agent: PerplexityBot
 Allow: /
+Disallow: /data/sources/
+
+User-agent: Perplexity-User
+Allow: /
+Disallow: /data/sources/
+
+User-agent: Google-Extended
+Allow: /
+Disallow: /data/sources/
 
 User-agent: Applebot-Extended
 Allow: /
+Disallow: /data/sources/
 
-# Sitemap location
+User-agent: Amazonbot
+Allow: /
+Disallow: /data/sources/
+
+User-agent: Bytespider
+Allow: /
+Disallow: /data/sources/
+
+User-agent: CCBot
+Allow: /
+Disallow: /data/sources/
+
+User-agent: meta-externalagent
+Allow: /
+Disallow: /data/sources/
+
+User-agent: cohere-ai
+Allow: /
+Disallow: /data/sources/
+
+User-agent: Diffbot
+Allow: /
+Disallow: /data/sources/
+
+User-agent: Timpibot
+Allow: /
+Disallow: /data/sources/
+
 Sitemap: https://agentleaderboards.com/sitemap.xml
