@@ -1,0 +1,303 @@
+#!/usr/bin/env node
+// Build stage: merge data/sources/*.json snapshots into the canonical
+// data/leaderboard.json, then statically generate every human page and
+// machine endpoint. Pure generation — no network calls here.
+
+const fs = require('fs');
+const path = require('path');
+const config = require('./config');
+const templates = require('./templates');
+const matcher = require('./match');
+const router = require('./router');
+
+const ROOT = path.join(__dirname, '..');
+const SRC_DIR = path.join(ROOT, 'data', 'sources');
+
+function loadSnapshot(name, optional = false) {
+  const file = path.join(SRC_DIR, `${name}.json`);
+  if (optional && !fs.existsSync(file)) return null;
+  return JSON.parse(fs.readFileSync(file, 'utf8'));
+}
+
+function write(rel, content) {
+  const file = path.join(ROOT, rel);
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, content);
+  console.log(`✓ wrote ${rel} (${(content.length / 1024).toFixed(1)} KB)`);
+}
+
+// ---------- normalize models (OpenRouter) ----------
+function buildModels(snap) {
+  const seen = new Map(); // provider -> models
+  for (const m of snap.payload) {
+    if (m.id.includes(':')) continue; // skip :free/:beta/:thinking variants
+    const provider = m.id.split('/')[0];
+    if (!config.providers[provider]) continue;
+    const arch = m.architecture || {};
+    if (!(arch.output_modalities || []).includes('text')) continue;
+    const sp = m.supported_parameters || [];
+    // OpenRouter republishes Artificial Analysis indices for some models. Kept as
+    // a separate, separately-attributed signal — never merged into the arena
+    // scores, which measure a different thing on a different scale.
+    const aa = (m.benchmarks || {}).artificial_analysis || null;
+    // Some models are priced by UTC day/hour. A single scalar price would be
+    // wrong for part of every day, so we flag it rather than quietly average.
+    const overrides = (m.pricing || {}).overrides || null;
+    const model = {
+      id: m.id,
+      name: m.name.replace(/^[^:]+:\s*/, ''), // "Qwen: Qwen3.8 Max" -> "Qwen3.8 Max"
+      provider,
+      provider_name: config.providers[provider],
+      released: new Date(m.created * 1000).toISOString().slice(0, 10),
+      context_length: m.context_length || null,
+      input_modalities: arch.input_modalities || ['text'],
+      price_input_per_mtok: m.pricing ? +(parseFloat(m.pricing.prompt) * 1e6).toFixed(2) : null,
+      price_output_per_mtok: m.pricing ? +(parseFloat(m.pricing.completion) * 1e6).toFixed(2) : null,
+      tool_calling: sp.includes('tools'),
+      reasoning: sp.includes('reasoning') || sp.includes('include_reasoning'),
+      price_varies_by_schedule: !!(overrides && overrides.length),
+      price_schedule: overrides && overrides.length ? overrides : null,
+      artificial_analysis: aa ? {
+        intelligence_index: aa.intelligence_index ?? null,
+        coding_index: aa.coding_index ?? null,
+        agentic_index: aa.agentic_index ?? null,
+        source: 'Artificial Analysis, via the OpenRouter model catalog',
+        source_url: 'https://artificialanalysis.ai/',
+      } : null,
+      source: snap.source,
+    };
+    if (!seen.has(provider)) seen.set(provider, []);
+    seen.get(provider).push(model);
+  }
+  let models = [];
+  for (const list of seen.values()) {
+    list.sort((a, b) => b.released.localeCompare(a.released));
+    models.push(...list.slice(0, config.maxModelsPerProvider));
+  }
+  models.sort((a, b) => b.released.localeCompare(a.released));
+  models = models.slice(0, config.maxModelsTotal);
+
+  const cutoff = new Date(Date.now() - config.newReleaseWindowDays * 86400e3).toISOString().slice(0, 10);
+  const newReleases = models.filter(m => m.released >= cutoff);
+  return { models, newReleases };
+}
+
+// ---------- normalize SWE-bench ----------
+function buildSwebench(snap) {
+  const boards = {};
+  for (const board of snap.payload) {
+    const results = (board.results || [])
+      .map(r => ({
+        name: r.name,
+        resolved_pct: r.resolved != null ? +parseFloat(r.resolved).toFixed(2) : null,
+        date: r.date || null,
+        logs_public: r.logs === true || r.logs === 'true' || undefined,
+        checked: r.checked === true || r.checked === 'true' || undefined,
+        oss: r.oss === true || r.oss === 'true' || undefined,
+      }))
+      .filter(r => r.resolved_pct != null)
+      .sort((a, b) => b.resolved_pct - a.resolved_pct);
+    // A board's retrieval date is NOT its freshness: swebench.com is fetched daily,
+    // but upstream may not have accepted a submission in months. Report when the
+    // board itself last moved so a fresh fetch never implies fresh data.
+    const dates = results.map(r => r.date).filter(Boolean).sort();
+    boards[board.name] = {
+      count: results.length,
+      top: results.slice(0, config.swebenchTopN),
+      newest_entry: dates.length ? dates[dates.length - 1] : null,
+      oldest_entry: dates.length ? dates[0] : null,
+      verification: {
+        maintainer_checked: results.filter(r => r.checked).length,
+        submitter_reported: results.filter(r => !r.checked).length,
+        note: 'Entries marked checked were re-run by the SWE-bench maintainers; the rest are submitter-reported with logs.',
+      },
+    };
+  }
+  return boards;
+}
+
+/** Whole days between an ISO date and now — used to state staleness plainly. */
+const daysSince = (iso) => iso ? Math.floor((Date.now() - Date.parse(iso)) / 86400e3) : null;
+
+// ---------- frameworks (config + GitHub) ----------
+function buildFrameworks(snap) {
+  const frameworks = config.frameworks.map(fw => {
+    const gh = fw.repo ? snap.payload[fw.repo] : null;
+    return {
+      id: fw.id,
+      name: fw.name,
+      category: fw.category,
+      language: gh?.language || fw.language,
+      homepage: fw.homepage,
+      // only link/expose the repo once it's publicly fetchable
+      repo: fw.repo && gh ? `https://github.com/${fw.repo}` : null,
+      note: fw.note,
+      spotlight: fw.spotlight || undefined,
+      github: gh ? {
+        stars: gh.stars, forks: gh.forks, open_issues: gh.open_issues,
+        pushed_at: gh.pushed_at, license: gh.license, description: gh.description,
+      } : null,
+    };
+  });
+  frameworks.sort((a, b) => (b.github?.stars ?? -1) - (a.github?.stars ?? -1));
+  return frameworks;
+}
+
+// ---------- main ----------
+const orSnap = loadSnapshot('openrouter');
+const swSnap = loadSnapshot('swebench');
+const ghSnap = loadSnapshot('github');
+const lmSnap = loadSnapshot('lmarena', true);
+const catSnap = loadSnapshot('or_categories', true);
+
+const { models, newReleases } = buildModels(orSnap);
+const swebench = buildSwebench(swSnap);
+const frameworks = buildFrameworks(ghSnap);
+
+const sources = {
+  openrouter: { label: config.sources.openrouter.label, url: orSnap.source, retrieved_at: orSnap.retrieved_at },
+  swebench: {
+    label: config.sources.swebench.label, url: swSnap.source, retrieved_at: swSnap.retrieved_at,
+    // Stated explicitly: we fetch daily, but the upstream board itself is months old.
+    board_last_updated: swebench['Verified']?.newest_entry ?? null,
+    board_stale_days: daysSince(swebench['Verified']?.newest_entry),
+    freshness_note: 'We re-fetch this board daily, but SWE-bench itself has not accepted a new Verified submission since the date in board_last_updated. Retrieval date is not data freshness.',
+  },
+  github: { label: config.sources.github.label, url: 'https://api.github.com', retrieved_at: ghSnap.retrieved_at },
+};
+if (lmSnap) sources.lmarena = { label: 'Arena leaderboard dataset', url: lmSnap.source, retrieved_at: lmSnap.retrieved_at, license: lmSnap.license, attribution: lmSnap.attribution };
+if (models.some(m => m.artificial_analysis)) sources.artificial_analysis = {
+  label: 'Artificial Analysis indices (Intelligence / Coding / Agentic)',
+  url: 'https://artificialanalysis.ai/',
+  via: 'Republished inside the OpenRouter model catalog',
+  retrieved_at: orSnap.retrieved_at,
+  attribution: 'Artificial Analysis (artificialanalysis.ai)',
+  note: 'Reported alongside, never merged into, the human-preference arena scores — they measure different things on different scales.',
+};
+if (catSnap) sources.or_categories = { label: 'OpenRouter category rankings', url: catSnap.source, retrieved_at: catSnap.retrieved_at };
+
+// Per-task routing tables (capability vs cost). Requires the LMArena snapshot.
+const routes = lmSnap ? router.build(lmSnap.payload, models, matcher, sources) : {};
+const usage = catSnap ? catSnap.payload : null;
+
+// Attach each model's headline capability scores so the model table can show them.
+if (lmSnap) {
+  const boards = { general: 'overall', coding: 'coding', agentic: 'agent_overall' };
+  const idxs = Object.fromEntries(Object.entries(boards)
+    .filter(([, b]) => lmSnap.payload[b])
+    .map(([k, b]) => [k, { idx: matcher.indexArenaRows(lmSnap.payload[b].models), scale: lmSnap.payload[b].scale }]));
+  for (const m of models) {
+    m.capability = {};
+    for (const [key, { idx, scale }] of Object.entries(idxs)) {
+      const hit = matcher.lookup(idx, m.id);
+      m.capability[key] = hit ? { score: hit.score, scale, rank: hit.rank, measured_variant: hit.variant } : null;
+    }
+    m.price_blended_per_mtok = router.blended(m);
+  }
+}
+
+const data = {
+  site: config.siteUrl,
+  generated_at: new Date().toISOString(),
+  policy: 'Every metric traces to a public source with a retrieved-at timestamp. Missing data is shown as null, never estimated.',
+  sources,
+  counts: {
+    models: models.length, providers: new Set(models.map(m => m.provider)).size,
+    frameworks: frameworks.length, swebench_verified_entries: swebench['Verified']?.count ?? 0,
+    routing_tasks: Object.keys(routes).length,
+  },
+  new_releases: newReleases,
+  models,
+  frameworks,
+  swebench,
+  routes,
+  usage_rankings: usage,
+};
+
+write('data/leaderboard.json', JSON.stringify(data, null, 2));
+
+// Machine endpoints (static JSON, CORS added by nginx)
+write('api/v1/leaderboard.json', JSON.stringify(data));
+write('api/v1/models.json', JSON.stringify({ generated_at: data.generated_at, source: data.sources.openrouter, models }));
+write('api/v1/frameworks.json', JSON.stringify({ generated_at: data.generated_at, source: data.sources.github, frameworks }));
+write('api/v1/swebench.json', JSON.stringify({ generated_at: data.generated_at, source: data.sources.swebench, boards: swebench }));
+
+// --- Routing endpoints: one file per task, plus an index and an everything file ---
+const routeList = Object.values(routes).map(r => ({
+  task: r.task, label: r.label, description: r.description,
+  endpoint: `/api/v1/route/${r.task}.json`,
+  capability_metric: r.capability_metric.name,
+  model_count: r.model_count,
+  best_capability: r.picks.best_capability?.id ?? null,
+  best_value: r.picks.best_value?.id ?? null,
+}));
+for (const r of Object.values(routes)) {
+  write(`api/v1/route/${r.task}.json`, JSON.stringify({ generated_at: data.generated_at, ...r }));
+}
+write('api/v1/route/index.json', JSON.stringify({
+  generated_at: data.generated_at,
+  description: 'Per-task model routing: capability vs blended price, with an objective Pareto frontier and practical picks. One file per task; fetch all.json for everything at once.',
+  how_to_choose: 'Pick the task closest to your workload, then either take picks.best_value, or filter models[] yourself by price/context/tool_calling. pareto_frontier lists ids where nothing tracked is both better and cheaper.',
+  blended_price_formula: `(input x ${router.BLEND_INPUT} + output x ${router.BLEND_OUTPUT}) / ${router.BLEND_INPUT + router.BLEND_OUTPUT} USD per million tokens`,
+  caveats: [
+    'Capability comes from human pairwise preference votes (Arena, formerly LMArena), not a fixed correctness test set.',
+    'Models with no score on a board are omitted from that task rather than assigned an estimate.',
+    'measured_variant tells you exactly which published entry a score came from (e.g. a -high effort variant).',
+  ],
+  task_count: routeList.length,
+  tasks: routeList,
+}, null, 2));
+write('api/v1/route/all.json', JSON.stringify({ generated_at: data.generated_at, sources: data.sources, tasks: routes }));
+if (usage) write('api/v1/usage.json', JSON.stringify({
+  generated_at: data.generated_at, source: data.sources.or_categories,
+  note: 'Models ranked by real usage share within each category on OpenRouter — revealed preference, not capability.',
+  categories: usage,
+}));
+write('api/v1/index.json', JSON.stringify({
+  name: 'AgentLeaderboards API',
+  version: 'v1',
+  base: config.siteUrl + '/api/v1/',
+  auth: 'none',
+  cors: '*',
+  update_frequency: 'daily',
+  attribution: 'Free to use with a link back to https://agentleaderboards.com',
+  endpoints: {
+    '/api/v1/leaderboard.json': 'Everything: models, frameworks, SWE-bench boards, sources',
+    '/api/v1/models.json': 'Frontier models with live pricing, context, modalities, tool-calling support',
+    '/api/v1/frameworks.json': 'Agent framework standings with live GitHub metrics',
+    '/api/v1/swebench.json': 'SWE-bench leaderboard extracts (Verified, Lite, Multilingual, bash-only)',
+  },
+  other_machine_endpoints: { '/llms.txt': 'LLM-oriented site summary', '/leaderboard.md': 'Full leaderboard as markdown', '/.well-known/agent.json': 'Agent manifest' },
+}, null, 2));
+
+// Text surfaces + HTML pages
+write('llms.txt', templates.llmsTxt(data));
+write('leaderboard.md', templates.leaderboardMd(data));
+// Markdown twins for content negotiation: nginx serves these to clients that
+// send `Accept: text/markdown`, and at the same path with a .md suffix, so one
+// canonical URL works for both people and agents.
+write('md/index.md', templates.leaderboardMd(data));
+write('md/router.md', templates.routerMd(data, routes));
+write('.well-known/agent.json', JSON.stringify(templates.agentManifest(data), null, 2));
+write('robots.txt', templates.robotsTxt());
+write('sitemap.xml', templates.sitemap(data));
+write('index.html', templates.indexPage(data));
+write('frameworks.html', templates.frameworksPage(data));
+write('methodology.html', templates.methodologyPage(data));
+write('conflicts.html', templates.conflictsPage(data));
+write('api.html', templates.apiPage(data));
+if (Object.keys(routes).length) {
+  write('router.html', templates.routerPage(data, routes));
+  write('embed.html', templates.embedIndexPage(data));
+  // One landing page per task: a real filtered view of the same measured data.
+  // Plus embeddable widgets at a few sizes — free to use, attribution required,
+  // which turns every consumer into a link back.
+  for (const r of Object.values(routes)) {
+    write(`best-model-for-${r.task}.html`, templates.taskPage(data, r));
+    for (const n of [5, 10, 15, 20, 25]) {
+      write(`embed/${r.task}-${n}.html`, templates.embedWidget(data, r, n));
+    }
+  }
+}
+
+console.log(`\nBuild complete: ${models.length} models, ${frameworks.length} frameworks, SWE-bench Verified top ${swebench['Verified']?.top.length ?? 0}.`);

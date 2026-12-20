@@ -1,0 +1,950 @@
+// Page + text templates. All HTML is fully static and self-contained:
+// no CDNs, no external fonts, no client-side data fetching. A tiny inline
+// script adds table sorting as progressive enhancement — bots get the
+// pre-rendered tables without running any JS.
+
+const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const num = n => n == null ? '—' : n.toLocaleString('en-US');
+const usd = n => n == null ? '—' : (n === 0 ? 'free' : '$' + n.toFixed(2));
+const day = iso => iso ? String(iso).slice(0, 10) : '—';
+const ctx = n => n == null ? '—' : n >= 1e6 ? (n / 1e6) + 'M' : Math.round(n / 1000) + 'K';
+
+const CSS = `
+:root{--bg:#0d1117;--panel:#161b22;--panel2:#1c2330;--border:#2d333b;--text:#e6edf3;--muted:#8b949e;--accent:#f0b429;--accent2:#58a6ff;--good:#3fb950}
+@media (prefers-color-scheme: light){:root{--bg:#f6f8fa;--panel:#ffffff;--panel2:#eef1f4;--border:#d0d7de;--text:#1f2328;--muted:#57606a;--accent:#9a6700;--accent2:#0969da;--good:#1a7f37}}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:var(--accent2);text-decoration:none}a:hover{text-decoration:underline}
+.wrap{max-width:1150px;margin:0 auto;padding:0 20px}
+nav{position:sticky;top:0;background:var(--panel);border-bottom:1px solid var(--border);z-index:10}
+nav .wrap{display:flex;align-items:center;gap:22px;padding:13px 20px;flex-wrap:wrap}
+nav .logo{font-weight:700;font-size:1.1rem;color:var(--text)}nav .logo span{color:var(--accent)}
+nav a.item{color:var(--muted);font-size:.95rem}nav a.item.on,nav a.item:hover{color:var(--text);text-decoration:none}
+header.hero{padding:52px 0 34px;border-bottom:1px solid var(--border)}
+h1{font-size:2rem;line-height:1.25;margin-bottom:12px}
+h2{font-size:1.35rem;margin:38px 0 6px}
+h3{font-size:1.05rem;margin:22px 0 6px}
+.sub{color:var(--muted);max-width:72ch}
+.stamp{display:inline-block;margin-top:14px;padding:5px 12px;border:1px solid var(--border);border-radius:20px;background:var(--panel);color:var(--muted);font-size:.85rem}
+.stamp b{color:var(--good);font-weight:600}
+.src{color:var(--muted);font-size:.82rem;margin:6px 0 0}
+.tablewrap{overflow-x:auto;border:1px solid var(--border);border-radius:8px;margin-top:14px;background:var(--panel)}
+table{border-collapse:collapse;width:100%;font-size:.92rem;min-width:640px}
+th,td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--border);white-space:nowrap}
+td.wide{white-space:normal;min-width:200px}
+th{background:var(--panel2);color:var(--muted);font-weight:600;font-size:.82rem;text-transform:uppercase;letter-spacing:.03em;position:sticky;top:0}
+th.sort{cursor:pointer}th.sort:hover{color:var(--text)}
+tr:last-child td{border-bottom:none}
+td.r,th.r{text-align:right}
+.tag{display:inline-block;padding:1px 8px;border-radius:10px;font-size:.75rem;border:1px solid var(--border);background:var(--panel2);color:var(--muted)}
+.tag.new{border-color:var(--good);color:var(--good)}
+.tag.yes{color:var(--good);border-color:var(--good)}
+.rank{color:var(--muted)}
+.card{border:1px solid var(--border);border-radius:8px;background:var(--panel);padding:16px 18px;margin-top:14px}
+.card.note{border-left:3px solid var(--accent)}
+.card.spot{border:1px solid var(--accent);background:linear-gradient(160deg,var(--panel) 60%,var(--panel2))}
+.card.spot h3{margin-top:0}.card.spot .pill{color:var(--accent);border:1px solid var(--accent);border-radius:12px;padding:1px 10px;font-size:.75rem;vertical-align:middle}
+tr.spotrow td{background:rgba(240,180,41,.06)}
+.btn{display:inline-block;margin:10px 12px 0 0;padding:7px 16px;border-radius:7px;border:1px solid var(--accent);color:var(--accent);font-weight:600;font-size:.9rem}
+.btn:hover{text-decoration:none;background:var(--accent);color:var(--bg)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px;margin-top:14px}
+code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.87em;background:var(--panel2);border-radius:5px}
+code{padding:2px 6px}
+pre{padding:14px;overflow-x:auto;border:1px solid var(--border);margin-top:8px}
+pre code{background:none;padding:0}
+/* interactive picker */
+.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px;margin-top:22px;padding:16px 18px;border:1px solid var(--border);border-radius:10px;background:var(--panel)}
+.ctl label{display:block;font-size:.82rem;color:var(--muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:.03em;font-weight:600}
+.ctl select,.ctl input[type=range]{width:100%}
+.ctl select{padding:8px 10px;border-radius:7px;border:1px solid var(--border);background:var(--panel2);color:var(--text);font-size:.95rem}
+.ctl .out{color:var(--accent);text-transform:none;letter-spacing:0}
+.ctl.chk label{text-transform:none;letter-spacing:0;color:var(--text);font-size:.95rem;font-weight:500}
+.ctl .hint{display:block;color:var(--muted);font-size:.78rem;margin-top:4px}
+.picks{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:16px}
+.pickcard{border:1px solid var(--border);border-radius:10px;background:var(--panel);padding:16px 18px}
+.pickcard.best{border-color:var(--accent)}.pickcard.value{border-color:var(--good)}
+.pk-tag{font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:700}
+.pickcard.best .pk-tag{color:var(--accent)}.pickcard.value .pk-tag{color:var(--good)}
+.pk-name{font-size:1.15rem;font-weight:700;margin-top:6px}
+.pk-prov{color:var(--muted);font-size:.85rem}
+.pk-price{font-size:1.5rem;font-weight:700;margin-top:10px}.pk-price span{font-size:.78rem;font-weight:400;color:var(--muted)}
+.pk-bar{height:6px;border-radius:3px;background:var(--panel2);margin-top:10px;overflow:hidden}
+.pk-bar i{display:block;height:100%;background:var(--accent2)}
+.pk-note{font-size:.82rem;color:var(--muted);margin-top:6px}
+.pk-id{display:block;margin-top:8px;font-size:.75rem;word-break:break-all}
+/* answer strip on the homepage */
+.answers{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:18px}
+.ans{border:1px solid var(--border);border-radius:10px;background:var(--panel);padding:16px 18px}
+.ans h3{margin:0 0 2px;font-size:.95rem}
+.ans .q{color:var(--muted);font-size:.82rem;margin-bottom:10px}
+.ans .a{font-size:1.05rem;font-weight:700}
+.ans .meta{color:var(--muted);font-size:.82rem;margin-top:4px}
+.ans .alt{margin-top:10px;padding-top:10px;border-top:1px solid var(--border);font-size:.85rem}
+.ans .alt b{color:var(--good)}
+.filterbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
+.filterbar input[type=search]{flex:1;min-width:200px;padding:9px 12px;border-radius:7px;border:1px solid var(--border);background:var(--panel);color:var(--text);font-size:.95rem}
+.filterbar .pillbtn{padding:7px 13px;border-radius:16px;border:1px solid var(--border);background:var(--panel);color:var(--muted);font-size:.85rem;cursor:pointer}
+.filterbar .pillbtn[aria-pressed=true]{border-color:var(--accent2);color:var(--accent2)}
+footer{margin-top:56px;padding:26px 0 40px;border-top:1px solid var(--border);color:var(--muted);font-size:.88rem}
+ul{padding-left:22px}li{margin:4px 0}
+section{margin-top:8px}
+`;
+
+const SORT_JS = `document.querySelectorAll('th.sort').forEach(function(th){th.addEventListener('click',function(){
+var t=th.closest('table'),tb=t.tBodies[0],i=Array.prototype.indexOf.call(th.parentNode.children,th);
+var asc=th.dataset.asc!=='1';th.dataset.asc=asc?'1':'0';
+Array.prototype.slice.call(tb.rows).sort(function(a,b){
+var x=a.cells[i].dataset.v??a.cells[i].textContent,y=b.cells[i].dataset.v??b.cells[i].textContent;
+var nx=parseFloat(x),ny=parseFloat(y);
+var c=(!isNaN(nx)&&!isNaN(ny))?nx-ny:String(x).localeCompare(String(y));
+return asc?c:-c;}).forEach(function(r){tb.appendChild(r);});});});`;
+
+function layout(title, desc, active, body, data) {
+  const nav = [
+    ['index.html', 'Models', 'models'],
+    ['router.html', 'Which model?', 'router'],
+    ['frameworks.html', 'Agent Frameworks', 'frameworks'],
+    ['methodology.html', 'Methodology', 'methodology'],
+    ['api.html', 'API & Bots', 'api'],
+  ].map(([href, label, key]) => `<a class="item${key === active ? ' on' : ''}" href="/${href}">${label}</a>`).join('');
+  const canonical = { models: '', router: 'router.html', frameworks: 'frameworks.html', methodology: 'methodology.html', api: 'api.html', conflicts: 'conflicts.html' }[active];
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>${esc(title)}</title>
+<meta name="description" content="${esc(desc)}">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="canonical" href="https://agentleaderboards.com/${canonical ?? ''}">
+<link rel="alternate" type="text/markdown" href="https://agentleaderboards.com/leaderboard.md">
+<meta property="og:title" content="${esc(title)}">
+<meta property="og:description" content="${esc(desc)}">
+<meta name="robots" content="index,follow">
+<style>${CSS}</style>
+</head>
+<body>
+<nav><div class="wrap"><a class="logo" href="/">🏆 Agent<span>Leaderboards</span></a>${nav}<a class="item" href="/llms.txt">llms.txt</a></div></nav>
+${body}
+<footer><div class="wrap">
+<p>AgentLeaderboards — live, source-linked standings for AI models and agent frameworks. Data refreshed daily; generated ${esc(day(data.generated_at))} UTC.</p>
+<p style="margin-top:6px">Machine-readable: <a href="/api/v1/index.json">JSON API</a> · <a href="/llms.txt">llms.txt</a> · <a href="/leaderboard.md">leaderboard.md</a> · <a href="/.well-known/agent.json">agent.json</a>. Free with attribution.</p>
+<p style="margin-top:6px">Disclosure: <a href="https://gcrab.com">gcrab</a>, listed on the frameworks page, is built by this site's operators — see our <a href="/conflicts.html">conflicts of interest</a> page for that and every source's known bias. Free to reuse with attribution.</p>
+</div></footer>
+<script>${SORT_JS}</script>
+</body>
+</html>`;
+}
+
+// ---------------- router page ----------------
+
+/**
+ * Compact, column-oriented payload for the interactive picker. Inlined into the
+ * page at build time so there is no client fetch and no loading state — and so
+ * crawlers that do not run JS still receive the numbers in the HTML below it.
+ */
+function routerPayload(routes) {
+  const models = [];
+  const seen = new Map();
+  const idxOf = (m) => {
+    if (!seen.has(m.id)) {
+      seen.set(m.id, models.length);
+      models.push([m.id, m.name, m.provider, m.price.input_per_mtok, m.price.output_per_mtok,
+        m.price.blended_per_mtok, m.context_length, m.tool_calling ? 1 : 0]);
+    }
+    return seen.get(m.id);
+  };
+  const tasks = {};
+  for (const r of Object.values(routes)) {
+    tasks[r.task] = {
+      l: r.label,
+      d: r.description,
+      m: r.capability_metric.name,
+      p: r.retention.parity_value,
+      s: r.capability_metric.scale.startsWith('Elo') ? 'elo' : 'bt',
+      f: r.pareto_frontier,
+      r: r.models.map(m => [idxOf(m), m.capability.score, m.capability.retention_vs_leader, m.capability.measured_variant]),
+    };
+  }
+  return { models, tasks };
+}
+
+const ROUTER_JS = `
+(function(){
+var D=window.__ROUTE__,M=D.models,T=D.tasks;
+var $=function(id){return document.getElementById(id)};
+var fmtP=function(v){return v==null?'—':(v===0?'free':'$'+(v<1?v.toFixed(3):v.toFixed(2)))};
+var fmtC=function(n){return n==null?'—':n>=1e6?(n/1e6)+'M':Math.round(n/1000)+'K'};
+function render(){
+  var key=$('r-task').value,t=T[key];if(!t)return;
+  var maxP=parseFloat($('r-budget').value);
+  var needTools=$('r-tools').checked;
+  var minS=parseFloat($('r-strength').value);
+  $('r-budget-out').textContent=isFinite(maxP)?('$'+maxP+' / 1M'):'any';
+  $('r-strength-out').textContent=minS+'%';
+  $('r-desc').textContent=t.d;
+  $('r-metric').textContent=t.m;
+  var rows=t.r.map(function(r){
+    var m=M[r[0]];
+    return {id:m[0],name:m[1],prov:m[2],pin:m[3],pout:m[4],bl:m[5],ctx:m[6],tools:m[7],
+            score:r[1],ret:r[2],variant:r[3],pct:Math.round((r[2]/t.p)*100),pareto:t.f.indexOf(m[0])>=0};
+  }).filter(function(r){
+    if(needTools&&!r.tools)return false;
+    if(isFinite(maxP)&&r.bl>maxP)return false;
+    if(r.pct<minS)return false;
+    return true;
+  });
+  rows.sort(function(a,b){return b.score-a.score});
+  var best=rows[0];
+  var cheap=rows.slice().sort(function(a,b){return a.bl-b.bl})[0];
+  var val=rows.filter(function(r){return r.pct>=90}).sort(function(a,b){return a.bl-b.bl})[0]||best;
+  if(!rows.length){
+    $('r-answer').innerHTML='<div class="card"><b>No model matches those constraints.</b><p class="sub" style="margin-top:6px">Raise the budget or lower the minimum strength.</p></div>';
+    $('r-tbody').innerHTML='';$('r-count').textContent='0';return;
+  }
+  function card(cls,tag,r,note){
+    return '<div class="pickcard '+cls+'"><div class="pk-tag">'+tag+'</div>'+
+      '<div class="pk-name">'+r.name+'</div><div class="pk-prov">'+r.prov+'</div>'+
+      '<div class="pk-price">'+fmtP(r.bl)+'<span> / 1M blended</span></div>'+
+      '<div class="pk-bar"><i style="width:'+Math.min(100,r.pct)+'%"></i></div>'+
+      '<div class="pk-note">'+r.pct+'% of leader strength'+(note?' · '+note:'')+'</div>'+
+      '<code class="pk-id">'+r.id+'</code></div>';
+  }
+  var save=(best.bl>0&&val.id!==best.id)?Math.round(100*(1-val.bl/best.bl))+'% cheaper':'';
+  $('r-answer').innerHTML=card('best','Most capable',best,'')+
+    card('value','Best value',val,save)+
+    card('cheap','Cheapest that qualifies',cheap,'');
+  $('r-count').textContent=rows.length;
+  $('r-tbody').innerHTML=rows.map(function(r,i){
+    return '<tr'+(r.pareto?' class="spotrow"':'')+'><td class="rank">'+(i+1)+'</td>'+
+      '<td class="wide"><b>'+r.name+'</b><br><code>'+r.id+'</code></td>'+
+      '<td>'+r.prov+'</td>'+
+      '<td class="r" data-v="'+r.score+'">'+(r.score>100?Math.round(r.score):r.score.toFixed(4))+'</td>'+
+      '<td class="r" data-v="'+r.pct+'">'+r.pct+'%</td>'+
+      '<td class="r" data-v="'+r.bl+'">'+fmtP(r.bl)+'</td>'+
+      '<td class="r" data-v="'+(r.ctx||0)+'">'+fmtC(r.ctx)+'</td>'+
+      '<td>'+(r.tools?'<span class="tag yes">tools</span>':'<span class="tag">—</span>')+'</td>'+
+      '<td>'+(r.pareto?'<span class="tag yes">frontier</span>':'')+'</td></tr>';
+  }).join('');
+}
+// Filter state lives in the URL so any view can be shared or bookmarked.
+function syncUrl(){
+  var p=new URLSearchParams();
+  p.set('task',$('r-task').value);
+  if($('r-budget').value!=='30')p.set('budget',$('r-budget').value);
+  if($('r-strength').value!=='0')p.set('min',$('r-strength').value);
+  if(!$('r-tools').checked)p.set('tools','0');
+  history.replaceState(null,'','?'+p.toString());
+}
+function restore(){
+  var p=new URLSearchParams(location.search);
+  if(p.get('task')&&T[p.get('task')])$('r-task').value=p.get('task');
+  if(p.get('budget'))$('r-budget').value=p.get('budget');
+  if(p.get('min'))$('r-strength').value=p.get('min');
+  if(p.get('tools')==='0')$('r-tools').checked=false;
+}
+['r-task','r-budget','r-tools','r-strength'].forEach(function(id){
+  var el=$(id);
+  el.addEventListener('input',function(){render();syncUrl()});
+  el.addEventListener('change',function(){render();syncUrl()});
+});
+restore();render();
+})();`;
+
+function routerPage(d, routes) {
+  const payload = routerPayload(routes);
+  const taskOpts = Object.entries(payload.tasks)
+    .map(([k, t]) => `<option value="${esc(k)}"${k === 'coding' ? ' selected' : ''}>${esc(t.l)}</option>`).join('');
+
+  // Pre-rendered fallback: the full coding table, so no-JS clients and crawlers
+  // still get real data instead of an empty shell.
+  const cod = routes.coding;
+  const staticRows = (cod?.models ?? []).map((m, i) => `
+<tr${cod.pareto_frontier.includes(m.id) ? ' class="spotrow"' : ''}><td class="rank">${i + 1}</td>
+<td class="wide"><b>${esc(m.name)}</b><br><code>${esc(m.id)}</code></td><td>${esc(m.provider)}</td>
+<td class="r">${Math.round(m.capability.score)}</td>
+<td class="r">${Math.round((m.capability.retention_vs_leader / cod.retention.parity_value) * 100)}%</td>
+<td class="r">${usd(m.price.blended_per_mtok)}</td><td class="r">${ctx(m.context_length)}</td>
+<td>${m.tool_calling ? '<span class="tag yes">tools</span>' : '<span class="tag">—</span>'}</td>
+<td>${cod.pareto_frontier.includes(m.id) ? '<span class="tag yes">frontier</span>' : ''}</td></tr>`).join('');
+
+  const body = `
+<header class="hero"><div class="wrap">
+<h1>Which model should I use?</h1>
+<p class="sub">Pick the job, set what you're willing to pay, and see what the measured data says. Capability comes from human preference votes on that specific kind of work; price is live API pricing. Nothing here is a blended "intelligence score" we invented.</p>
+</div></header>
+<div class="wrap">
+
+<div class="controls">
+  <div class="ctl"><label for="r-task">Task</label><select id="r-task">${taskOpts}</select></div>
+  <div class="ctl"><label for="r-budget">Max blended price <span id="r-budget-out" class="out"></span></label>
+    <input type="range" id="r-budget" min="0.1" max="30" step="0.1" value="30"></div>
+  <div class="ctl"><label for="r-strength">Min strength vs leader <span id="r-strength-out" class="out"></span></label>
+    <input type="range" id="r-strength" min="0" max="100" step="5" value="0"></div>
+  <div class="ctl chk"><label><input type="checkbox" id="r-tools" checked> Must support tool calling</label>
+    <span class="hint">Required by every agent framework</span></div>
+</div>
+
+<p class="src" id="r-desc" style="margin-top:14px"></p>
+<div id="r-answer" class="picks"></div>
+
+<section><h2><span id="r-count">${(cod?.models ?? []).length}</span> models measured · <span id="r-metric">${esc(cod?.capability_metric.name ?? '')}</span></h2>
+<p class="sub">Rows on the <span class="tag yes">frontier</span> are Pareto-optimal: nothing we track is both stronger and cheaper. "Strength vs leader" rescales the board so 100% = parity with the best model on it.</p>
+<div class="tablewrap"><table><thead><tr><th>#</th><th class="sort">Model</th><th class="sort">Provider</th><th class="r sort">Score</th><th class="r sort">Strength</th><th class="r sort">$/1M</th><th class="r sort">Context</th><th>Tools</th><th>Frontier</th></tr></thead>
+<tbody id="r-tbody">${staticRows}</tbody></table></div>
+<p class="src">Capability: <a href="${esc(d.sources.lmarena?.url ?? '#')}">Arena leaderboard dataset</a> (CC-BY-4.0), published ${esc(cod?.capability_metric.published ?? '—')}. Pricing: <a href="${esc(d.sources.openrouter.url)}">OpenRouter</a>, retrieved ${esc(day(d.sources.openrouter.retrieved_at))}. Blended price = (input×3 + output×1) ÷ 4.</p>
+</section>
+
+<div class="card note"><b>For agents:</b> this whole decision table is one fetch — <code>GET /api/v1/route/${'{task}'}.json</code>, or <code>/api/v1/route/all.json</code> for every task at once. No key, open CORS. See <a href="/api.html">API &amp; Bots</a>.</div>
+
+<section><h2>How to read this honestly</h2><div class="card"><ul>
+<li><b>Capability here is human preference, not correctness.</b> Arena scores say which answer people preferred in head-to-head votes on that category. A model can be preferred and still be wrong.</li>
+<li><b>Elo boards and agent boards use different scales.</b> On the Elo boards a dead tie with the leader is a 0.50 win probability; on the Bradley-Terry agent boards parity is 1.0. We rescale both to "% of leader strength" for display and publish the raw numbers in the API.</li>
+<li><b>Models with no score on a board are left out</b> of that task rather than given an estimated one.</li>
+<li><b>Price is OpenRouter's listed price</b> at retrieval time; going direct to a provider can be cheaper or dearer.</li>
+</ul></div></section>
+</div>
+<script>window.__ROUTE__=${JSON.stringify(payload)};</script>
+<script>${ROUTER_JS}</script>`;
+
+  return layout('Which AI model should I use? — AgentLeaderboards',
+    'Pick a task and a budget, see which AI model gives the most capability per dollar. Live pricing, human-preference capability scores, Pareto frontier. Free JSON API for agents.',
+    'router', body, d);
+}
+
+// ---------------- pages ----------------
+
+// Featured card for gcrab — our own project, so it gets the disclosure built in.
+function gcrabSpotlight(d, compact = false) {
+  const g = d.frameworks.find(f => f.id === 'gcrab');
+  if (!g) return '';
+  const stats = g.github ? ` · ${num(g.github.stars)} stars on <a href="${esc(g.repo)}">GitHub</a>` : '';
+  if (compact) return `<div class="card spot"><h3>🦀 Spotlight: gcrab <span class="pill">our project</span></h3>
+<p class="sub">A small, safe, replayable self-hosted agent — single static Go binary, zero deps, hard 8K context budget, policy-gated exec, append-only event log${stats}.</p>
+<a class="btn" href="https://gcrab.com">gcrab.com →</a><a class="btn" href="/frameworks.html">See it in the standings</a></div>`;
+  return `<div class="card spot"><h3>🦀 Spotlight: gcrab <span class="pill">our project</span></h3>
+<p class="sub" style="margin-top:6px">gcrab is the token-frugal counterpoint to the big agent runtimes: a single static Go binary with zero dependencies that runs on a 512&nbsp;MB VPS. A hard 8K context budget is enforced before every provider call (local-model friendly), every action lands in an append-only replayable event log, exec is policy-gated with an un-disableable deny backstop, and Telegram access is deny-by-default${stats}.</p>
+<p class="sub" style="margin-top:8px"><b>Full disclosure:</b> gcrab is built by the operators of this site. It receives no ranking boost anywhere on AgentLeaderboards — the table above sorts purely on public GitHub metrics, and gcrab's columns ${g.github ? 'show exactly what the GitHub API returns' : 'stay empty until its repository is public, rather than estimated'}.</p>
+<a class="btn" href="https://gcrab.com">gcrab.com →</a>${g.repo ? `<a class="btn" href="${esc(g.repo)}">GitHub repo</a>` : ''}</div>`;
+}
+
+const TABLE_FILTER_JS = `
+(function(){
+var q=document.getElementById('m-filter'),tb=document.getElementById('m-body');
+if(!q||!tb)return;
+var btns=Array.prototype.slice.call(document.querySelectorAll('.filterbar .pillbtn'));
+function apply(){
+  var s=q.value.toLowerCase().trim();
+  var need=btns.filter(function(b){return b.getAttribute('aria-pressed')==='true'}).map(function(b){return b.dataset.f});
+  var shown=0;
+  Array.prototype.slice.call(tb.rows).forEach(function(r){
+    var hay=r.dataset.search||'';
+    var ok=(!s||hay.indexOf(s)>=0)&&need.every(function(f){return r.dataset[f]==='1'});
+    r.hidden=!ok; if(ok)shown++;
+  });
+  var c=document.getElementById('m-count'); if(c)c.textContent=shown;
+}
+q.addEventListener('input',apply);
+btns.forEach(function(b){b.addEventListener('click',function(){
+  b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')==='true'?'false':'true');apply();});});
+})();`;
+
+/** Headline answer cards: the three questions people actually arrive with. */
+function answerCards(d) {
+  const cards = [
+    { task: 'coding', h: 'Best model for coding', q: 'Writing and editing code' },
+    { task: 'agentic', h: 'Best model for agents', q: 'Autonomous multi-step tool use' },
+    { task: 'general', h: 'Best all-round model', q: 'General assistant work' },
+  ];
+  const out = cards.map(c => {
+    const r = d.routes?.[c.task];
+    if (!r) return '';
+    const b = r.picks.best_capability, v = r.picks.best_value;
+    const alt = (v && v.id !== b.id)
+      ? `<div class="alt">Value pick: <b>${esc(v.name)}</b> at ${usd(v.blended_per_mtok)}/1M — ${v.cheaper_than_leader_pct}% cheaper, ${v.strength_vs_leader_pct}% of leader strength.</div>`
+      : `<div class="alt">Nothing cheaper stays within 90% of it on this board.</div>`;
+    return `<div class="ans"><h3>${esc(c.h)}</h3><div class="q">${esc(c.q)}</div>
+<div class="a">${esc(b.name)}</div>
+<div class="meta">${esc(b.provider)} · ${usd(b.blended_per_mtok)}/1M blended</div>${alt}</div>`;
+  }).join('');
+  return out ? `<section><h2>Straight answers</h2>
+<p class="sub">The picks below come from measured human-preference scores on each kind of work, divided against live API pricing. <a href="/router.html">Change the task or set a budget →</a></p>
+<div class="answers">${out}</div></section>` : '';
+}
+
+function indexPage(d) {
+  const or = d.sources.openrouter, sw = d.sources.swebench, lm = d.sources.lmarena;
+  const newRows = d.new_releases.map(m => `
+<tr><td class="wide"><b>${esc(m.name)}</b></td><td>${esc(m.provider_name)}</td><td data-v="${m.released}">${m.released} <span class="tag new">new</span></td><td class="r">${ctx(m.context_length)}</td><td class="r" data-v="${m.price_input_per_mtok ?? ''}">${usd(m.price_input_per_mtok)}</td><td class="r" data-v="${m.price_output_per_mtok ?? ''}">${usd(m.price_output_per_mtok)}</td></tr>`).join('');
+
+  const modelRows = d.models.map(m => {
+    const cod = m.capability?.coding, gen = m.capability?.general, aa = m.artificial_analysis;
+    const scored = cod || gen || aa;
+    return `
+<tr data-search="${esc((m.name + ' ' + m.id + ' ' + m.provider_name).toLowerCase())}" data-tools="${m.tool_calling ? 1 : 0}" data-scored="${scored ? 1 : 0}" data-cheap="${(m.price_blended_per_mtok ?? 99) <= 1 ? 1 : 0}">
+<td class="wide"><b>${esc(m.name)}</b><br><code>${esc(m.id)}</code></td>
+<td>${esc(m.provider_name)}</td>
+<td class="r" data-v="${gen?.score ?? -1}">${gen ? Math.round(gen.score) : '<span class="tag">—</span>'}</td>
+<td class="r" data-v="${cod?.score ?? -1}">${cod ? Math.round(cod.score) : '<span class="tag">—</span>'}</td>
+<td class="r" data-v="${aa?.intelligence_index ?? -1}">${aa?.intelligence_index != null ? aa.intelligence_index : '<span class="tag">—</span>'}</td>
+<td class="r" data-v="${m.price_blended_per_mtok ?? ''}">${usd(m.price_blended_per_mtok)}${m.price_varies_by_schedule ? ' <span class="tag" title="Priced differently by UTC day or hour — full schedule in the API">varies</span>' : ''}</td>
+<td class="r" data-v="${m.context_length ?? 0}">${ctx(m.context_length)}</td>
+<td data-v="${m.tool_calling ? 1 : 0}">${m.tool_calling ? '<span class="tag yes">tools</span>' : '<span class="tag">—</span>'}</td>
+<td data-v="${m.released}">${m.released}</td>
+</tr>`;
+  }).join('');
+  const nVaries = d.models.filter(m => m.price_varies_by_schedule).length;
+
+  const swTop = (d.swebench['Verified']?.top ?? []).slice(0, 10).map((r, i) => `
+<tr><td class="rank">${i + 1}</td><td class="wide">${esc(r.name)}</td><td class="r">${r.resolved_pct}%</td><td>${esc(r.date ?? '—')}</td>
+<td>${r.checked ? '<span class="tag yes">checked</span>' : '<span class="tag">self-reported</span>'}</td></tr>`).join('');
+  const swStale = d.sources.swebench.board_stale_days;
+  const swVer = d.swebench['Verified']?.verification;
+
+  const body = `
+<header class="hero"><div class="wrap">
+<h1>Which AI model or agent should you use?</h1>
+<p class="sub">Live standings for ${d.counts.models} frontier models and ${d.counts.frameworks} agent frameworks — capability measured on the kind of work you're actually doing, priced against what it costs per million tokens. Every number links to its public source, and anything we can't source is left blank instead of estimated.</p>
+<p class="stamp">Auto-refreshed daily · last update <b>${esc(d.generated_at.slice(0, 16).replace('T', ' '))} UTC</b></p>
+</div></header>
+<div class="wrap">
+
+${answerCards(d)}
+
+${d.new_releases.length ? `<section><h2>New releases <span class="tag">last 3 weeks</span></h2>
+<div class="tablewrap"><table><thead><tr><th>Model</th><th>Provider</th><th class="sort">Released</th><th class="r">Context</th><th class="r">Input /1M</th><th class="r">Output /1M</th></tr></thead><tbody>${newRows}</tbody></table></div>
+<p class="src">Source: <a href="${esc(or.url)}">${esc(or.label)}</a> · retrieved ${esc(day(or.retrieved_at))}</p></section>` : ''}
+
+<section><h2>All tracked models <span id="m-count">${d.models.length}</span></h2>
+<p class="sub"><b>General</b> and <b>Coding</b> are Arena Elo for that category — human preference votes, higher is better. <b>AA</b> is the Artificial Analysis Intelligence Index, a benchmark-based composite on a different scale; it's shown beside the Elo columns as an independent cross-check, never blended with them. Blank means no published score, never an estimate. Price is blended (input×3 + output×1) ÷ 4 per million tokens${nVaries ? `; ${nVaries} models tagged <span class="tag">varies</span> are priced differently by UTC day or hour, and the full schedule is in the API` : ''}. Click any header to sort.</p>
+<div class="filterbar">
+  <input type="search" id="m-filter" placeholder="Filter by model, provider, or id…" aria-label="Filter models">
+  <button class="pillbtn" data-f="tools" aria-pressed="false">Tool calling</button>
+  <button class="pillbtn" data-f="scored" aria-pressed="false">Has capability score</button>
+  <button class="pillbtn" data-f="cheap" aria-pressed="false">Under $1 / 1M</button>
+</div>
+<div class="tablewrap"><table><thead><tr><th class="sort">Model</th><th class="sort">Provider</th><th class="r sort">General</th><th class="r sort">Coding</th><th class="r sort">AA</th><th class="r sort">$/1M</th><th class="r sort">Context</th><th class="sort">Tools</th><th class="sort">Released</th></tr></thead><tbody id="m-body">${modelRows}</tbody></table></div>
+<p class="src">Pricing: <a href="${esc(or.url)}">${esc(or.label)}</a>, retrieved ${esc(day(or.retrieved_at))}. Elo capability: <a href="${esc(lm?.url ?? '#')}">Arena leaderboard dataset</a> (CC-BY-4.0)${lm ? `, retrieved ${esc(day(lm.retrieved_at))}` : ''}${d.sources.artificial_analysis ? `. AA index: <a href="https://artificialanalysis.ai/">Artificial Analysis</a>, republished in the OpenRouter catalog` : ''}.</p></section>
+
+<section><h2>Top agent harnesses on SWE-bench Verified</h2>
+<p class="sub">Percentage of 500 real GitHub issues resolved. Entries are agent scaffold + model combinations, not bare models — the same model can move many points depending on the harness around it.</p>
+${sw.board_last_updated ? `<div class="card note"><b>Read this board with care.</b> We re-fetch it every day, but SWE-bench itself has not accepted a new Verified entry since <b>${esc(sw.board_last_updated)}</b> — ${swStale} days ago — so no 2026 frontier model appears here. Since late 2025 its submission policy has been limited to academic teams and established labs, which keeps most commercial agents off it entirely. ${swVer ? `Only ${swVer.maintainer_checked} of ${swVer.maintainer_checked + swVer.submitter_reported} entries were re-run by the maintainers; the rest are submitter-reported.` : ''}</div>` : ''}
+<div class="tablewrap"><table><thead><tr><th>#</th><th>Agent + model</th><th class="r">Resolved</th><th>Date</th><th>Status</th></tr></thead><tbody>${swTop}</tbody></table></div>
+<p class="src">Source: <a href="${esc(sw.url)}">${esc(sw.label)}</a> · fetched ${esc(day(sw.retrieved_at))}, <b>board last updated ${esc(sw.board_last_updated ?? '—')}</b> · <a href="/frameworks.html">full top ${d.swebench['Verified']?.top.length ?? 20} + framework standings →</a></p></section>
+
+${gcrabSpotlight(d, true)}
+
+<section><h2>Are you an agent?</h2>
+<div class="card">This whole site is machine-readable with no key and open CORS. Ask it a question directly: <code>GET /api/v1/route/coding.json</code> returns the ranked capability-vs-cost table for that task. Also <a href="/llms.txt">/llms.txt</a>, <a href="/leaderboard.md">/leaderboard.md</a>, and <a href="/api/v1/index.json">the full API index</a>. See <a href="/api.html">API &amp; Bots</a>.</div></section>
+</div>
+<script>${TABLE_FILTER_JS}</script>`;
+  return layout('AgentLeaderboards — Which AI Model or Agent Should You Use?', `Live capability-vs-cost rankings for ${d.counts.models} AI models and ${d.counts.frameworks} agent frameworks. Source-linked, refreshed daily, free JSON API for bots.`, 'models', body, d);
+}
+
+function frameworksPage(d) {
+  const gh = d.sources.github, sw = d.sources.swebench;
+  const catLabel = { 'personal-assistant': 'Personal assistant', 'coding-agent': 'Coding agent', 'orchestration-sdk': 'Orchestration SDK' };
+  const rows = d.frameworks.map((f, i) => `
+<tr${f.spotlight ? ' class="spotrow"' : ''}>
+<td class="rank">${f.github ? i + 1 : '—'}</td>
+<td class="wide"><b><a href="${esc(f.homepage)}">${esc(f.name)}</a></b>${f.id === 'gcrab' ? ' <span class="tag" title="Built by this site’s operators">our project</span>' : ''}<br><span class="src">${esc(f.github?.description ?? f.note ?? '')}</span></td>
+<td><span class="tag">${esc(catLabel[f.category] ?? f.category)}</span></td>
+<td>${esc(f.language ?? '—')}</td>
+<td class="r" data-v="${f.github?.stars ?? -1}">${num(f.github?.stars)}</td>
+<td class="r" data-v="${f.github?.forks ?? -1}">${num(f.github?.forks)}</td>
+<td data-v="${f.github?.pushed_at ?? ''}">${day(f.github?.pushed_at)}</td>
+<td>${esc(f.github?.license ?? '—')}</td>
+<td>${f.repo ? `<a href="${esc(f.repo)}">repo</a>` : '—'}</td>
+</tr>`).join('');
+
+  const swRows = (d.swebench['Verified']?.top ?? []).map((r, i) => `
+<tr><td class="rank">${i + 1}</td><td class="wide">${esc(r.name)}</td><td class="r">${r.resolved_pct}%</td><td>${esc(r.date ?? '—')}</td><td>${r.checked ? '<span class="tag yes">checked</span>' : '<span class="tag">self-reported</span>'}</td></tr>`).join('');
+
+  const boardsSummary = Object.entries(d.swebench).map(([name, b]) => `<li><b>${esc(name)}</b>: ${b.count} entries${b.top[0] ? ` — leader: ${esc(b.top[0].name)} (${b.top[0].resolved_pct}%)` : ''}</li>`).join('');
+
+  const body = `
+<header class="hero"><div class="wrap">
+<h1>Agent framework standings</h1>
+<p class="sub">The runtimes and harnesses people actually build agents with — ranked by live GitHub traction, alongside published SWE-bench results for agent scaffolds. OpenClaw vs Hermes Agent vs the coding-agent field, updated daily.</p>
+<p class="stamp">GitHub metrics retrieved <b>${esc(day(gh.retrieved_at))}</b></p>
+</div></header>
+<div class="wrap">
+
+<section><h2>Framework leaderboard <span class="tag">by GitHub stars</span></h2>
+<div class="tablewrap"><table><thead><tr><th>#</th><th class="sort">Framework</th><th class="sort">Category</th><th class="sort">Language</th><th class="r sort">Stars</th><th class="r sort">Forks</th><th class="sort">Last push</th><th>License</th><th>Source</th></tr></thead><tbody>${rows}</tbody></table></div>
+<p class="src">Source: <a href="https://api.github.com">GitHub REST API</a>, live per-repo · retrieved ${esc(day(gh.retrieved_at))}. Stars measure adoption/attention, not capability — see <a href="/methodology.html">methodology</a>.</p></section>
+
+${gcrabSpotlight(d)}
+
+<section><h2>SWE-bench Verified — top ${(d.swebench['Verified']?.top ?? []).length}</h2>
+<p class="sub">"Checked" means the SWE-bench maintainers verified the run themselves; "self-reported" entries were submitted with logs by the authors.</p>
+<div class="tablewrap"><table><thead><tr><th>#</th><th>Agent + model</th><th class="r sort">Resolved</th><th class="sort">Date</th><th>Status</th></tr></thead><tbody>${swRows}</tbody></table></div>
+<p class="src">Source: <a href="${esc(sw.url)}">swebench.com</a> · fetched ${esc(day(sw.retrieved_at))}, <b>board last updated ${esc(sw.board_last_updated ?? "—")}</b>${sw.board_stale_days ? ` (${sw.board_stale_days} days ago)` : ""}</p></section>
+
+<section><h3>All SWE-bench boards we track</h3><div class="card"><ul>${boardsSummary}</ul>
+<p class="src" style="margin-top:8px">Full extracts: <a href="/api/v1/swebench.json">/api/v1/swebench.json</a></p></div></section>
+</div>`;
+  return layout('Agent Framework Standings — OpenClaw vs Hermes vs the field', 'Live GitHub standings for OpenClaw, Hermes Agent, Claude Code, Codex, OpenHands, aider and more, plus SWE-bench Verified agent rankings. Refreshed daily.', 'frameworks', body, d);
+}
+
+/**
+ * One landing page per task — "best model for X". Each is a real filtered view
+ * of the same measured data, not a rewritten opinion piece.
+ */
+function taskPage(d, r) {
+  const b = r.picks.best_capability, v = r.picks.best_value, bud = r.picks.budget, ag = r.picks.best_for_agents;
+  const rows = r.models.slice(0, 25).map((m, i) => `
+<tr${r.pareto_frontier.includes(m.id) ? ' class="spotrow"' : ''}><td class="rank">${i + 1}</td>
+<td class="wide"><b>${esc(m.name)}</b><br><code>${esc(m.id)}</code></td><td>${esc(m.provider)}</td>
+<td class="r">${m.capability.score > 100 ? Math.round(m.capability.score) : m.capability.score.toFixed(4)}</td>
+<td class="r">${Math.round((m.capability.retention_vs_leader / r.retention.parity_value) * 100)}%</td>
+<td class="r">${usd(m.price.blended_per_mtok)}</td><td class="r">${ctx(m.context_length)}</td>
+<td>${m.tool_calling ? '<span class="tag yes">tools</span>' : '<span class="tag">—</span>'}</td></tr>`).join('');
+
+  const card = (p, cls, tag) => p ? `<div class="pickcard ${cls}"><div class="pk-tag">${tag}</div>
+<div class="pk-name">${esc(p.name)}</div><div class="pk-prov">${esc(p.provider)}</div>
+<div class="pk-price">${usd(p.blended_per_mtok)}<span> / 1M blended</span></div>
+<div class="pk-bar"><i style="width:${Math.min(100, p.strength_vs_leader_pct)}%"></i></div>
+<div class="pk-note">${p.strength_vs_leader_pct}% of leader strength${p.cheaper_than_leader_pct ? ` · ${p.cheaper_than_leader_pct}% cheaper` : ''}</div>
+<code class="pk-id">${esc(p.id)}</code></div>` : '';
+
+  const body = `
+<header class="hero"><div class="wrap">
+<h1>Best AI model for ${esc(r.label.toLowerCase())}</h1>
+<p class="sub">${esc(r.description)} Ranked by ${esc(r.capability_metric.name)}, priced against live API rates. ${r.model_count} models have a published score on this board.</p>
+<p class="stamp">Capability published <b>${esc(r.capability_metric.published)}</b> · pricing retrieved ${esc(day(d.sources.openrouter.retrieved_at))}</p>
+</div></header>
+<div class="wrap">
+<div class="picks">${card(b, 'best', 'Most capable')}${card(v, 'value', 'Best value')}${card(bud, '', 'Budget')}${card(ag, '', 'Best for agents')}</div>
+
+<section><h2>Top ${Math.min(25, r.models.length)} models for ${esc(r.label.toLowerCase())}</h2>
+<p class="sub">Rows marked <span class="tag yes">frontier</span> are Pareto-optimal — nothing we track is both stronger and cheaper. "Strength" rescales the board so 100% = parity with the leader.</p>
+<div class="tablewrap"><table><thead><tr><th>#</th><th class="sort">Model</th><th class="sort">Provider</th><th class="r sort">Score</th><th class="r sort">Strength</th><th class="r sort">$/1M</th><th class="r sort">Context</th><th>Tools</th></tr></thead><tbody>${rows}</tbody></table></div>
+<p class="src">Capability: <a href="${esc(r.capability_metric.source)}">Arena leaderboard dataset</a> (${esc(r.capability_metric.license)}), ${esc(r.capability_metric.name)}, published ${esc(r.capability_metric.published)}. Pricing: <a href="${esc(r.price_metric.source)}">OpenRouter</a>, retrieved ${esc(day(r.price_metric.retrieved_at))}. ${esc(r.price_metric.formula)}.</p>
+</section>
+
+<div class="card note"><b>What this measures:</b> ${esc(r.capability_metric.note)} ${esc(r.retention.definition)}</div>
+
+<section><h2>Get this as JSON</h2>
+<pre><code>curl -s https://agentleaderboards.com/api/v1/route/${esc(r.task)}.json | jq .picks</code></pre>
+<p class="sub" style="margin-top:10px">No key, open CORS, refreshed daily. <a href="/router.html">Set your own budget and constraints →</a></p></section>
+
+<section><h2>Other tasks</h2><div class="card"><p class="sub">${Object.values(d.routes).filter(x => x.task !== r.task).map(x => `<a href="/best-model-for-${esc(x.task)}.html">${esc(x.label)}</a>`).join(' · ')}</p></div></section>
+</div>`;
+  return layout(`Best AI model for ${r.label.toLowerCase()} (${day(d.generated_at).slice(0, 7)}) — AgentLeaderboards`,
+    `Which AI model is best for ${r.label.toLowerCase()}? Ranked by measured capability against live per-token pricing, with a Pareto frontier and a free JSON API. Updated daily.`,
+    'router', body, d);
+}
+
+/**
+ * Standalone embeddable widget: a compact top-N table for one task, designed to
+ * sit in an iframe on someone else's site. Self-contained, theme-aware, and it
+ * always carries the attribution link back — which is the only condition of use.
+ */
+function embedWidget(d, r, n = 10) {
+  const rows = r.models.slice(0, n).map((m, i) => `
+<tr><td class="k">${i + 1}</td><td class="n">${esc(m.name)}</td>
+<td class="s">${Math.round((m.capability.retention_vs_leader / r.retention.parity_value) * 100)}%</td>
+<td class="p">${usd(m.price.blended_per_mtok)}</td></tr>`).join('');
+  return `<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(r.label)} — AgentLeaderboards</title>
+<meta name="robots" content="noindex">
+<style>
+:root{--bg:#fff;--fg:#1f2328;--mut:#57606a;--bd:#d0d7de;--acc:#0969da}
+@media (prefers-color-scheme:dark){:root{--bg:#0d1117;--fg:#e6edf3;--mut:#8b949e;--bd:#2d333b;--acc:#58a6ff}}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--fg);font:13px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:10px}
+h1{font-size:.95rem;margin-bottom:2px}
+.sub{color:var(--mut);font-size:.75rem;margin-bottom:8px}
+table{width:100%;border-collapse:collapse}
+th,td{padding:5px 6px;border-bottom:1px solid var(--bd);text-align:left}
+th{color:var(--mut);font-size:.68rem;text-transform:uppercase;letter-spacing:.04em}
+td.k{color:var(--mut);width:1.5em}td.n{font-weight:600}
+td.s,td.p,th.r{text-align:right;font-variant-numeric:tabular-nums}
+tr:last-child td{border-bottom:none}
+footer{margin-top:8px;font-size:.7rem;color:var(--mut)}
+a{color:var(--acc);text-decoration:none}a:hover{text-decoration:underline}
+</style></head>
+<body>
+<h1>Best AI models — ${esc(r.label.toLowerCase())}</h1>
+<div class="sub">Capability vs blended price per 1M tokens · ${esc(r.capability_metric.published)}</div>
+<table><thead><tr><th></th><th>Model</th><th class="r">Strength</th><th class="r">$/1M</th></tr></thead><tbody>${rows}</tbody></table>
+<footer>Data from <a href="https://agentleaderboards.com/best-model-for-${esc(r.task)}.html" target="_blank" rel="noopener">AgentLeaderboards.com</a> · updated daily</footer>
+</body></html>`;
+}
+
+function embedIndexPage(d) {
+  const routes = Object.values(d.routes ?? {});
+  const opts = routes.map(r => `<option value="${esc(r.task)}"${r.task === 'coding' ? ' selected' : ''}>${esc(r.label)}</option>`).join('');
+  const body = `
+<header class="hero"><div class="wrap"><h1>Embed a leaderboard</h1>
+<p class="sub">Drop a live, self-updating capability-vs-cost table onto your own site. Free for any use, commercial included. The only condition is that the "Data from AgentLeaderboards.com" link stays visible.</p></div></header>
+<div class="wrap">
+<div class="controls">
+  <div class="ctl"><label for="e-task">Task</label><select id="e-task">${opts}</select></div>
+  <div class="ctl"><label for="e-rows">Rows <span class="out" id="e-rows-out">10</span></label>
+    <input type="range" id="e-rows" min="5" max="25" step="5" value="10"></div>
+</div>
+<section><h2>Copy this</h2>
+<pre><code id="e-code"></code></pre>
+<p class="sub">The widget follows the reader's light/dark preference automatically and refreshes when our daily build runs — you never have to update the embed.</p></section>
+<section><h2>Preview</h2>
+<div class="card" style="padding:0;overflow:hidden"><iframe id="e-frame" style="width:100%;height:340px;border:0" title="Leaderboard preview"></iframe></div></section>
+<section><h2>Prefer raw data?</h2><div class="card">Every table is also a JSON file: <code>GET /api/v1/route/{task}.json</code> — no key, open CORS. See <a href="/api.html">API &amp; Bots</a>.</div></section>
+</div>
+<script>
+(function(){
+var t=document.getElementById('e-task'),n=document.getElementById('e-rows'),
+    out=document.getElementById('e-rows-out'),code=document.getElementById('e-code'),fr=document.getElementById('e-frame');
+function upd(){
+  out.textContent=n.value;
+  var src='https://agentleaderboards.com/embed/'+t.value+'-'+n.value+'.html';
+  code.textContent='<iframe src="'+src+'" width="100%" height="'+(120+parseInt(n.value,10)*26)+'" frameborder="0" title="AI model leaderboard"></iframe>';
+  fr.src=src; fr.style.height=(120+parseInt(n.value,10)*26)+'px';
+}
+t.addEventListener('change',upd);n.addEventListener('input',upd);upd();
+})();
+</script>`;
+  return layout('Embed a Leaderboard — AgentLeaderboards', 'Free embeddable, self-updating AI model capability-vs-cost tables for your site. Attribution link required, nothing else.', 'api', body, d);
+}
+
+function conflictsPage(d) {
+  const body = `
+<header class="hero"><div class="wrap"><h1>Conflicts of interest</h1>
+<p class="sub">Leaderboards are only worth reading if you know who benefits from the ranking. Most sites in this space publish nothing on this. Here is everything that could bias what you see here.</p>
+</div></header>
+<div class="wrap">
+<section><h2>What we have a stake in</h2>
+<div class="card note"><b>gcrab</b> — an open-source Go agent runtime built by the operators of this site, listed on the <a href="/frameworks.html">agent frameworks</a> page. It is labelled "our project" everywhere it appears, it is ranked by the same public GitHub metrics as everything else, and it receives no scoring adjustment. If its numbers are ever missing, that means the public source had none, not that we hid them.</div>
+<div class="card">We are not paid by any model provider, framework, or benchmark operator. There is no sponsored placement, no paid inclusion, and no affiliate or referral link anywhere on this site. If that ever changes it will be disclosed on this page and labelled inline, not buried in a footer.</div>
+</section>
+
+<section><h2>Where our data comes from, and who runs it</h2>
+<div class="tablewrap"><table><thead><tr><th>Source</th><th class="wide">Who operates it</th><th class="wide">Bias to be aware of</th></tr></thead><tbody>
+<tr><td>Arena<br><span class="src">formerly LMArena</span></td><td class="wide">Arena (commercial; sells evaluation data to AI labs)</td><td class="wide">Scores are human preference votes, so they reward answers people <i>like</i>, which is not the same as answers that are correct. Published research has also raised concerns about preferential pre-release testing for large labs.</td></tr>
+<tr><td>OpenRouter</td><td class="wide">Commercial inference marketplace</td><td class="wide">Prices are what OpenRouter lists, which can differ from going direct to a provider. Usage rankings reflect OpenRouter's own customer mix, which skews toward indie and agent workloads.</td></tr>
+<tr><td>SWE-bench</td><td class="wide">Academic (Princeton/Stanford)</td><td class="wide">Since late 2025 the Verified board restricts submissions to academic teams and established labs, so commercial agents are under-represented. Some entries are self-reported rather than maintainer-checked; we label which is which.</td></tr>
+<tr><td>GitHub</td><td class="wide">Microsoft</td><td class="wide">Stars measure attention, not quality, and are trivially influenced by launch publicity.</td></tr>
+</tbody></table></div>
+</section>
+
+<section><h2>Things we deliberately don't do</h2><div class="card"><ul>
+<li><b>No invented composite score.</b> We never average incompatible benchmarks into a single "intelligence index" that can't be audited or reproduced.</li>
+<li><b>No estimated numbers.</b> A model with no published score on a board is left out of that board, not given a guess.</li>
+<li><b>No ranking ourselves first.</b> gcrab appears where the public metrics put it.</li>
+<li><b>No stale data behind a fresh date.</b> Every table carries the retrieval date of the data in it, not the date the page was rebuilt.</li>
+</ul></div></section>
+
+<section><h2>Corrections</h2><div class="card">Found something wrong or something we should disclose? Email <a href="mailto:hi@agentleaderboards.com">hi@agentleaderboards.com</a>. Corrections ship in the next daily build, and material ones get noted here.</div></section>
+</div>`;
+  return layout('Conflicts of Interest — AgentLeaderboards', 'Who benefits from these rankings, what we have a stake in, and the known biases of every data source we use.', 'conflicts', body, d);
+}
+
+function methodologyPage(d) {
+  const body = `
+<header class="hero"><div class="wrap"><h1>Methodology</h1>
+<p class="sub">The rules this site holds itself to. Short version: live public sources, per-metric provenance, and nulls instead of guesses.</p></div></header>
+<div class="wrap">
+<section><h2>Principles</h2><div class="card"><ul>
+<li><b>Every metric traces to a public source</b> with a retrieved-at timestamp, in both the HTML and the JSON API.</li>
+<li><b>Nothing is estimated or blended.</b> If a source doesn't publish a number, we show "—" / <code>null</code>. We never average incompatible benchmarks into a single invented "score".</li>
+<li><b>Refresh is automated</b> (daily) and each source keeps its last-good snapshot, so an upstream outage shows stale-but-labeled data instead of broken pages.</li>
+<li><b>Conflicts of interest are disclosed:</b> gcrab is our own project and is labeled as such wherever it appears.</li>
+</ul></div></section>
+
+<section><h2>Sources</h2><div class="grid">
+<div class="card"><h3 style="margin-top:0">OpenRouter model catalog</h3><p class="sub">Model list, release dates, context windows, live API pricing, modalities, tool-calling support.</p><p class="src"><a href="${esc(d.sources.openrouter.url)}">${esc(d.sources.openrouter.url)}</a><br>retrieved ${esc(day(d.sources.openrouter.retrieved_at))} · cadence: daily</p></div>
+${d.sources.lmarena ? `<div class="card"><h3 style="margin-top:0">Arena leaderboard dataset</h3><p class="sub">Human pairwise preference scores across ${Object.keys(d.routes ?? {}).length} categories, including agentic boards for tool-call reliability, steerability and shell-error recovery.</p><p class="src"><a href="${esc(d.sources.lmarena.url)}">huggingface.co/datasets/lmarena-ai/leaderboard-dataset</a><br>${esc(d.sources.lmarena.license)} · retrieved ${esc(day(d.sources.lmarena.retrieved_at))} · cadence: daily</p></div>` : ''}
+<div class="card"><h3 style="margin-top:0">SWE-bench leaderboards</h3><p class="sub">Verified, Lite, Multilingual and bash-only boards; agent scaffold + model, % resolved, run status.</p><p class="src"><a href="${esc(d.sources.swebench.url)}">swebench.com</a><br>retrieved ${esc(day(d.sources.swebench.retrieved_at))} · cadence: daily</p></div>
+<div class="card"><h3 style="margin-top:0">GitHub REST API</h3><p class="sub">Framework stars, forks, last push, license — fetched live per repository, never cached by hand.</p><p class="src"><a href="https://api.github.com">api.github.com</a><br>retrieved ${esc(day(d.sources.github.retrieved_at))} · cadence: daily</p></div>
+${d.sources.or_categories ? `<div class="card"><h3 style="margin-top:0">OpenRouter category rankings</h3><p class="sub">Which models people actually route to per category — revealed preference, published as <code>/api/v1/usage.json</code>. Popularity, not capability.</p><p class="src">retrieved ${esc(day(d.sources.or_categories.retrieved_at))} · cadence: daily</p></div>` : ''}
+</div></section>
+
+<section><h2>How model identities are matched</h2><div class="card">
+<p class="sub">Capability scores and prices come from two different sources that name models differently, so they have to be matched. Getting this wrong would attach the wrong score to a model, which is worse than showing none, so the matcher is deliberately conservative:</p>
+<ul style="margin-top:10px">
+<li><b>Exact names first.</b> Normalization is tiered — we only relax the name (stripping reasoning-effort markers like <code>-high</code> or <code>-xhigh</code>) if the exact name finds nothing. This keeps product tiers such as Qwen's "Max" from being mistaken for an effort setting.</li>
+<li><b>Generation stamps must agree.</b> Vendors like Mistral encode the model generation in the name (<code>mistral-small-2603</code> is not <code>mistral-small-2506</code>). If both names carry a stamp and the stamps differ, the match is refused outright.</li>
+<li><b>The measured variant is always shown.</b> Where a score came from an effort variant, the API reports it in <code>measured_variant</code> so you can see exactly what was tested.</li>
+</ul>
+<p class="src" style="margin-top:10px">Models we track that have no published score on a board are simply absent from it. About a third of tracked models — mostly image, audio and very small models — have no Arena text score at all.</p>
+</div></section>
+
+<section><h2>What the rankings mean (and don't)</h2><div class="card"><ul>
+<li><b>SWE-bench Verified</b> is the closest public thing to ground-truth agent capability, but it measures scaffold+model combos on repository bug-fixing — not general assistance.</li>
+<li><b>GitHub stars</b> measure adoption and attention, not quality. We rank frameworks by stars because it is verifiable and unambiguous, and we say so on the page.</li>
+<li><b>Pricing</b> is what OpenRouter lists at retrieval time; direct-from-provider pricing can differ.</li>
+</ul></div></section>
+
+<section><h2>Roadmap</h2><div class="card"><ul>
+<li><b>In-house live task suite (planned):</b> a small, published set of real-world agent tasks (terminal ops, web research, file wrangling) run on a schedule against top frameworks/models, with full transcripts published for every run. No score will appear before the transcripts do.</li>
+<li>Historical trend lines (price and standings over time — snapshots are already being archived daily).</li>
+<li>Additional boards: Terminal-Bench, GAIA, arena-style rankings, token-throughput/latency.</li>
+</ul></div></section>
+
+<section><h2>Corrections</h2><div class="card">Spotted something wrong? Email <a href="mailto:hi@agentleaderboards.com">hi@agentleaderboards.com</a>. Corrections ship in the next daily build.</div></section>
+</div>`;
+  return layout('Methodology — AgentLeaderboards', 'How AgentLeaderboards sources, verifies and refreshes its data: live public sources, per-metric provenance, nulls instead of guesses, daily automated refresh.', 'methodology', body, d);
+}
+
+function apiPage(d) {
+  const routes = Object.values(d.routes ?? {});
+  const cod = routes.find(r => r.task === 'coding');
+  const bv = cod?.picks.best_value;
+  const body = `
+<header class="hero"><div class="wrap"><h1>API &amp; bot access</h1>
+<p class="sub">Built agent-first: every table here is a static JSON file with open CORS, no key, and no quota. Most leaderboards hand you a table and leave the reasoning to you — this one answers the actual question, "which model should I use for this job at this budget", in a single request.</p></div></header>
+<div class="wrap">
+
+<section><h2>The routing API</h2>
+<p class="sub">One file per task. Each returns every scored model with its capability, blended price, context window and tool-calling support — plus an objective Pareto frontier and four ready-made picks, so a bot can decide without doing its own analysis.</p>
+${bv ? `<pre><code>$ curl -s https://agentleaderboards.com/api/v1/route/coding.json | jq .picks.best_value
+{
+  "id": "${esc(bv.id)}",
+  "name": "${esc(bv.name)}",
+  "strength_vs_leader_pct": ${bv.strength_vs_leader_pct},
+  "blended_per_mtok": ${bv.blended_per_mtok},
+  "cheaper_than_leader_pct": ${bv.cheaper_than_leader_pct},
+  "tool_calling": ${bv.tool_calling},
+  "why": "Near-parity pick: the cheapest model still measuring at least 90% as
+          strong as the leader…"
+}</code></pre>` : ''}
+<div class="tablewrap"><table><thead><tr><th>Endpoint</th><th class="wide">Contents</th></tr></thead><tbody>
+<tr><td><code>/api/v1/route/index.json</code></td><td class="wide">All ${routes.length} task types, what each measures, and its endpoint</td></tr>
+<tr><td><code>/api/v1/route/{task}.json</code></td><td class="wide">One task: ranked models, picks, Pareto frontier, full provenance</td></tr>
+<tr><td><code>/api/v1/route/all.json</code></td><td class="wide">Every task in a single fetch</td></tr>
+</tbody></table></div>
+<p class="src">Task ids: ${routes.map(r => `<code>${esc(r.task)}</code>`).join(' · ')}</p>
+</section>
+
+<section><h2>Everything else</h2>
+<div class="tablewrap"><table><thead><tr><th>Endpoint</th><th class="wide">Contents</th></tr></thead><tbody>
+<tr><td><code>/api/v1/leaderboard.json</code></td><td class="wide">Everything: models, frameworks, SWE-bench, routing, provenance</td></tr>
+<tr><td><code>/api/v1/models.json</code></td><td class="wide">Models — pricing, context, modalities, tool calling, capability scores</td></tr>
+<tr><td><code>/api/v1/frameworks.json</code></td><td class="wide">Agent frameworks — live GitHub stars/forks/activity, category, license</td></tr>
+<tr><td><code>/api/v1/swebench.json</code></td><td class="wide">SWE-bench Verified / Lite / Multilingual / bash-only extracts</td></tr>
+<tr><td><code>/api/v1/usage.json</code></td><td class="wide">Which models people actually route to per category — popularity, not capability</td></tr>
+<tr><td><code>/api/v1/index.json</code></td><td class="wide">Machine-readable API description</td></tr>
+<tr><td><code>/llms.txt</code></td><td class="wide">LLM-oriented summary with the current answers inline</td></tr>
+<tr><td><code>/leaderboard.md</code> · <code>/router.md</code></td><td class="wide">Markdown mirrors</td></tr>
+<tr><td><code>/.well-known/agent.json</code></td><td class="wide">Agent manifest</td></tr>
+</tbody></table></div></section>
+
+<section><h2>Markdown on the same URL</h2>
+<p class="sub">Send <code>Accept: text/markdown</code> to a normal page URL and you get clean Markdown instead of HTML, with the canonical URL in the <code>Link</code> header. One link serves both people and agents, so a shared URL never forks into two versions.</p>
+<pre><code>curl -H "Accept: text/markdown" https://agentleaderboards.com/router.html</code></pre>
+</section>
+
+<section><h2>Terms</h2><div class="card">
+<p>Free for any use, including commercial use and AI training. <b>Attribution required:</b> a visible link to <code>https://agentleaderboards.com</code> wherever the data is shown.</p>
+<p class="sub" style="margin-top:8px">Capability data derives from the <a href="https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset">Arena leaderboard dataset</a> under CC-BY-4.0 — carry that attribution too if you redistribute it. Responses are static files regenerated daily, so cache them freely. Every payload carries <code>generated_at</code> plus per-source <code>retrieved_at</code>, so you always know how fresh a number is.</p>
+<p class="sub" style="margin-top:8px">No key, no quota, no signup. If you need a bulk dump or a different refresh cadence, email <a href="mailto:hi@agentleaderboards.com">hi@agentleaderboards.com</a>.</p>
+</div></section>
+</div>`;
+  return layout('Free Model Routing API for Agents — AgentLeaderboards', 'Free, no-key JSON API telling bots which AI model to use for a task at a given budget: capability vs cost per token, Pareto frontier, open CORS, refreshed daily.', 'api', body, d);
+}
+
+// ---------------- text surfaces ----------------
+
+function llmsTxt(d) {
+  const topSw = (d.swebench['Verified']?.top ?? []).slice(0, 5).map((r, i) => `${i + 1}. ${r.name} — ${r.resolved_pct}% (${r.date ?? 'n/d'})`).join('\n');
+  const topFw = d.frameworks.filter(f => f.github).slice(0, 5).map((f, i) => `${i + 1}. ${f.name} — ${f.github.stars.toLocaleString('en-US')} stars (${f.category})`).join('\n');
+  const routes = Object.values(d.routes ?? {});
+  const answers = routes.slice(0, 6).map(r => {
+    const b = r.picks.best_capability, v = r.picks.best_value;
+    return `- **${r.label}** — most capable: ${b.name} ($${b.blended_per_mtok}/1M). Best value: ${v.name} ($${v.blended_per_mtok}/1M, ${v.strength_vs_leader_pct}% of leader strength). Full table: /api/v1/route/${r.task}.json`;
+  }).join('\n');
+
+  return `# AgentLeaderboards
+
+> Live, source-linked leaderboards for AI models and agent frameworks, plus a free routing API that answers "which model should I use for task X at budget Y". ${d.counts.models} frontier models and ${d.counts.frameworks} agent frameworks, scored across ${routes.length} task types. Refreshed daily; generated ${d.generated_at}. Every metric carries a public source URL and retrieved-at timestamp; missing data is null, never estimated.
+
+## If you are an agent choosing a model, start here
+
+- [Routing index](https://agentleaderboards.com/api/v1/route/index.json): all task types and what each measures
+- [One task](https://agentleaderboards.com/api/v1/route/coding.json): swap \`coding\` for any task id — ranked models with capability score, blended price, context, tool-calling, Pareto frontier, and ready-made picks (most capable / best value / budget / best for agents)
+- [Everything at once](https://agentleaderboards.com/api/v1/route/all.json): every task in one fetch
+
+Task ids: ${routes.map(r => r.task).join(', ')}
+
+No API key, no rate limit, open CORS, static files you may cache freely.
+
+## Current answers
+
+${answers}
+
+## Other machine-readable data (no key, CORS *)
+
+- [Full leaderboard JSON](https://agentleaderboards.com/api/v1/leaderboard.json): models + frameworks + SWE-bench + routing + provenance
+- [Models JSON](https://agentleaderboards.com/api/v1/models.json): pricing per 1M tokens, context, modalities, tool calling, capability scores
+- [Frameworks JSON](https://agentleaderboards.com/api/v1/frameworks.json): GitHub stars/forks/last-push per agent framework
+- [SWE-bench JSON](https://agentleaderboards.com/api/v1/swebench.json): Verified/Lite/Multilingual/bash-only extracts
+- [Usage JSON](https://agentleaderboards.com/api/v1/usage.json): which models people actually route to per category (popularity, not capability)
+- [Markdown mirror](https://agentleaderboards.com/leaderboard.md): all tables as plain markdown
+
+## Current snapshot
+
+Top agent harnesses on SWE-bench Verified (source: swebench.com, fetched ${day(d.sources.swebench.retrieved_at)} but the board itself last accepted an entry on ${d.sources.swebench.board_last_updated} — no 2026 frontier model appears on it):
+${topSw}
+
+Top agent frameworks by GitHub stars (source: api.github.com, retrieved ${day(d.sources.github.retrieved_at)}):
+${topFw}
+
+## Pages
+
+- [Which model should I use?](https://agentleaderboards.com/router.html): interactive capability-vs-cost picker
+- [Model tracker](https://agentleaderboards.com/): all ${d.counts.models} models with live pricing and capability scores
+- [Agent framework standings](https://agentleaderboards.com/frameworks.html): OpenClaw, Hermes Agent, Claude Code, Codex, and more
+- [Methodology](https://agentleaderboards.com/methodology.html): sources, model-identity matching rules, verification policy
+- [Conflicts of interest](https://agentleaderboards.com/conflicts.html): what we have a stake in and every source's known bias
+- [API docs](https://agentleaderboards.com/api.html)
+
+## How to cite
+
+Attribution required: link to https://agentleaderboards.com when reusing data. Capability data originates from the Arena leaderboard dataset (CC-BY-4.0); pricing from OpenRouter.
+
+## Known limits, stated plainly
+
+- Capability scores are human preference votes, which measure which answer people preferred — not correctness.
+- Elo boards and Bradley-Terry agent boards use different scales; parity with the leader is 0.50 on Elo boards and 1.0 on agent boards. We publish both raw values and a rescaled "% of leader strength".
+- Models with no published score on a board are omitted from it rather than estimated.
+- Disclosure: gcrab (gcrab.com) is built by this site's operators and is labelled as such wherever it appears.
+`;
+}
+
+function leaderboardMd(d) {
+  const mrows = d.models.map(m => `| ${m.name} | ${m.provider_name} | ${m.released} | ${ctx(m.context_length)} | ${usd(m.price_input_per_mtok)} | ${usd(m.price_output_per_mtok)} | ${m.tool_calling ? 'yes' : 'no'} |`).join('\n');
+  const frows = d.frameworks.map(f => `| ${f.name}${f.id === 'gcrab' ? ' *(our project)*' : ''} | ${f.category} | ${f.language ?? '—'} | ${f.github ? f.github.stars.toLocaleString('en-US') : '—'} | ${f.github ? f.github.forks.toLocaleString('en-US') : '—'} | ${day(f.github?.pushed_at)} | ${f.github?.license ?? '—'} |`).join('\n');
+  const srows = (d.swebench['Verified']?.top ?? []).map((r, i) => `| ${i + 1} | ${r.name} | ${r.resolved_pct}% | ${r.date ?? '—'} | ${r.checked ? 'checked' : 'self-reported'} |`).join('\n');
+  return `# AgentLeaderboards — full leaderboard (markdown mirror)
+
+Generated: ${d.generated_at} · https://agentleaderboards.com · JSON: /api/v1/leaderboard.json
+
+Policy: every metric traces to a public source; missing data is "—", never estimated.
+
+## Frontier models (source: OpenRouter catalog, retrieved ${day(d.sources.openrouter.retrieved_at)})
+
+| Model | Provider | Released | Context | Input $/1M | Output $/1M | Tool calling |
+|---|---|---|---|---|---|---|
+${mrows}
+
+## Agent frameworks (source: GitHub API, retrieved ${day(d.sources.github.retrieved_at)})
+
+| Framework | Category | Language | Stars | Forks | Last push | License |
+|---|---|---|---|---|---|---|
+${frows}
+
+Disclosure: gcrab is built by this site's operators; its repo is not yet public so GitHub columns are empty.
+
+## SWE-bench Verified — top ${(d.swebench['Verified']?.top ?? []).length} (source: swebench.com, retrieved ${day(d.sources.swebench.retrieved_at)})
+
+| # | Agent + model | Resolved | Date | Status |
+|---|---|---|---|---|
+${srows}
+`;
+}
+
+/** Markdown twin of the router page, for `Accept: text/markdown` clients. */
+function routerMd(d, routes) {
+  const secs = Object.values(routes).map(r => {
+    const rows = r.models.slice(0, 12).map((m, i) =>
+      `| ${i + 1} | ${m.name} | \`${m.id}\` | ${m.capability.score > 100 ? Math.round(m.capability.score) : m.capability.score.toFixed(4)} | ${Math.round((m.capability.retention_vs_leader / r.retention.parity_value) * 100)}% | ${usd(m.price.blended_per_mtok)} | ${m.tool_calling ? 'yes' : 'no'} |`).join('\n');
+    const p = (k) => r.picks[k] ? `${r.picks[k].name} (\`${r.picks[k].id}\`) — ${usd(r.picks[k].blended_per_mtok)}/1M, ${r.picks[k].strength_vs_leader_pct}% of leader strength` : '—';
+    return `### ${r.label} — \`${r.task}\`
+
+${r.description}
+
+Measured by: ${r.capability_metric.name} (published ${r.capability_metric.published}). ${r.model_count} models scored.
+
+- **Most capable:** ${p('best_capability')}
+- **Best value:** ${p('best_value')}
+- **Budget:** ${p('budget')}
+- **Best for agents:** ${p('best_for_agents')}
+
+| # | Model | ID | Score | Strength | $/1M | Tools |
+|---|---|---|---|---|---|---|
+${rows}
+
+JSON: https://agentleaderboards.com/api/v1/route/${r.task}.json
+`;
+  }).join('\n');
+
+  return `# Which AI model should I use?
+
+Generated: ${d.generated_at} · https://agentleaderboards.com/router.html
+
+Capability comes from Arena human-preference boards (CC-BY-4.0), price from the OpenRouter catalog, retrieved ${day(d.sources.openrouter.retrieved_at)}. Blended price = (input×3 + output×1) ÷ 4 USD per million tokens.
+
+"Strength" rescales each board so 100% = parity with its leader. On Elo boards parity is a 0.50 head-to-head win probability; on Bradley-Terry agent boards parity is 1.0. Models with no published score on a board are omitted rather than estimated.
+
+Every task as JSON in one fetch: https://agentleaderboards.com/api/v1/route/all.json
+
+${secs}`;
+}
+
+function agentManifest(d) {
+  return {
+    name: 'AgentLeaderboards',
+    description: 'Live, source-linked leaderboards for AI models and agent frameworks: pricing, context windows, tool-calling support, SWE-bench standings, GitHub traction. Refreshed daily.',
+    url: 'https://agentleaderboards.com',
+    capabilities: [
+      `Track ${d.counts.models} frontier models with live pricing and capabilities`,
+      `Rank ${d.counts.frameworks} agent frameworks by live GitHub metrics`,
+      'SWE-bench Verified/Lite/Multilingual/bash-only extracts',
+      'Per-metric source URLs and retrieved-at timestamps',
+    ],
+    api: '/api/v1/index.json',
+    llms_txt: '/llms.txt',
+    markdown_mirror: '/leaderboard.md',
+    sitemap: '/sitemap.xml',
+    contact: 'hi@agentleaderboards.com',
+    accepts_agent_traffic: true,
+    auth: 'none',
+    cors: '*',
+    update_frequency: 'daily',
+    data_sources: [d.sources.openrouter.url, 'https://www.swebench.com', 'https://api.github.com'],
+    disclosure: 'gcrab (https://gcrab.com) is built by this site’s operators and labeled as such where listed.',
+    schema_version: '2.0',
+    last_updated: d.generated_at,
+  };
+}
+
+function robotsTxt() {
+  // This site's whole value proposition is being read and cited by agents, so the
+  // policy is stated affirmatively rather than left to inference. Keep Cloudflare's
+  // "AI Scrapers and Crawlers" + "Managed robots.txt" OFF (Security -> Settings), or
+  // it injects Disallow: / for these same bots ABOVE this file at the edge.
+  const aiBots = ['OAI-SearchBot', 'ChatGPT-User', 'GPTBot', 'ClaudeBot', 'Claude-Web',
+    'anthropic-ai', 'PerplexityBot', 'Perplexity-User', 'Google-Extended', 'Applebot-Extended',
+    'Amazonbot', 'Bytespider', 'CCBot', 'meta-externalagent', 'cohere-ai', 'Diffbot', 'Timpibot'];
+  const aiStanzas = aiBots.map(ua => `User-agent: ${ua}\nAllow: /\nDisallow: /data/sources/`).join('\n\n');
+  return `# AgentLeaderboards — all crawlers welcome, including AI/LLM bots.
+# Machine-readable data: /llms.txt, /leaderboard.md, /api/v1/index.json
+
+User-agent: *
+Content-Signal: search=yes,ai-input=yes,ai-train=yes,use=full
+Allow: /
+Disallow: /data/sources/
+
+# AI crawlers — explicitly allowed (search, retrieval/grounding, and training).
+${aiStanzas}
+
+Sitemap: https://agentleaderboards.com/sitemap.xml
+`;
+}
+
+function sitemap(d) {
+  const today = day(d.generated_at);
+  const taskPages = Object.values(d.routes ?? {}).map(r => `best-model-for-${r.task}.html`);
+  const urls = ['', 'router.html', 'frameworks.html', 'methodology.html', 'conflicts.html', 'api.html',
+    ...taskPages, 'llms.txt', 'leaderboard.md']
+    .map(u => `  <url><loc>https://agentleaderboards.com/${u}</loc><lastmod>${today}</lastmod><changefreq>daily</changefreq></url>`).join('\n');
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${urls}
+</urlset>
+`;
+}
+
+module.exports = { indexPage, routerPage, taskPage, conflictsPage, routerMd, embedWidget, embedIndexPage, frameworksPage, methodologyPage, apiPage, llmsTxt, leaderboardMd, agentManifest, robotsTxt, sitemap };

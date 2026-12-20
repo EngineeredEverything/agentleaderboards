@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Best AI model for mathematics (2026-12) — AgentLeaderboards</title>
+<meta name="description" content="Which AI model is best for mathematics? Ranked by measured capability against live per-token pricing, with a Pareto frontier and a free JSON API. Updated daily.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="canonical" href="https://agentleaderboards.com/router.html">
+<link rel="alternate" type="text/markdown" href="https://agentleaderboards.com/leaderboard.md">
+<meta property="og:title" content="Best AI model for mathematics (2026-12) — AgentLeaderboards">
+<meta property="og:description" content="Which AI model is best for mathematics? Ranked by measured capability against live per-token pricing, with a Pareto frontier and a free JSON API. Updated daily.">
+<meta name="robots" content="index,follow">
+<style>
+:root{--bg:#0d1117;--panel:#161b22;--panel2:#1c2330;--border:#2d333b;--text:#e6edf3;--muted:#8b949e;--accent:#f0b429;--accent2:#58a6ff;--good:#3fb950}
+@media (prefers-color-scheme: light){:root{--bg:#f6f8fa;--panel:#ffffff;--panel2:#eef1f4;--border:#d0d7de;--text:#1f2328;--muted:#57606a;--accent:#9a6700;--accent2:#0969da;--good:#1a7f37}}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:var(--accent2);text-decoration:none}a:hover{text-decoration:underline}
+.wrap{max-width:1150px;margin:0 auto;padding:0 20px}
+nav{position:sticky;top:0;background:var(--panel);border-bottom:1px solid var(--border);z-index:10}
+nav .wrap{display:flex;align-items:center;gap:22px;padding:13px 20px;flex-wrap:wrap}
+nav .logo{font-weight:700;font-size:1.1rem;color:var(--text)}nav .logo span{color:var(--accent)}
+nav a.item{color:var(--muted);font-size:.95rem}nav a.item.on,nav a.item:hover{color:var(--text);text-decoration:none}
+header.hero{padding:52px 0 34px;border-bottom:1px solid var(--border)}
+h1{font-size:2rem;line-height:1.25;margin-bottom:12px}
+h2{font-size:1.35rem;margin:38px 0 6px}
+h3{font-size:1.05rem;margin:22px 0 6px}
+.sub{color:var(--muted);max-width:72ch}
+.stamp{display:inline-block;margin-top:14px;padding:5px 12px;border:1px solid var(--border);border-radius:20px;background:var(--panel);color:var(--muted);font-size:.85rem}
+.stamp b{color:var(--good);font-weight:600}
+.src{color:var(--muted);font-size:.82rem;margin:6px 0 0}
+.tablewrap{overflow-x:auto;border:1px solid var(--border);border-radius:8px;margin-top:14px;background:var(--panel)}
+table{border-collapse:collapse;width:100%;font-size:.92rem;min-width:640px}
+th,td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--border);white-space:nowrap}
+td.wide{white-space:normal;min-width:200px}
+th{background:var(--panel2);color:var(--muted);font-weight:600;font-size:.82rem;text-transform:uppercase;letter-spacing:.03em;position:sticky;top:0}
+th.sort{cursor:pointer}th.sort:hover{color:var(--text)}
+tr:last-child td{border-bottom:none}
+td.r,th.r{text-align:right}
+.tag{display:inline-block;padding:1px 8px;border-radius:10px;font-size:.75rem;border:1px solid var(--border);background:var(--panel2);color:var(--muted)}
+.tag.new{border-color:var(--good);color:var(--good)}
+.tag.yes{color:var(--good);border-color:var(--good)}
+.rank{color:var(--muted)}
+.card{border:1px solid var(--border);border-radius:8px;background:var(--panel);padding:16px 18px;margin-top:14px}
+.card.note{border-left:3px solid var(--accent)}
+.card.spot{border:1px solid var(--accent);background:linear-gradient(160deg,var(--panel) 60%,var(--panel2))}
+.card.spot h3{margin-top:0}.card.spot .pill{color:var(--accent);border:1px solid var(--accent);border-radius:12px;padding:1px 10px;font-size:.75rem;vertical-align:middle}
+tr.spotrow td{background:rgba(240,180,41,.06)}
+.btn{display:inline-block;margin:10px 12px 0 0;padding:7px 16px;border-radius:7px;border:1px solid var(--accent);color:var(--accent);font-weight:600;font-size:.9rem}
+.btn:hover{text-decoration:none;background:var(--accent);color:var(--bg)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px;margin-top:14px}
+code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.87em;background:var(--panel2);border-radius:5px}
+code{padding:2px 6px}
+pre{padding:14px;overflow-x:auto;border:1px solid var(--border);margin-top:8px}
+pre code{background:none;padding:0}
+/* interactive picker */
+.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px;margin-top:22px;padding:16px 18px;border:1px solid var(--border);border-radius:10px;background:var(--panel)}
+.ctl label{display:block;font-size:.82rem;color:var(--muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:.03em;font-weight:600}
+.ctl select,.ctl input[type=range]{width:100%}
+.ctl select{padding:8px 10px;border-radius:7px;border:1px solid var(--border);background:var(--panel2);color:var(--text);font-size:.95rem}
+.ctl .out{color:var(--accent);text-transform:none;letter-spacing:0}
+.ctl.chk label{text-transform:none;letter-spacing:0;color:var(--text);font-size:.95rem;font-weight:500}
+.ctl .hint{display:block;color:var(--muted);font-size:.78rem;margin-top:4px}
+.picks{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:16px}
+.pickcard{border:1px solid var(--border);border-radius:10px;background:var(--panel);padding:16px 18px}
+.pickcard.best{border-color:var(--accent)}.pickcard.value{border-color:var(--good)}
+.pk-tag{font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:700}
+.pickcard.best .pk-tag{color:var(--accent)}.pickcard.value .pk-tag{color:var(--good)}
+.pk-name{font-size:1.15rem;font-weight:700;margin-top:6px}
+.pk-prov{color:var(--muted);font-size:.85rem}
+.pk-price{font-size:1.5rem;font-weight:700;margin-top:10px}.pk-price span{font-size:.78rem;font-weight:400;color:var(--muted)}
+.pk-bar{height:6px;border-radius:3px;background:var(--panel2);margin-top:10px;overflow:hidden}
+.pk-bar i{display:block;height:100%;background:var(--accent2)}
+.pk-note{font-size:.82rem;color:var(--muted);margin-top:6px}
+.pk-id{display:block;margin-top:8px;font-size:.75rem;word-break:break-all}
+/* answer strip on the homepage */
+.answers{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:18px}
+.ans{border:1px solid var(--border);border-radius:10px;background:var(--panel);padding:16px 18px}
+.ans h3{margin:0 0 2px;font-size:.95rem}
+.ans .q{color:var(--muted);font-size:.82rem;margin-bottom:10px}
+.ans .a{font-size:1.05rem;font-weight:700}
+.ans .meta{color:var(--muted);font-size:.82rem;margin-top:4px}
+.ans .alt{margin-top:10px;padding-top:10px;border-top:1px solid var(--border);font-size:.85rem}
+.ans .alt b{color:var(--good)}
+.filterbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
+.filterbar input[type=search]{flex:1;min-width:200px;padding:9px 12px;border-radius:7px;border:1px solid var(--border);background:var(--panel);color:var(--text);font-size:.95rem}
+.filterbar .pillbtn{padding:7px 13px;border-radius:16px;border:1px solid var(--border);background:var(--panel);color:var(--muted);font-size:.85rem;cursor:pointer}
+.filterbar .pillbtn[aria-pressed=true]{border-color:var(--accent2);color:var(--accent2)}
+footer{margin-top:56px;padding:26px 0 40px;border-top:1px solid var(--border);color:var(--muted);font-size:.88rem}
+ul{padding-left:22px}li{margin:4px 0}
+section{margin-top:8px}
+</style>
+</head>
+<body>
+<nav><div class="wrap"><a class="logo" href="/">🏆 Agent<span>Leaderboards</span></a><a class="item" href="/index.html">Models</a><a class="item on" href="/router.html">Which model?</a><a class="item" href="/frameworks.html">Agent Frameworks</a><a class="item" href="/methodology.html">Methodology</a><a class="item" href="/api.html">API & Bots</a><a class="item" href="/llms.txt">llms.txt</a></div></nav>
+
+<header class="hero"><div class="wrap">
+<h1>Best AI model for mathematics</h1>
+<p class="sub">Quantitative and symbolic problem solving. Ranked by Arena text / math, priced against live API rates. 37 models have a published score on this board.</p>
+<p class="stamp">Capability published <b>2026-12-18</b> · pricing retrieved 2026-12-20</p>
+</div></header>
+<div class="wrap">
+<div class="picks"><div class="pickcard best"><div class="pk-tag">Most capable</div>
+<div class="pk-name">GPT-6.3 Astra</div><div class="pk-prov">OpenAI</div>
+<div class="pk-price">$16.00<span> / 1M blended</span></div>
+<div class="pk-bar"><i style="width:100%"></i></div>
+<div class="pk-note">100% of leader strength</div>
+<code class="pk-id">openai/gpt-6.3-astra</code></div><div class="pickcard value"><div class="pk-tag">Best value</div>
+<div class="pk-name">GPT-6.3 Astra</div><div class="pk-prov">OpenAI</div>
+<div class="pk-price">$16.00<span> / 1M blended</span></div>
+<div class="pk-bar"><i style="width:100%"></i></div>
+<div class="pk-note">100% of leader strength</div>
+<code class="pk-id">openai/gpt-6.3-astra</code></div><div class="pickcard "><div class="pk-tag">Budget</div>
+<div class="pk-name">GLM 5.3 Flash</div><div class="pk-prov">Z.ai (Zhipu)</div>
+<div class="pk-price">$0.07<span> / 1M blended</span></div>
+<div class="pk-bar"><i style="width:77%"></i></div>
+<div class="pk-note">77% of leader strength · 100% cheaper</div>
+<code class="pk-id">z-ai/glm-5.3-flash</code></div><div class="pickcard "><div class="pk-tag">Best for agents</div>
+<div class="pk-name">GPT-6.3 Astra</div><div class="pk-prov">OpenAI</div>
+<div class="pk-price">$16.00<span> / 1M blended</span></div>
+<div class="pk-bar"><i style="width:100%"></i></div>
+<div class="pk-note">100% of leader strength</div>
+<code class="pk-id">openai/gpt-6.3-astra</code></div></div>
+
+<section><h2>Top 25 models for mathematics</h2>
+<p class="sub">Rows marked <span class="tag yes">frontier</span> are Pareto-optimal — nothing we track is both stronger and cheaper. "Strength" rescales the board so 100% = parity with the leader.</p>
+<div class="tablewrap"><table><thead><tr><th>#</th><th class="sort">Model</th><th class="sort">Provider</th><th class="r sort">Score</th><th class="r sort">Strength</th><th class="r sort">$/1M</th><th class="r sort">Context</th><th>Tools</th></tr></thead><tbody>
+<tr class="spotrow"><td class="rank">1</td>
+<td class="wide"><b>GPT-6.3 Astra</b><br><code>openai/gpt-6.3-astra</code></td><td>OpenAI</td>
+<td class="r">1589</td>
+<td class="r">100%</td>
+<td class="r">$16.00</td><td class="r">1.05M</td>
+<td><span class="tag yes">tools</span></td></tr>
+<tr class="spotrow"><td class="rank">2</td>
+<td class="wide"><b>Gemini 4 Carbon</b><br><code>google/gemini-4-carbon</code></td><td>Google</td>
+<td class="r">1537</td>
+<td class="r">85%</td>
+<td class="r">$8.00</td><td class="r">1.048576M</td>
+<td><span class="tag yes">tools</span></td></tr>
+<tr class="spotrow"><td class="rank">3</td>
+<td class="wide"><b>Gemini 4 Neon</b><br><code>google/gemini-4-neon</code></td><td>Google</td>
+<td class="r">1535</td>
+<td class="r">85%</td>
+<td class="r">$6.00</td><td class="r">1.048576M</td>
+<td><span class="tag yes">tools</span></td></tr>
+<tr><td class="rank">4</td>
+<td class="wide"><b>Claude Fable 5.1</b><br><code>anthropic/claude-fable-5.1</code></td><td>Anthropic</td>
+<td class="r">1530</td>
+<td class="r">83%</td>
+<td class="r">$20.00</td><td class="r">1M</td>
+<td><span class="tag yes">tools</span></td></tr>
+<tr class="spotrow"><td class="rank">5</td>
+<td class="wide"><b>Gemini 4 Hydrogen</b><br><code>google/gemini-4-hydrogen</code></td><td>Google</td>
+<td class="r">1528</td>
+<td class="r">83%</td>
+<td class="r">$3.00</td><td class="r">1.048576M</td>
+<td><span class="tag yes">tools</span></td></tr>
+<tr><td class="rank">6</td>
+<td class="wide"><b>Claude Opus 5.5</b><br><code>anthropic/claude-opus-5.5</code></td><td>Anthropic</td>
+<td class="r">1515</td>
+<td class="r">79%</td>
+<td class="r">$8.00</td><td class="r">1M</td>
+<td><span class="tag yes">tools</span></td></tr>
+<tr class="spotrow"><td class="rank">7</td>
+<td class="wide"><b>Gemini Helium</b><br><code>google/gemini-helium</code></td><td>Google</td>
+<td class="r">1512</td>
+<td class="r">78%</td>
+<td class="r">$3.00</td><td class="r">1.048576M</td>
+<td><span class="tag yes">tools</span></td></tr>
+<tr class="spotrow"><td class="rank">8</td>
+<td class="wide"><b>GLM 5.3 Flash</b><br><code>z-ai/glm-5.3-flash</code></td><td>Z.ai (Zhipu)</td>
+<td class="r">1507</td>
+<td class="r">77%</td>
+<td class="r">$0.07</td><td class="r">1.048576M</td>
+<td><span class="tag yes">tools</span></td></tr>
+<tr><td class="rank">9</td>
+<td class="wide"><b>Qwen3.8 Max (0902)</b><br><code>qwen/qwen3.8-max-0902</code></td><td>Qwen (Alibaba)</td>
+<td class="r">1506</td>
+<td class="r">77%</td>
+<td class="r">$3.00</td><td class="r">1M</td>
+<td><span class="tag yes">tools</span></td></tr>
+<tr><td class="rank">10</td>
+<td class="wide"><b>Claude Fable 5.2</b><br><code>anthropic/claude-fable-5.2</code></td><td>Anthropic</td>
+<td class="r">1503</td>
+<td class="r">76%</td>
+<td class="r">$16.00</td><td class="r">1M</td>
+<td><span class="tag yes">tools</span></td></tr>
+<tr><td class="rank">11</td>
+<td class="wide"><b>GLM 5.3</b><br><code>z-ai/glm-5.3</code></td><td>Z.ai (Zhipu)</td>
+<td class="r">1499</td>
+<td class="r">75%</td>
+<td class="r">$0.40</td><td class="r">1.048576M</td>
+<td><span class="tag yes">tools</span></td></tr>
+<tr><td class="rank">12</td>
+<td class="wide"><b>Kimi K3</b><br><code>moonshotai/kimi-k3</code></td><td>Moonshot AI</td>
+<td class="r">1498</td>
+<td class="r">75%</td>
+<td class="r">$4.12</td><td class="r">1.048576M</td>
+<td><span class="tag yes">tools</span></td></tr>
+<tr><td class="rank">13</td>
+<td class="wide"><b>Claude Sonnet 5.5</b><br><code>anthropic/claude-sonnet-5.5</code></td><td>Anthropic</td>
+<td class="r">1488</td>
+<td class="r">72%</td>
+<td class="r">$4.00</td><td class="r">1M</td>
+<td><span class="tag yes">tools</span></td></tr>
+<tr><td class="rank">14</td>
+<td class="wide"><b>Kimi K3.1 Pro</b><br><code>moonshotai/kimi-k3.1-pro</code></td><td>Moonshot AI</td>
+<td class="r">1486</td>
+<td class="r">71%</td>
+<td class="r">$2.18</td><td class="r">1.048576M</td>
+<td><span class="tag yes">tools</span></td></tr>
+<tr><td class="rank">15</td>
+<td class="wide"><b>GLM 5.2</b><br><code>z-ai/glm-5.2</code></td><td>Z.ai (Zhipu)</td>
+<td class="r">1485</td>
+<td class="r">71%</td>
+<td class="r">$1.07</td><td class="r">1.048576M</td>
+<td><span class="tag yes">tools</span></td></tr>
+<tr><td class="rank">16</td>
+<td class="wide"><b>Kimi K2.6</b><br><code>moonshotai/kimi-k2.6</code></td><td>Moonshot AI</td>
+<td class="r">1474</td>
+<td class="r">68%</td>
+<td class="r">$1.34</td><td class="r">262K</td>
+<td><span class="tag yes">tools</span></td></tr>
+<tr><td class="rank">17</td>
+<td class="wide"><b>GLM 5.1</b><br><code>z-ai/glm-5.1</code></td><td>Z.ai (Zhipu)</td>
+<td class="r">1473</td>
+<td class="r">68%</td>
+<td class="r">$1.44</td><td class="r">205K</td>
+<td><span class="tag yes">tools</span></td></tr>
+<tr><td class="rank">18</td>
+<td class="wide"><b>Kimi K2.5</b><br><code>moonshotai/kimi-k2.5</code></td><td>Moonshot AI</td>
+<td class="r">1469</td>
+<td class="r">67%</td>
+<td class="r">$1.20</td><td class="r">262K</td>
+<td><span class="tag yes">tools</span></td></tr>
+<tr><td class="rank">19</td>
+<td class="wide"><b>Qwen3.8 27B</b><br><code>qwen/qwen3.8-27b</code></td><td>Qwen (Alibaba)</td>
+<td class="r">1457</td>
+<td class="r">64%</td>
+<td class="r">$0.54</td><td class="r">1.024M</td>
+<td><span class="tag yes">tools</span></td></tr>
+<tr><td class="rank">20</td>
+<td class="wide"><b>Grok 4.5</b><br><code>x-ai/grok-4.5</code></td><td>xAI</td>
+<td class="r">1456</td>
+<td class="r">63%</td>
+<td class="r">$3.00</td><td class="r">500K</td>
+<td><span class="tag yes">tools</span></td></tr>
+<tr><td class="rank">21</td>
+<td class="wide"><b>Grok 4.20</b><br><code>x-ai/grok-4.20</code></td><td>xAI</td>
+<td class="r">1453</td>
+<td class="r">63%</td>
+<td class="r">$1.56</td><td class="r">2M</td>
+<td><span class="tag yes">tools</span></td></tr>
+<tr><td class="rank">22</td>
+<td class="wide"><b>GPT-6.2 Sol</b><br><code>openai/gpt-6.2-sol</code></td><td>OpenAI</td>
+<td class="r">1450</td>
+<td class="r">62%</td>
+<td class="r">$4.00</td><td class="r">1.05M</td>
+<td><span class="tag yes">tools</span></td></tr>
+<tr><td class="rank">23</td>
+<td class="wide"><b>Claude Haiku 5.5</b><br><code>anthropic/claude-haiku-5.5</code></td><td>Anthropic</td>
+<td class="r">1446</td>
+<td class="r">61%</td>
+<td class="r">$0.20</td><td class="r">1M</td>
+<td><span class="tag yes">tools</span></td></tr>
+<tr><td class="rank">24</td>
+<td class="wide"><b>GPT-6.1 Terra</b><br><code>openai/gpt-6.1-terra</code></td><td>OpenAI</td>
+<td class="r">1444</td>
+<td class="r">61%</td>
+<td class="r">$2.00</td><td class="r">1.05M</td>
+<td><span class="tag yes">tools</span></td></tr>
+<tr><td class="rank">25</td>
+<td class="wide"><b>DeepSeek V4 Pro 0813</b><br><code>deepseek/deepseek-v4-pro-0813</code></td><td>DeepSeek</td>
+<td class="r">1442</td>
+<td class="r">60%</td>
+<td class="r">$0.99</td><td class="r">1.048576M</td>
+<td><span class="tag yes">tools</span></td></tr></tbody></table></div>
+<p class="src">Capability: <a href="https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset">Arena leaderboard dataset</a> (CC-BY-4.0), Arena text / math, published 2026-12-18. Pricing: <a href="https://openrouter.ai/api/v1/models">OpenRouter</a>, retrieved 2026-12-20. (input x 3 + output x 1) / 4.</p>
+</section>
+
+<div class="card note"><b>What this measures:</b> Human pairwise preference votes. Measures perceived answer quality on this category, not correctness on a fixed test set. For each model this is the probability it beats the board leader in a head-to-head human vote — 0.50 means a dead tie and is the best possible value.</div>
+
+<section><h2>Get this as JSON</h2>
+<pre><code>curl -s https://agentleaderboards.com/api/v1/route/math.json | jq .picks</code></pre>
+<p class="sub" style="margin-top:10px">No key, open CORS, refreshed daily. <a href="/router.html">Set your own budget and constraints →</a></p></section>
+
+<section><h2>Other tasks</h2><div class="card"><p class="sub"><a href="/best-model-for-coding.html">Writing &amp; editing code</a> · <a href="/best-model-for-agentic.html">Autonomous agent work</a> · <a href="/best-model-for-agent-tool-reliability.html">Tool-call reliability</a> · <a href="/best-model-for-agent-steerability.html">Following operator instructions</a> · <a href="/best-model-for-agent-recovery.html">Recovering from shell errors</a> · <a href="/best-model-for-reasoning.html">Hard reasoning</a> · <a href="/best-model-for-instruction-following.html">Precise instruction following</a> · <a href="/best-model-for-long-conversation.html">Long multi-turn chat</a> · <a href="/best-model-for-long-input.html">Long inputs</a> · <a href="/best-model-for-creative-writing.html">Creative writing</a> · <a href="/best-model-for-general.html">General assistant</a> · <a href="/best-model-for-software-it.html">Software &amp; IT services</a> · <a href="/best-model-for-legal.html">Legal &amp; government</a> · <a href="/best-model-for-medicine.html">Medicine &amp; healthcare</a> · <a href="/best-model-for-science.html">Science</a> · <a href="/best-model-for-business-finance.html">Business &amp; finance</a> · <a href="/best-model-for-writing.html">Writing &amp; language</a></p></div></section>
+</div>
+<footer><div class="wrap">
+<p>AgentLeaderboards — live, source-linked standings for AI models and agent frameworks. Data refreshed daily; generated 2026-12-20 UTC.</p>
+<p style="margin-top:6px">Machine-readable: <a href="/api/v1/index.json">JSON API</a> · <a href="/llms.txt">llms.txt</a> · <a href="/leaderboard.md">leaderboard.md</a> · <a href="/.well-known/agent.json">agent.json</a>. Free with attribution.</p>
+<p style="margin-top:6px">Disclosure: <a href="https://gcrab.com">gcrab</a>, listed on the frameworks page, is built by this site's operators — see our <a href="/conflicts.html">conflicts of interest</a> page for that and every source's known bias. Free to reuse with attribution.</p>
+</div></footer>
+<script>document.querySelectorAll('th.sort').forEach(function(th){th.addEventListener('click',function(){
+var t=th.closest('table'),tb=t.tBodies[0],i=Array.prototype.indexOf.call(th.parentNode.children,th);
+var asc=th.dataset.asc!=='1';th.dataset.asc=asc?'1':'0';
+Array.prototype.slice.call(tb.rows).sort(function(a,b){
+var x=a.cells[i].dataset.v??a.cells[i].textContent,y=b.cells[i].dataset.v??b.cells[i].textContent;
+var nx=parseFloat(x),ny=parseFloat(y);
+var c=(!isNaN(nx)&&!isNaN(ny))?nx-ny:String(x).localeCompare(String(y));
+return asc?c:-c;}).forEach(function(r){tb.appendChild(r);});});});</script>
+</body>
+</html>

@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Methodology — AgentLeaderboards</title>
+<meta name="description" content="How AgentLeaderboards sources, verifies and refreshes its data: live public sources, per-metric provenance, nulls instead of guesses, daily automated refresh.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="canonical" href="https://agentleaderboards.com/methodology.html">
+<link rel="alternate" type="text/markdown" href="https://agentleaderboards.com/leaderboard.md">
+<meta property="og:title" content="Methodology — AgentLeaderboards">
+<meta property="og:description" content="How AgentLeaderboards sources, verifies and refreshes its data: live public sources, per-metric provenance, nulls instead of guesses, daily automated refresh.">
+<meta name="robots" content="index,follow">
+<style>
+:root{--bg:#0d1117;--panel:#161b22;--panel2:#1c2330;--border:#2d333b;--text:#e6edf3;--muted:#8b949e;--accent:#f0b429;--accent2:#58a6ff;--good:#3fb950}
+@media (prefers-color-scheme: light){:root{--bg:#f6f8fa;--panel:#ffffff;--panel2:#eef1f4;--border:#d0d7de;--text:#1f2328;--muted:#57606a;--accent:#9a6700;--accent2:#0969da;--good:#1a7f37}}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:var(--accent2);text-decoration:none}a:hover{text-decoration:underline}
+.wrap{max-width:1150px;margin:0 auto;padding:0 20px}
+nav{position:sticky;top:0;background:var(--panel);border-bottom:1px solid var(--border);z-index:10}
+nav .wrap{display:flex;align-items:center;gap:22px;padding:13px 20px;flex-wrap:wrap}
+nav .logo{font-weight:700;font-size:1.1rem;color:var(--text)}nav .logo span{color:var(--accent)}
+nav a.item{color:var(--muted);font-size:.95rem}nav a.item.on,nav a.item:hover{color:var(--text);text-decoration:none}
+header.hero{padding:52px 0 34px;border-bottom:1px solid var(--border)}
+h1{font-size:2rem;line-height:1.25;margin-bottom:12px}
+h2{font-size:1.35rem;margin:38px 0 6px}
+h3{font-size:1.05rem;margin:22px 0 6px}
+.sub{color:var(--muted);max-width:72ch}
+.stamp{display:inline-block;margin-top:14px;padding:5px 12px;border:1px solid var(--border);border-radius:20px;background:var(--panel);color:var(--muted);font-size:.85rem}
+.stamp b{color:var(--good);font-weight:600}
+.src{color:var(--muted);font-size:.82rem;margin:6px 0 0}
+.tablewrap{overflow-x:auto;border:1px solid var(--border);border-radius:8px;margin-top:14px;background:var(--panel)}
+table{border-collapse:collapse;width:100%;font-size:.92rem;min-width:640px}
+th,td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--border);white-space:nowrap}
+td.wide{white-space:normal;min-width:200px}
+th{background:var(--panel2);color:var(--muted);font-weight:600;font-size:.82rem;text-transform:uppercase;letter-spacing:.03em;position:sticky;top:0}
+th.sort{cursor:pointer}th.sort:hover{color:var(--text)}
+tr:last-child td{border-bottom:none}
+td.r,th.r{text-align:right}
+.tag{display:inline-block;padding:1px 8px;border-radius:10px;font-size:.75rem;border:1px solid var(--border);background:var(--panel2);color:var(--muted)}
+.tag.new{border-color:var(--good);color:var(--good)}
+.tag.yes{color:var(--good);border-color:var(--good)}
+.rank{color:var(--muted)}
+.card{border:1px solid var(--border);border-radius:8px;background:var(--panel);padding:16px 18px;margin-top:14px}
+.card.note{border-left:3px solid var(--accent)}
+.card.spot{border:1px solid var(--accent);background:linear-gradient(160deg,var(--panel) 60%,var(--panel2))}
+.card.spot h3{margin-top:0}.card.spot .pill{color:var(--accent);border:1px solid var(--accent);border-radius:12px;padding:1px 10px;font-size:.75rem;vertical-align:middle}
+tr.spotrow td{background:rgba(240,180,41,.06)}
+.btn{display:inline-block;margin:10px 12px 0 0;padding:7px 16px;border-radius:7px;border:1px solid var(--accent);color:var(--accent);font-weight:600;font-size:.9rem}
+.btn:hover{text-decoration:none;background:var(--accent);color:var(--bg)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px;margin-top:14px}
+code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.87em;background:var(--panel2);border-radius:5px}
+code{padding:2px 6px}
+pre{padding:14px;overflow-x:auto;border:1px solid var(--border);margin-top:8px}
+pre code{background:none;padding:0}
+/* interactive picker */
+.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px;margin-top:22px;padding:16px 18px;border:1px solid var(--border);border-radius:10px;background:var(--panel)}
+.ctl label{display:block;font-size:.82rem;color:var(--muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:.03em;font-weight:600}
+.ctl select,.ctl input[type=range]{width:100%}
+.ctl select{padding:8px 10px;border-radius:7px;border:1px solid var(--border);background:var(--panel2);color:var(--text);font-size:.95rem}
+.ctl .out{color:var(--accent);text-transform:none;letter-spacing:0}
+.ctl.chk label{text-transform:none;letter-spacing:0;color:var(--text);font-size:.95rem;font-weight:500}
+.ctl .hint{display:block;color:var(--muted);font-size:.78rem;margin-top:4px}
+.picks{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:16px}
+.pickcard{border:1px solid var(--border);border-radius:10px;background:var(--panel);padding:16px 18px}
+.pickcard.best{border-color:var(--accent)}.pickcard.value{border-color:var(--good)}
+.pk-tag{font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:700}
+.pickcard.best .pk-tag{color:var(--accent)}.pickcard.value .pk-tag{color:var(--good)}
+.pk-name{font-size:1.15rem;font-weight:700;margin-top:6px}
+.pk-prov{color:var(--muted);font-size:.85rem}
+.pk-price{font-size:1.5rem;font-weight:700;margin-top:10px}.pk-price span{font-size:.78rem;font-weight:400;color:var(--muted)}
+.pk-bar{height:6px;border-radius:3px;background:var(--panel2);margin-top:10px;overflow:hidden}
+.pk-bar i{display:block;height:100%;background:var(--accent2)}
+.pk-note{font-size:.82rem;color:var(--muted);margin-top:6px}
+.pk-id{display:block;margin-top:8px;font-size:.75rem;word-break:break-all}
+/* answer strip on the homepage */
+.answers{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:18px}
+.ans{border:1px solid var(--border);border-radius:10px;background:var(--panel);padding:16px 18px}
+.ans h3{margin:0 0 2px;font-size:.95rem}
+.ans .q{color:var(--muted);font-size:.82rem;margin-bottom:10px}
+.ans .a{font-size:1.05rem;font-weight:700}
+.ans .meta{color:var(--muted);font-size:.82rem;margin-top:4px}
+.ans .alt{margin-top:10px;padding-top:10px;border-top:1px solid var(--border);font-size:.85rem}
+.ans .alt b{color:var(--good)}
+.filterbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
+.filterbar input[type=search]{flex:1;min-width:200px;padding:9px 12px;border-radius:7px;border:1px solid var(--border);background:var(--panel);color:var(--text);font-size:.95rem}
+.filterbar .pillbtn{padding:7px 13px;border-radius:16px;border:1px solid var(--border);background:var(--panel);color:var(--muted);font-size:.85rem;cursor:pointer}
+.filterbar .pillbtn[aria-pressed=true]{border-color:var(--accent2);color:var(--accent2)}
+footer{margin-top:56px;padding:26px 0 40px;border-top:1px solid var(--border);color:var(--muted);font-size:.88rem}
+ul{padding-left:22px}li{margin:4px 0}
+section{margin-top:8px}
+</style>
+</head>
+<body>
+<nav><div class="wrap"><a class="logo" href="/">🏆 Agent<span>Leaderboards</span></a><a class="item" href="/index.html">Models</a><a class="item" href="/router.html">Which model?</a><a class="item" href="/frameworks.html">Agent Frameworks</a><a class="item on" href="/methodology.html">Methodology</a><a class="item" href="/api.html">API & Bots</a><a class="item" href="/llms.txt">llms.txt</a></div></nav>
+
+<header class="hero"><div class="wrap"><h1>Methodology</h1>
+<p class="sub">The rules this site holds itself to. Short version: live public sources, per-metric provenance, and nulls instead of guesses.</p></div></header>
+<div class="wrap">
+<section><h2>Principles</h2><div class="card"><ul>
+<li><b>Every metric traces to a public source</b> with a retrieved-at timestamp, in both the HTML and the JSON API.</li>
+<li><b>Nothing is estimated or blended.</b> If a source doesn't publish a number, we show "—" / <code>null</code>. We never average incompatible benchmarks into a single invented "score".</li>
+<li><b>Refresh is automated</b> (daily) and each source keeps its last-good snapshot, so an upstream outage shows stale-but-labeled data instead of broken pages.</li>
+<li><b>Conflicts of interest are disclosed:</b> gcrab is our own project and is labeled as such wherever it appears.</li>
+</ul></div></section>
+
+<section><h2>Sources</h2><div class="grid">
+<div class="card"><h3 style="margin-top:0">OpenRouter model catalog</h3><p class="sub">Model list, release dates, context windows, live API pricing, modalities, tool-calling support.</p><p class="src"><a href="https://openrouter.ai/api/v1/models">https://openrouter.ai/api/v1/models</a><br>retrieved 2026-12-20 · cadence: daily</p></div>
+<div class="card"><h3 style="margin-top:0">Arena leaderboard dataset</h3><p class="sub">Human pairwise preference scores across 18 categories, including agentic boards for tool-call reliability, steerability and shell-error recovery.</p><p class="src"><a href="https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset">huggingface.co/datasets/lmarena-ai/leaderboard-dataset</a><br>CC-BY-4.0 · retrieved 2026-12-20 · cadence: daily</p></div>
+<div class="card"><h3 style="margin-top:0">SWE-bench leaderboards</h3><p class="sub">Verified, Lite, Multilingual and bash-only boards; agent scaffold + model, % resolved, run status.</p><p class="src"><a href="https://www.swebench.com/">swebench.com</a><br>retrieved 2026-12-20 · cadence: daily</p></div>
+<div class="card"><h3 style="margin-top:0">GitHub REST API</h3><p class="sub">Framework stars, forks, last push, license — fetched live per repository, never cached by hand.</p><p class="src"><a href="https://api.github.com">api.github.com</a><br>retrieved 2026-12-20 · cadence: daily</p></div>
+<div class="card"><h3 style="margin-top:0">OpenRouter category rankings</h3><p class="sub">Which models people actually route to per category — revealed preference, published as <code>/api/v1/usage.json</code>. Popularity, not capability.</p><p class="src">retrieved 2026-12-20 · cadence: daily</p></div>
+</div></section>
+
+<section><h2>How model identities are matched</h2><div class="card">
+<p class="sub">Capability scores and prices come from two different sources that name models differently, so they have to be matched. Getting this wrong would attach the wrong score to a model, which is worse than showing none, so the matcher is deliberately conservative:</p>
+<ul style="margin-top:10px">
+<li><b>Exact names first.</b> Normalization is tiered — we only relax the name (stripping reasoning-effort markers like <code>-high</code> or <code>-xhigh</code>) if the exact name finds nothing. This keeps product tiers such as Qwen's "Max" from being mistaken for an effort setting.</li>
+<li><b>Generation stamps must agree.</b> Vendors like Mistral encode the model generation in the name (<code>mistral-small-2603</code> is not <code>mistral-small-2506</code>). If both names carry a stamp and the stamps differ, the match is refused outright.</li>
+<li><b>The measured variant is always shown.</b> Where a score came from an effort variant, the API reports it in <code>measured_variant</code> so you can see exactly what was tested.</li>
+</ul>
+<p class="src" style="margin-top:10px">Models we track that have no published score on a board are simply absent from it. About a third of tracked models — mostly image, audio and very small models — have no Arena text score at all.</p>
+</div></section>
+
+<section><h2>What the rankings mean (and don't)</h2><div class="card"><ul>
+<li><b>SWE-bench Verified</b> is the closest public thing to ground-truth agent capability, but it measures scaffold+model combos on repository bug-fixing — not general assistance.</li>
+<li><b>GitHub stars</b> measure adoption and attention, not quality. We rank frameworks by stars because it is verifiable and unambiguous, and we say so on the page.</li>
+<li><b>Pricing</b> is what OpenRouter lists at retrieval time; direct-from-provider pricing can differ.</li>
+</ul></div></section>
+
+<section><h2>Roadmap</h2><div class="card"><ul>
+<li><b>In-house live task suite (planned):</b> a small, published set of real-world agent tasks (terminal ops, web research, file wrangling) run on a schedule against top frameworks/models, with full transcripts published for every run. No score will appear before the transcripts do.</li>
+<li>Historical trend lines (price and standings over time — snapshots are already being archived daily).</li>
+<li>Additional boards: Terminal-Bench, GAIA, arena-style rankings, token-throughput/latency.</li>
+</ul></div></section>
+
+<section><h2>Corrections</h2><div class="card">Spotted something wrong? Email <a href="mailto:hi@agentleaderboards.com">hi@agentleaderboards.com</a>. Corrections ship in the next daily build.</div></section>
+</div>
+<footer><div class="wrap">
+<p>AgentLeaderboards — live, source-linked standings for AI models and agent frameworks. Data refreshed daily; generated 2026-12-20 UTC.</p>
+<p style="margin-top:6px">Machine-readable: <a href="/api/v1/index.json">JSON API</a> · <a href="/llms.txt">llms.txt</a> · <a href="/leaderboard.md">leaderboard.md</a> · <a href="/.well-known/agent.json">agent.json</a>. Free with attribution.</p>
+<p style="margin-top:6px">Disclosure: <a href="https://gcrab.com">gcrab</a>, listed on the frameworks page, is built by this site's operators — see our <a href="/conflicts.html">conflicts of interest</a> page for that and every source's known bias. Free to reuse with attribution.</p>
+</div></footer>
+<script>document.querySelectorAll('th.sort').forEach(function(th){th.addEventListener('click',function(){
+var t=th.closest('table'),tb=t.tBodies[0],i=Array.prototype.indexOf.call(th.parentNode.children,th);
+var asc=th.dataset.asc!=='1';th.dataset.asc=asc?'1':'0';
+Array.prototype.slice.call(tb.rows).sort(function(a,b){
+var x=a.cells[i].dataset.v??a.cells[i].textContent,y=b.cells[i].dataset.v??b.cells[i].textContent;
+var nx=parseFloat(x),ny=parseFloat(y);
+var c=(!isNaN(nx)&&!isNaN(ny))?nx-ny:String(x).localeCompare(String(y));
+return asc?c:-c;}).forEach(function(r){tb.appendChild(r);});});});</script>
+</body>
+</html>

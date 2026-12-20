@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Agent Framework Standings — OpenClaw vs Hermes vs the field</title>
+<meta name="description" content="Live GitHub standings for OpenClaw, Hermes Agent, Claude Code, Codex, OpenHands, aider and more, plus SWE-bench Verified agent rankings. Refreshed daily.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="canonical" href="https://agentleaderboards.com/frameworks.html">
+<link rel="alternate" type="text/markdown" href="https://agentleaderboards.com/leaderboard.md">
+<meta property="og:title" content="Agent Framework Standings — OpenClaw vs Hermes vs the field">
+<meta property="og:description" content="Live GitHub standings for OpenClaw, Hermes Agent, Claude Code, Codex, OpenHands, aider and more, plus SWE-bench Verified agent rankings. Refreshed daily.">
+<meta name="robots" content="index,follow">
+<style>
+:root{--bg:#0d1117;--panel:#161b22;--panel2:#1c2330;--border:#2d333b;--text:#e6edf3;--muted:#8b949e;--accent:#f0b429;--accent2:#58a6ff;--good:#3fb950}
+@media (prefers-color-scheme: light){:root{--bg:#f6f8fa;--panel:#ffffff;--panel2:#eef1f4;--border:#d0d7de;--text:#1f2328;--muted:#57606a;--accent:#9a6700;--accent2:#0969da;--good:#1a7f37}}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:var(--accent2);text-decoration:none}a:hover{text-decoration:underline}
+.wrap{max-width:1150px;margin:0 auto;padding:0 20px}
+nav{position:sticky;top:0;background:var(--panel);border-bottom:1px solid var(--border);z-index:10}
+nav .wrap{display:flex;align-items:center;gap:22px;padding:13px 20px;flex-wrap:wrap}
+nav .logo{font-weight:700;font-size:1.1rem;color:var(--text)}nav .logo span{color:var(--accent)}
+nav a.item{color:var(--muted);font-size:.95rem}nav a.item.on,nav a.item:hover{color:var(--text);text-decoration:none}
+header.hero{padding:52px 0 34px;border-bottom:1px solid var(--border)}
+h1{font-size:2rem;line-height:1.25;margin-bottom:12px}
+h2{font-size:1.35rem;margin:38px 0 6px}
+h3{font-size:1.05rem;margin:22px 0 6px}
+.sub{color:var(--muted);max-width:72ch}
+.stamp{display:inline-block;margin-top:14px;padding:5px 12px;border:1px solid var(--border);border-radius:20px;background:var(--panel);color:var(--muted);font-size:.85rem}
+.stamp b{color:var(--good);font-weight:600}
+.src{color:var(--muted);font-size:.82rem;margin:6px 0 0}
+.tablewrap{overflow-x:auto;border:1px solid var(--border);border-radius:8px;margin-top:14px;background:var(--panel)}
+table{border-collapse:collapse;width:100%;font-size:.92rem;min-width:640px}
+th,td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--border);white-space:nowrap}
+td.wide{white-space:normal;min-width:200px}
+th{background:var(--panel2);color:var(--muted);font-weight:600;font-size:.82rem;text-transform:uppercase;letter-spacing:.03em;position:sticky;top:0}
+th.sort{cursor:pointer}th.sort:hover{color:var(--text)}
+tr:last-child td{border-bottom:none}
+td.r,th.r{text-align:right}
+.tag{display:inline-block;padding:1px 8px;border-radius:10px;font-size:.75rem;border:1px solid var(--border);background:var(--panel2);color:var(--muted)}
+.tag.new{border-color:var(--good);color:var(--good)}
+.tag.yes{color:var(--good);border-color:var(--good)}
+.rank{color:var(--muted)}
+.card{border:1px solid var(--border);border-radius:8px;background:var(--panel);padding:16px 18px;margin-top:14px}
+.card.note{border-left:3px solid var(--accent)}
+.card.spot{border:1px solid var(--accent);background:linear-gradient(160deg,var(--panel) 60%,var(--panel2))}
+.card.spot h3{margin-top:0}.card.spot .pill{color:var(--accent);border:1px solid var(--accent);border-radius:12px;padding:1px 10px;font-size:.75rem;vertical-align:middle}
+tr.spotrow td{background:rgba(240,180,41,.06)}
+.btn{display:inline-block;margin:10px 12px 0 0;padding:7px 16px;border-radius:7px;border:1px solid var(--accent);color:var(--accent);font-weight:600;font-size:.9rem}
+.btn:hover{text-decoration:none;background:var(--accent);color:var(--bg)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px;margin-top:14px}
+code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.87em;background:var(--panel2);border-radius:5px}
+code{padding:2px 6px}
+pre{padding:14px;overflow-x:auto;border:1px solid var(--border);margin-top:8px}
+pre code{background:none;padding:0}
+/* interactive picker */
+.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px;margin-top:22px;padding:16px 18px;border:1px solid var(--border);border-radius:10px;background:var(--panel)}
+.ctl label{display:block;font-size:.82rem;color:var(--muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:.03em;font-weight:600}
+.ctl select,.ctl input[type=range]{width:100%}
+.ctl select{padding:8px 10px;border-radius:7px;border:1px solid var(--border);background:var(--panel2);color:var(--text);font-size:.95rem}
+.ctl .out{color:var(--accent);text-transform:none;letter-spacing:0}
+.ctl.chk label{text-transform:none;letter-spacing:0;color:var(--text);font-size:.95rem;font-weight:500}
+.ctl .hint{display:block;color:var(--muted);font-size:.78rem;margin-top:4px}
+.picks{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:16px}
+.pickcard{border:1px solid var(--border);border-radius:10px;background:var(--panel);padding:16px 18px}
+.pickcard.best{border-color:var(--accent)}.pickcard.value{border-color:var(--good)}
+.pk-tag{font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:700}
+.pickcard.best .pk-tag{color:var(--accent)}.pickcard.value .pk-tag{color:var(--good)}
+.pk-name{font-size:1.15rem;font-weight:700;margin-top:6px}
+.pk-prov{color:var(--muted);font-size:.85rem}
+.pk-price{font-size:1.5rem;font-weight:700;margin-top:10px}.pk-price span{font-size:.78rem;font-weight:400;color:var(--muted)}
+.pk-bar{height:6px;border-radius:3px;background:var(--panel2);margin-top:10px;overflow:hidden}
+.pk-bar i{display:block;height:100%;background:var(--accent2)}
+.pk-note{font-size:.82rem;color:var(--muted);margin-top:6px}
+.pk-id{display:block;margin-top:8px;font-size:.75rem;word-break:break-all}
+/* answer strip on the homepage */
+.answers{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:18px}
+.ans{border:1px solid var(--border);border-radius:10px;background:var(--panel);padding:16px 18px}
+.ans h3{margin:0 0 2px;font-size:.95rem}
+.ans .q{color:var(--muted);font-size:.82rem;margin-bottom:10px}
+.ans .a{font-size:1.05rem;font-weight:700}
+.ans .meta{color:var(--muted);font-size:.82rem;margin-top:4px}
+.ans .alt{margin-top:10px;padding-top:10px;border-top:1px solid var(--border);font-size:.85rem}
+.ans .alt b{color:var(--good)}
+.filterbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
+.filterbar input[type=search]{flex:1;min-width:200px;padding:9px 12px;border-radius:7px;border:1px solid var(--border);background:var(--panel);color:var(--text);font-size:.95rem}
+.filterbar .pillbtn{padding:7px 13px;border-radius:16px;border:1px solid var(--border);background:var(--panel);color:var(--muted);font-size:.85rem;cursor:pointer}
+.filterbar .pillbtn[aria-pressed=true]{border-color:var(--accent2);color:var(--accent2)}
+footer{margin-top:56px;padding:26px 0 40px;border-top:1px solid var(--border);color:var(--muted);font-size:.88rem}
+ul{padding-left:22px}li{margin:4px 0}
+section{margin-top:8px}
+</style>
+</head>
+<body>
+<nav><div class="wrap"><a class="logo" href="/">🏆 Agent<span>Leaderboards</span></a><a class="item" href="/index.html">Models</a><a class="item" href="/router.html">Which model?</a><a class="item on" href="/frameworks.html">Agent Frameworks</a><a class="item" href="/methodology.html">Methodology</a><a class="item" href="/api.html">API & Bots</a><a class="item" href="/llms.txt">llms.txt</a></div></nav>
+
+<header class="hero"><div class="wrap">
+<h1>Agent framework standings</h1>
+<p class="sub">The runtimes and harnesses people actually build agents with — ranked by live GitHub traction, alongside published SWE-bench results for agent scaffolds. OpenClaw vs Hermes Agent vs the coding-agent field, updated daily.</p>
+<p class="stamp">GitHub metrics retrieved <b>2026-12-20</b></p>
+</div></header>
+<div class="wrap">
+
+<section><h2>Framework leaderboard <span class="tag">by GitHub stars</span></h2>
+<div class="tablewrap"><table><thead><tr><th>#</th><th class="sort">Framework</th><th class="sort">Category</th><th class="sort">Language</th><th class="r sort">Stars</th><th class="r sort">Forks</th><th class="sort">Last push</th><th>License</th><th>Source</th></tr></thead><tbody>
+<tr>
+<td class="rank">1</td>
+<td class="wide"><b><a href="https://openclaw.ai">OpenClaw</a></b><br><span class="src">The AI that really does things. Any OS. Any Platform. The lobster way. 🦞 </span></td>
+<td><span class="tag">Personal assistant</span></td>
+<td>TypeScript</td>
+<td class="r" data-v="396473">396,473</td>
+<td class="r" data-v="83253">83,253</td>
+<td data-v="2026-12-20T05:57:06Z">2026-12-20</td>
+<td>MIT</td>
+<td><a href="https://github.com/openclaw/openclaw">repo</a></td>
+</tr>
+<tr>
+<td class="rank">2</td>
+<td class="wide"><b><a href="https://hermes-agent.org">Hermes Agent</a></b><br><span class="src">The agent that grows with you</span></td>
+<td><span class="tag">Personal assistant</span></td>
+<td>Python</td>
+<td class="r" data-v="274647">274,647</td>
+<td class="r" data-v="62751">62,751</td>
+<td data-v="2026-12-20T05:55:12Z">2026-12-20</td>
+<td>Other</td>
+<td><a href="https://github.com/NousResearch/hermes-agent">repo</a></td>
+</tr>
+<tr>
+<td class="rank">3</td>
+<td class="wide"><b><a href="https://claude.com/claude-code">Claude Code</a></b><br><span class="src">Claude Code is an agentic coding tool that lives in your terminal, understands your codebase, and helps you code faster by executing routine tasks, explaining complex code, and handling git workflows - all through natural language commands.</span></td>
+<td><span class="tag">Coding agent</span></td>
+<td>TypeScript</td>
+<td class="r" data-v="159796">159,796</td>
+<td class="r" data-v="24795">24,795</td>
+<td data-v="2026-12-19T22:05:14Z">2026-12-19</td>
+<td>—</td>
+<td><a href="https://github.com/anthropics/claude-code">repo</a></td>
+</tr>
+<tr>
+<td class="rank">4</td>
+<td class="wide"><b><a href="https://openai.com/codex">Codex CLI</a></b><br><span class="src">Coding agent that runs in your terminal</span></td>
+<td><span class="tag">Coding agent</span></td>
+<td>Rust</td>
+<td class="r" data-v="139236">139,236</td>
+<td class="r" data-v="22032">22,032</td>
+<td data-v="2026-12-20T05:02:16Z">2026-12-20</td>
+<td>Apache-2.0</td>
+<td><a href="https://github.com/openai/codex">repo</a></td>
+</tr>
+<tr>
+<td class="rank">5</td>
+<td class="wide"><b><a href="https://github.com/google-gemini/gemini-cli">Gemini CLI</a></b><br><span class="src">An open-source AI agent that brings the power of Gemini directly into your terminal.</span></td>
+<td><span class="tag">Coding agent</span></td>
+<td>TypeScript</td>
+<td class="r" data-v="110111">110,111</td>
+<td class="r" data-v="15186">15,186</td>
+<td data-v="2026-12-20T01:11:18Z">2026-12-20</td>
+<td>Apache-2.0</td>
+<td><a href="https://github.com/google-gemini/gemini-cli">repo</a></td>
+</tr>
+<tr>
+<td class="rank">6</td>
+<td class="wide"><b><a href="https://all-hands.dev">OpenHands</a></b><br><span class="src">🙌 OpenHands: AI-Driven Development</span></td>
+<td><span class="tag">Coding agent</span></td>
+<td>TypeScript</td>
+<td class="r" data-v="95911">95,911</td>
+<td class="r" data-v="12908">12,908</td>
+<td data-v="2026-12-20T01:17:56Z">2026-12-20</td>
+<td>MIT</td>
+<td><a href="https://github.com/All-Hands-AI/OpenHands">repo</a></td>
+</tr>
+<tr>
+<td class="rank">7</td>
+<td class="wide"><b><a href="https://cline.bot">Cline</a></b><br><span class="src">Autonomous coding agent as an SDK, IDE extension, or CLI assistant.</span></td>
+<td><span class="tag">Coding agent</span></td>
+<td>TypeScript</td>
+<td class="r" data-v="72251">72,251</td>
+<td class="r" data-v="8188">8,188</td>
+<td data-v="2026-12-18T12:41:03Z">2026-12-18</td>
+<td>Apache-2.0</td>
+<td><a href="https://github.com/cline/cline">repo</a></td>
+</tr>
+<tr>
+<td class="rank">8</td>
+<td class="wide"><b><a href="https://crewai.com">CrewAI</a></b><br><span class="src">Framework for orchestrating role-playing, autonomous AI agents. By fostering collaborative intelligence, CrewAI empowers agents to work together seamlessly, tackling complex tasks.</span></td>
+<td><span class="tag">Orchestration SDK</span></td>
+<td>Python</td>
+<td class="r" data-v="62067">62,067</td>
+<td class="r" data-v="9583">9,583</td>
+<td data-v="2026-12-20T05:40:15Z">2026-12-20</td>
+<td>MIT</td>
+<td><a href="https://github.com/crewAIInc/crewAI">repo</a></td>
+</tr>
+<tr>
+<td class="rank">9</td>
+<td class="wide"><b><a href="https://github.com/microsoft/autogen">AutoGen</a></b><br><span class="src">A programming framework for agentic AI</span></td>
+<td><span class="tag">Orchestration SDK</span></td>
+<td>Python</td>
+<td class="r" data-v="62009">62,009</td>
+<td class="r" data-v="9470">9,470</td>
+<td data-v="2026-11-12T10:19:36Z">2026-11-12</td>
+<td>CC-BY-4.0</td>
+<td><a href="https://github.com/microsoft/autogen">repo</a></td>
+</tr>
+<tr>
+<td class="rank">10</td>
+<td class="wide"><b><a href="https://aider.chat">aider</a></b><br><span class="src">aider is AI pair programming in your terminal</span></td>
+<td><span class="tag">Coding agent</span></td>
+<td>Python</td>
+<td class="r" data-v="50538">50,538</td>
+<td class="r" data-v="5198">5,198</td>
+<td data-v="2026-05-22T14:02:20Z">2026-05-22</td>
+<td>Apache-2.0</td>
+<td><a href="https://github.com/Aider-AI/aider">repo</a></td>
+</tr>
+<tr>
+<td class="rank">11</td>
+<td class="wide"><b><a href="https://langchain.com/langgraph">LangGraph</a></b><br><span class="src">Build resilient agents.</span></td>
+<td><span class="tag">Orchestration SDK</span></td>
+<td>Python</td>
+<td class="r" data-v="46534">46,534</td>
+<td class="r" data-v="8110">8,110</td>
+<td data-v="2026-12-20T00:27:00Z">2026-12-20</td>
+<td>MIT</td>
+<td><a href="https://github.com/langchain-ai/langgraph">repo</a></td>
+</tr>
+<tr class="spotrow">
+<td class="rank">12</td>
+<td class="wide"><b><a href="https://gcrab.com">gcrab</a></b> <span class="tag" title="Built by this site’s operators">our project</span><br><span class="src">Small, safe, replayable self-hosted AI agent. Single Go binary, zero deps, hard 8K context budget, policy-gated exec, append-only event log. Telegram + CLI.</span></td>
+<td><span class="tag">Personal assistant</span></td>
+<td>Go</td>
+<td class="r" data-v="0">0</td>
+<td class="r" data-v="0">0</td>
+<td data-v="2026-09-10T10:48:40Z">2026-09-10</td>
+<td>MIT</td>
+<td><a href="https://github.com/gcrab/gcrab">repo</a></td>
+</tr></tbody></table></div>
+<p class="src">Source: <a href="https://api.github.com">GitHub REST API</a>, live per-repo · retrieved 2026-12-20. Stars measure adoption/attention, not capability — see <a href="/methodology.html">methodology</a>.</p></section>
+
+<div class="card spot"><h3>🦀 Spotlight: gcrab <span class="pill">our project</span></h3>
+<p class="sub" style="margin-top:6px">gcrab is the token-frugal counterpoint to the big agent runtimes: a single static Go binary with zero dependencies that runs on a 512&nbsp;MB VPS. A hard 8K context budget is enforced before every provider call (local-model friendly), every action lands in an append-only replayable event log, exec is policy-gated with an un-disableable deny backstop, and Telegram access is deny-by-default · 0 stars on <a href="https://github.com/gcrab/gcrab">GitHub</a>.</p>
+<p class="sub" style="margin-top:8px"><b>Full disclosure:</b> gcrab is built by the operators of this site. It receives no ranking boost anywhere on AgentLeaderboards — the table above sorts purely on public GitHub metrics, and gcrab's columns show exactly what the GitHub API returns.</p>
+<a class="btn" href="https://gcrab.com">gcrab.com →</a><a class="btn" href="https://github.com/gcrab/gcrab">GitHub repo</a></div>
+
+<section><h2>SWE-bench Verified — top 20</h2>
+<p class="sub">"Checked" means the SWE-bench maintainers verified the run themselves; "self-reported" entries were submitted with logs by the authors.</p>
+<div class="tablewrap"><table><thead><tr><th>#</th><th>Agent + model</th><th class="r sort">Resolved</th><th class="sort">Date</th><th>Status</th></tr></thead><tbody>
+<tr><td class="rank">1</td><td class="wide">Sonar Foundation Agent + Claude 4.5 Opus</td><td class="r">79.2%</td><td>2025-12-05</td><td><span class="tag">self-reported</span></td></tr>
+<tr><td class="rank">2</td><td class="wide">live-SWE-agent + Claude 4.5 Opus medium (20251101)</td><td class="r">79.2%</td><td>2025-12-15</td><td><span class="tag">self-reported</span></td></tr>
+<tr><td class="rank">3</td><td class="wide">TRAE + Doubao-Seed-Code</td><td class="r">78.8%</td><td>2025-09-28</td><td><span class="tag">self-reported</span></td></tr>
+<tr><td class="rank">4</td><td class="wide">live-SWE-agent + Gemini 3 Pro Preview (2025-11-18)</td><td class="r">77.4%</td><td>2025-11-20</td><td><span class="tag">self-reported</span></td></tr>
+<tr><td class="rank">5</td><td class="wide">EPAM AI/Run Developer Agent v20250719 + Claude 4 Sonnet</td><td class="r">76.8%</td><td>2025-08-04</td><td><span class="tag">self-reported</span></td></tr>
+<tr><td class="rank">6</td><td class="wide">Atlassian Rovo Dev (2025-09-02)</td><td class="r">76.8%</td><td>2025-09-02</td><td><span class="tag">self-reported</span></td></tr>
+<tr><td class="rank">7</td><td class="wide">Claude 4.5 Opus (high)</td><td class="r">76.8%</td><td>2026-02-17</td><td><span class="tag">self-reported</span></td></tr>
+<tr><td class="rank">8</td><td class="wide">ACoder</td><td class="r">76.4%</td><td>2025-08-19</td><td><span class="tag">self-reported</span></td></tr>
+<tr><td class="rank">9</td><td class="wide">Gemini 3 Flash (high)</td><td class="r">75.8%</td><td>2026-02-17</td><td><span class="tag">self-reported</span></td></tr>
+<tr><td class="rank">10</td><td class="wide">MiniMax M2.5 (high)</td><td class="r">75.8%</td><td>2026-02-17</td><td><span class="tag">self-reported</span></td></tr>
+<tr><td class="rank">11</td><td class="wide">Warp</td><td class="r">75.6%</td><td>2025-09-01</td><td><span class="tag">self-reported</span></td></tr>
+<tr><td class="rank">12</td><td class="wide">Claude 4.6 Opus</td><td class="r">75.6%</td><td>2026-02-17</td><td><span class="tag">self-reported</span></td></tr>
+<tr><td class="rank">13</td><td class="wide">TRAE + Claude Sonnet 4 + Opus 4 + Sonnet 3.7 + Gemini 2.5 Pro</td><td class="r">75.2%</td><td>2025-06-12</td><td><span class="tag">self-reported</span></td></tr>
+<tr><td class="rank">14</td><td class="wide">Harness AI</td><td class="r">74.8%</td><td>2025-07-31</td><td><span class="tag">self-reported</span></td></tr>
+<tr><td class="rank">15</td><td class="wide">Sonar Foundation Agent + Claude 4.5 Sonnet</td><td class="r">74.8%</td><td>2025-11-03</td><td><span class="tag">self-reported</span></td></tr>
+<tr><td class="rank">16</td><td class="wide">Lingxi-v1.5_claude-4-sonnet-20250514</td><td class="r">74.6%</td><td>2025-07-20</td><td><span class="tag">self-reported</span></td></tr>
+<tr><td class="rank">17</td><td class="wide">JoyCode + Claude 4 Sonnet + GPT-4.1</td><td class="r">74.6%</td><td>2025-09-15</td><td><span class="tag">self-reported</span></td></tr>
+<tr><td class="rank">18</td><td class="wide">Refact.ai Agent + Claude 4 Sonnet + o4-mini</td><td class="r">74.4%</td><td>2025-06-03</td><td><span class="tag">self-reported</span></td></tr>
+<tr><td class="rank">19</td><td class="wide">Prometheus-v1.2.1 + GPT-5</td><td class="r">74.4%</td><td>2025-10-15</td><td><span class="tag">self-reported</span></td></tr>
+<tr><td class="rank">20</td><td class="wide">Claude 4.5 Opus (20251101) (medium)</td><td class="r">74.4%</td><td>2025-11-24</td><td><span class="tag yes">checked</span></td></tr></tbody></table></div>
+<p class="src">Source: <a href="https://www.swebench.com/">swebench.com</a> · fetched 2026-12-20, <b>board last updated 2026-02-26</b> (297 days ago)</p></section>
+
+<section><h3>All SWE-bench boards we track</h3><div class="card"><ul><li><b>Multilingual</b>: 13 entries — leader: Gemini 3 Flash (72.7%)</li><li><b>Test</b>: 24 entries — leader: Sonar Foundation Agent + Claude 4.5 Opus (52.62%)</li><li><b>Verified</b>: 180 entries — leader: Sonar Foundation Agent + Claude 4.5 Opus (79.2%)</li><li><b>Lite</b>: 84 entries — leader: ExpeRepair-v1.0 + Claude 4 Sonnet (60.33%)</li><li><b>Multimodal</b>: 22 entries — leader: GUIRepair + o3 (2025-04-16) (35.98%)</li></ul>
+<p class="src" style="margin-top:8px">Full extracts: <a href="/api/v1/swebench.json">/api/v1/swebench.json</a></p></div></section>
+</div>
+<footer><div class="wrap">
+<p>AgentLeaderboards — live, source-linked standings for AI models and agent frameworks. Data refreshed daily; generated 2026-12-20 UTC.</p>
+<p style="margin-top:6px">Machine-readable: <a href="/api/v1/index.json">JSON API</a> · <a href="/llms.txt">llms.txt</a> · <a href="/leaderboard.md">leaderboard.md</a> · <a href="/.well-known/agent.json">agent.json</a>. Free with attribution.</p>
+<p style="margin-top:6px">Disclosure: <a href="https://gcrab.com">gcrab</a>, listed on the frameworks page, is built by this site's operators — see our <a href="/conflicts.html">conflicts of interest</a> page for that and every source's known bias. Free to reuse with attribution.</p>
+</div></footer>
+<script>document.querySelectorAll('th.sort').forEach(function(th){th.addEventListener('click',function(){
+var t=th.closest('table'),tb=t.tBodies[0],i=Array.prototype.indexOf.call(th.parentNode.children,th);
+var asc=th.dataset.asc!=='1';th.dataset.asc=asc?'1':'0';
+Array.prototype.slice.call(tb.rows).sort(function(a,b){
+var x=a.cells[i].dataset.v??a.cells[i].textContent,y=b.cells[i].dataset.v??b.cells[i].textContent;
+var nx=parseFloat(x),ny=parseFloat(y);
+var c=(!isNaN(nx)&&!isNaN(ny))?nx-ny:String(x).localeCompare(String(y));
+return asc?c:-c;}).forEach(function(r){tb.appendChild(r);});});});</script>
+</body>
+</html>

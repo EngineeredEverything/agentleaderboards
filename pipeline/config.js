@@ -1,0 +1,54 @@
+// AgentLeaderboards refresh pipeline — configuration
+// Every data point on the site must trace to a source in this file.
+
+module.exports = {
+  siteUrl: 'https://agentleaderboards.com',
+
+  // Model providers to surface from the OpenRouter catalog (slug prefix -> display name)
+  providers: {
+    'anthropic': 'Anthropic',
+    'openai': 'OpenAI',
+    'google': 'Google',
+    'x-ai': 'xAI',
+    'deepseek': 'DeepSeek',
+    'qwen': 'Qwen (Alibaba)',
+    'moonshotai': 'Moonshot AI',
+    'meta-llama': 'Meta',
+    'mistralai': 'Mistral',
+    'z-ai': 'Z.ai (Zhipu)',
+    'minimax': 'MiniMax',
+    'cohere': 'Cohere',
+    'nousresearch': 'Nous Research',
+  },
+  maxModelsPerProvider: 8,
+  maxModelsTotal: 72,
+  newReleaseWindowDays: 21,
+
+  // Agent frameworks tracked via live GitHub stats.
+  // gcrab has no public repo yet -> repo:null, metrics stay null (never fabricated).
+  frameworks: [
+    { id: 'openclaw',    name: 'OpenClaw',     repo: 'openclaw/openclaw',                category: 'personal-assistant', language: 'TypeScript', homepage: 'https://openclaw.ai' },
+    { id: 'hermes-agent',name: 'Hermes Agent', repo: 'NousResearch/hermes-agent',        category: 'personal-assistant', language: 'Python',     homepage: 'https://hermes-agent.org' },
+    // repo becomes fetchable the moment gcrab/gcrab is flipped public; until then the
+    // GitHub fetch 404s harmlessly and metrics stay null (never fabricated).
+    { id: 'gcrab',       name: 'gcrab',        repo: 'gcrab/gcrab',                      category: 'personal-assistant', language: 'Go',         homepage: 'https://gcrab.com', spotlight: true,
+      note: 'Built by the AgentLeaderboards team. Single static Go binary, zero deps, hard 8K context budget, policy-gated exec, append-only replayable event log. Listed with full disclosure; GitHub metrics are only shown once public.' },
+    { id: 'claude-code', name: 'Claude Code',  repo: 'anthropics/claude-code',           category: 'coding-agent',       language: 'TypeScript', homepage: 'https://claude.com/claude-code' },
+    { id: 'codex',       name: 'Codex CLI',    repo: 'openai/codex',                     category: 'coding-agent',       language: 'Rust',       homepage: 'https://openai.com/codex' },
+    { id: 'gemini-cli',  name: 'Gemini CLI',   repo: 'google-gemini/gemini-cli',         category: 'coding-agent',       language: 'TypeScript', homepage: 'https://github.com/google-gemini/gemini-cli' },
+    { id: 'openhands',   name: 'OpenHands',    repo: 'All-Hands-AI/OpenHands',           category: 'coding-agent',       language: 'Python',     homepage: 'https://all-hands.dev' },
+    { id: 'cline',       name: 'Cline',        repo: 'cline/cline',                      category: 'coding-agent',       language: 'TypeScript', homepage: 'https://cline.bot' },
+    { id: 'aider',       name: 'aider',        repo: 'Aider-AI/aider',                   category: 'coding-agent',       language: 'Python',     homepage: 'https://aider.chat' },
+    { id: 'crewai',      name: 'CrewAI',       repo: 'crewAIInc/crewAI',                 category: 'orchestration-sdk',  language: 'Python',     homepage: 'https://crewai.com' },
+    { id: 'langgraph',   name: 'LangGraph',    repo: 'langchain-ai/langgraph',           category: 'orchestration-sdk',  language: 'Python',     homepage: 'https://langchain.com/langgraph' },
+    { id: 'autogen',     name: 'AutoGen',      repo: 'microsoft/autogen',                category: 'orchestration-sdk',  language: 'Python',     homepage: 'https://github.com/microsoft/autogen' },
+  ],
+
+  sources: {
+    openrouter: { url: 'https://openrouter.ai/api/v1/models', label: 'OpenRouter model catalog' },
+    swebench:   { url: 'https://www.swebench.com/',           label: 'SWE-bench leaderboard' },
+    github:     { url: 'https://api.github.com/repos/',       label: 'GitHub REST API' },
+  },
+
+  swebenchTopN: 20,
+};
