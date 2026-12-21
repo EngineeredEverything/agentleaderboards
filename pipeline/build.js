@@ -9,6 +9,7 @@ const config = require('./config');
 const templates = require('./templates');
 const matcher = require('./match');
 const router = require('./router');
+const growth = require('./growth');
 
 const ROOT = path.join(__dirname, '..');
 const SRC_DIR = path.join(ROOT, 'data', 'sources');
@@ -280,7 +281,9 @@ write('md/index.md', templates.leaderboardMd(data));
 write('md/router.md', templates.routerMd(data, routes));
 write('.well-known/agent.json', JSON.stringify(templates.agentManifest(data), null, 2));
 write('robots.txt', templates.robotsTxt());
-write('sitemap.xml', templates.sitemap(data));
+// Badges, comparison pages and the "what moved" page: built for sharing and links.
+const growthPaths = Object.keys(routes).length ? growth.buildGrowth(data, write, ROOT) : [];
+write('sitemap.xml', templates.sitemap(data, growthPaths));
 write('index.html', templates.indexPage(data));
 write('frameworks.html', templates.frameworksPage(data));
 write('methodology.html', templates.methodologyPage(data));
