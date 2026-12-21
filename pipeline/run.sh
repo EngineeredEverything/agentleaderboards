@@ -9,6 +9,8 @@ node fetch.js || { echo "FATAL: fetch stage has no usable snapshots"; exit 1; }
 # the last-good snapshot and the build still runs (capability data just ages).
 python3 fetch_lmarena.py || echo "WARN: LMArena fetch failed, keeping last-good snapshot"
 node build.js || { echo "FATAL: build stage failed"; exit 1; }
+# Ping IndexNow (Bing etc.) with the sitemap URLs; does nothing unless INDEXNOW_KEY is set
+node indexnow.js || echo "WARN: IndexNow ping failed"
 
 # Archive today's canonical snapshot for future trend lines
 mkdir -p ../data/history

@@ -27,6 +27,7 @@ h1{font-size:2rem;line-height:1.25;margin-bottom:12px}
 h2{font-size:1.35rem;margin:38px 0 6px}
 h3{font-size:1.05rem;margin:22px 0 6px}
 .sub{color:var(--muted);max-width:72ch}
+.answer{font-size:1.08rem;max-width:72ch;margin:0 0 10px}
 .stamp{display:inline-block;margin-top:14px;padding:5px 12px;border:1px solid var(--border);border-radius:20px;background:var(--panel);color:var(--muted);font-size:.85rem}
 .stamp b{color:var(--good);font-weight:600}
 .src{color:var(--muted);font-size:.82rem;margin:6px 0 0}
@@ -131,15 +132,22 @@ function layout(title, desc, active, body, data, canonicalPath, extraHead = '') 
 <meta property="og:url" content="${esc(url)}">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="AgentLeaderboards">
-<meta name="twitter:card" content="summary">
+<meta property="og:image" content="https://agentleaderboards.com/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="AgentLeaderboards: which AI model or agent is best, and what it costs">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://agentleaderboards.com/og.png">
 <meta name="twitter:title" content="${esc(title)}">
 <meta name="twitter:description" content="${esc(desc)}">${extraHead}
-<meta name="robots" content="index,follow">
+<meta name="robots" content="index,follow,max-snippet:-1,max-image-preview:large">
 <style>${CSS}</style>
 </head>
 <body>
 <nav><div class="wrap"><a class="logo" href="/">🏆 Agent<span>Leaderboards</span></a>${nav}<a class="item" href="/llms.txt">llms.txt</a></div></nav>
+<main id="main">
 ${body}
+</main>
 <footer><div class="wrap">
 <p>AgentLeaderboards — live, source-linked standings for AI models and agent frameworks. Data refreshed daily; generated ${esc(day(data.generated_at))} UTC.</p>
 <p style="margin-top:6px"><a href="/compare/">Compare models and agents</a> · <a href="/changes.html">What moved this week</a> · <a href="/badges.html">Rank badges</a> · <a href="/embed.html">Embed a leaderboard</a></p>
@@ -466,7 +474,7 @@ ${affiliateBox()}
 <div class="card">This whole site is machine-readable with no key and open CORS. Ask it a question directly: <code>GET /api/v1/route/coding.json</code> returns the ranked capability-vs-cost table for that task. Also <a href="/llms.txt">/llms.txt</a>, <a href="/leaderboard.md">/leaderboard.md</a>, and <a href="/api/v1/index.json">the full API index</a>. See <a href="/api.html">API &amp; Bots</a>.</div></section>
 </div>
 <script>${TABLE_FILTER_JS}</script>`;
-  return layout('AgentLeaderboards — Which AI Model or Agent Should You Use?', `Live capability-vs-cost rankings for ${d.counts.models} AI models and ${d.counts.frameworks} agent frameworks. Source-linked, refreshed daily, free JSON API for bots.`, 'models', body, d);
+  return layout('AgentLeaderboards — Which AI Model or Agent Should You Use?', `Live capability-vs-cost rankings for ${d.counts.models} AI models and ${d.counts.frameworks} agent frameworks. Source-linked, refreshed daily, free JSON API for bots.`, 'models', body, d, '', siteLd(d));
 }
 
 function frameworksPage(d) {
@@ -541,6 +549,7 @@ function taskPage(d, r) {
   const body = `
 <header class="hero"><div class="wrap">
 <h1>Best AI model for ${esc(r.label.toLowerCase())}</h1>
+${answerLine(d, r)}
 <p class="sub">${esc(r.description)} Ranked by ${esc(r.capability_metric.name)}, priced against live API rates. ${r.model_count} models have a published score on this board.</p>
 <p class="stamp">Capability published <b>${esc(r.capability_metric.published)}</b> · pricing retrieved ${esc(day(d.sources.openrouter.retrieved_at))}</p>
 </div></header>
@@ -563,7 +572,43 @@ function taskPage(d, r) {
 </div>`;
   return layout(`Best AI model for ${r.label.toLowerCase()} (${day(d.generated_at).slice(0, 7)}) — AgentLeaderboards`,
     `Which AI model is best for ${r.label.toLowerCase()}? Ranked by measured capability against live per-token pricing, with a Pareto frontier and a free JSON API. Updated daily.`,
-    'router', body, d, `best-model-for-${r.task}.html`, itemListLd(r));
+    'router', body, d, `best-model-for-${r.task}.html`, itemListLd(r) + breadcrumbLd([['AgentLeaderboards', ''], ['Which model?', 'router.html'], [`Best for ${r.label.toLowerCase()}`, `best-model-for-${r.task}.html`]]));
+}
+
+// One dated sentence that answers the page's question outright, so a person
+// skimming, a search snippet or an assistant quoting us gets the answer first.
+function answerLine(d, r) {
+  const b = r.picks.best_capability, v = r.picks.best_value;
+  if (!b) return '';
+  const val = v && v.id !== b.id ? ` Best value: <b>${esc(v.name)}</b>, at ${v.strength_vs_leader_pct}% of its strength for ${usd(v.blended_per_mtok)} per million tokens against ${usd(b.blended_per_mtok)}.` : '';
+  return `<p class="answer">As of ${esc(day(d.generated_at))}, the strongest model for ${esc(r.label.toLowerCase())} on this board is <b>${esc(b.name)}</b> (${esc(b.provider)}).${val}</p>`;
+}
+
+// JSON-LD helpers. Structured data is not required for AI search (Google, Dec
+// 2026), but it is ordinary SEO hygiene: rich results, breadcrumbs in results,
+// and Google Dataset Search for the API.
+function ldScript(obj) {
+  return `\n<script type="application/ld+json">${JSON.stringify(obj).replace(/</g, '\\u003c')}</script>`;
+}
+function breadcrumbLd(trail) {
+  return ldScript({ '@context': 'https://schema.org', '@type': 'BreadcrumbList',
+    itemListElement: trail.map(([name, p], i) => ({ '@type': 'ListItem', position: i + 1, name, item: `https://agentleaderboards.com/${p}` })) });
+}
+function siteLd(d) {
+  const org = { '@type': 'Organization', '@id': 'https://agentleaderboards.com/#org', name: 'AgentLeaderboards', url: 'https://agentleaderboards.com/', logo: 'https://agentleaderboards.com/favicon.svg' };
+  return ldScript({ '@context': 'https://schema.org', '@graph': [
+    org,
+    { '@type': 'WebSite', '@id': 'https://agentleaderboards.com/#site', name: 'AgentLeaderboards', url: 'https://agentleaderboards.com/', publisher: { '@id': org['@id'] } },
+    { '@type': 'Dataset', name: 'AgentLeaderboards: AI model and agent framework rankings',
+      description: `Daily capability-versus-cost rankings for ${d.counts.models} AI models across ${d.counts.routing_tasks} task types, plus ${d.counts.frameworks} agent frameworks with GitHub adoption and SWE-bench results. Every metric carries its public source URL and retrieved-at time; missing values are null, never estimated.`,
+      url: 'https://agentleaderboards.com/api.html', creator: { '@id': org['@id'] }, isAccessibleForFree: true,
+      license: 'https://agentleaderboards.com/api.html', dateModified: d.generated_at,
+      keywords: ['AI models', 'LLM leaderboard', 'AI agents', 'model routing', 'LLM pricing'],
+      distribution: [
+        { '@type': 'DataDownload', encodingFormat: 'application/json', contentUrl: 'https://agentleaderboards.com/api/v1/leaderboard.json' },
+        { '@type': 'DataDownload', encodingFormat: 'text/markdown', contentUrl: 'https://agentleaderboards.com/leaderboard.md' },
+      ] },
+  ] });
 }
 
 // schema.org ItemList of the top models on a task page. Ordinary search hygiene:
@@ -577,7 +622,7 @@ function itemListLd(r) {
     numberOfItems: Math.min(10, r.models.length),
     itemListElement: r.models.slice(0, 10).map((m, i) => ({ '@type': 'ListItem', position: i + 1, name: m.name })),
   };
-  return `\n<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>`;
+  return ldScript(ld);
 }
 
 /**
@@ -969,7 +1014,11 @@ function robotsTxt() {
   // it injects Disallow: / for these same bots ABOVE this file at the edge.
   const aiBots = ['OAI-SearchBot', 'ChatGPT-User', 'GPTBot', 'ClaudeBot', 'Claude-Web',
     'anthropic-ai', 'PerplexityBot', 'Perplexity-User', 'Google-Extended', 'Applebot-Extended',
-    'Amazonbot', 'Bytespider', 'CCBot', 'meta-externalagent', 'cohere-ai', 'Diffbot', 'Timpibot'];
+    'Amazonbot', 'Bytespider', 'CCBot', 'meta-externalagent', 'cohere-ai', 'Diffbot', 'Timpibot',
+    // Search and user-triggered fetchers named in SEJ's Nov 2026 crawler list
+    'Claude-SearchBot', 'Claude-User', 'Bingbot', 'Applebot', 'Google-Agent', 'meta-webindexer',
+    'meta-externalfetcher', 'Amzn-SearchBot', 'Amzn-User', 'DuckAssistBot', 'MistralAI-Index',
+    'MistralAI-User', 'ExaSearchBot', 'GrokBot-LinkPreview'];
   const aiStanzas = aiBots.map(ua => `User-agent: ${ua}\nAllow: /\nDisallow: /data/sources/`).join('\n\n');
   return `# AgentLeaderboards — all crawlers welcome, including AI/LLM bots.
 # Machine-readable data: /llms.txt, /leaderboard.md, /api/v1/index.json
@@ -999,4 +1048,4 @@ ${urls}
 `;
 }
 
-module.exports = { layout, esc, num, usd, day, ctx, indexPage, routerPage, taskPage, conflictsPage, routerMd, embedWidget, embedIndexPage, frameworksPage, methodologyPage, apiPage, llmsTxt, leaderboardMd, agentManifest, robotsTxt, sitemap };
+module.exports = { breadcrumbLd, ldScript, layout, esc, num, usd, day, ctx, indexPage, routerPage, taskPage, conflictsPage, routerMd, embedWidget, embedIndexPage, frameworksPage, methodologyPage, apiPage, llmsTxt, leaderboardMd, agentManifest, robotsTxt, sitemap };
