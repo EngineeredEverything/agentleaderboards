@@ -5,3 +5,7 @@ node_modules/
 
 # Daily snapshots archived by pipeline/run.sh on the server (about 90 MB and growing); kept out of git
 data/history/
+
+# Gauntlet run output (results, token logs) stays local
+gauntlet/out/
+__pycache__/
