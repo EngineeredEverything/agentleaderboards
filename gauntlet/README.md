@@ -61,7 +61,7 @@ gauntlet/
   alb/scorer.py       ALB Score, bootstrap interval, fresh-only, cost per solved task
   alb/select.py       task difficulty/discrimination and selection
   alb/manifest.py     commit-and-reveal hash of the private set
-  tasks/public/       published tasks (C01, A01, R01, I01)
+  tasks/public/       the 13 published tasks (of 60)
 ```
 
 ## Token log

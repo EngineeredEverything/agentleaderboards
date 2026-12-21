@@ -30,7 +30,8 @@ Four categories, weighted:
   anyone can check they were in the committed set.
 - Every prompt carries a canary string (`ALB_CANARY_v1_...`) so leaked tasks can
   be spotted in training data.
-- v0 has 12 tasks (4 public, 8 private). Gauntlet Lite targets 60.
+- Gauntlet Lite v0 has 60 tasks: coding 21, agent tool use 18, reasoning 12,
+  instruction following 9; 13 public, 47 private.
 
 ## Scoring
 

@@ -1,0 +1,9 @@
+{
+  "id": "R04",
+  "created_at": "2026-12-21",
+  "canary": "ALB_CANARY_v1_239fa809f6b2",
+  "category": "reasoning",
+  "kind": "single",
+  "split": "public",
+  "max_turns": 1
+}
