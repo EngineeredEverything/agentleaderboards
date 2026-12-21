@@ -12,7 +12,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const { layout, esc, num, usd, day, ctx } = require('./templates');
+const { layout, breadcrumbLd, esc, num, usd, day, ctx } = require('./templates');
 
 const SITE = 'https://agentleaderboards.com';
 
@@ -206,7 +206,8 @@ function modelPairPage(d, a, b) {
 </div>`;
   return layout(`${a.name} vs ${b.name}: which is better? (${month}) — AgentLeaderboards`,
     `${a.name} vs ${b.name} compared on ${winsA + winsB} task boards, price and context window. ${verdict}`.slice(0, 300),
-    'models', body, d, `compare/${slug(a.id)}-vs-${slug(b.id)}.html`);
+    'models', body, d, `compare/${slug(a.id)}-vs-${slug(b.id)}.html`,
+    breadcrumbLd([['AgentLeaderboards', ''], ['Compare', 'compare/'], [`${a.name} vs ${b.name}`, `compare/${slug(a.id)}-vs-${slug(b.id)}.html`]]));
 }
 
 function swebenchMentions(d, f) {
@@ -255,7 +256,8 @@ function agentPairPage(d, a, b) {
 </div>`;
   return layout(`${a.name} vs ${b.name} (${day(d.generated_at).slice(0, 7)}) — AgentLeaderboards`,
     `${a.name} vs ${b.name}: GitHub adoption, licence, activity and published SWE-bench results, side by side. Updated daily.`,
-    'frameworks', body, d, `compare/${slug(a.id)}-vs-${slug(b.id)}.html`);
+    'frameworks', body, d, `compare/${slug(a.id)}-vs-${slug(b.id)}.html`,
+    breadcrumbLd([['AgentLeaderboards', ''], ['Compare', 'compare/'], [`${a.name} vs ${b.name}`, `compare/${slug(a.id)}-vs-${slug(b.id)}.html`]]));
 }
 
 function buildCompare(d) {
