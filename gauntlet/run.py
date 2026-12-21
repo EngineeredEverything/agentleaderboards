@@ -198,7 +198,7 @@ def cmd_project(args):
         for (cat, batch), acc in per_task.get(src, {}).items():
             n = len(seen[(src, (cat, batch))]) or 1
             tin, tout = acc[0] / n, acc[1] / n
-            per = prices.cost(model, tin, 0, 0, tout, batch=batch)
+            per = prices.cost(model, tin, 0, 0, tout, batch=batch and not args.no_batch)
             m_total += per * mix.get(cat, 0)
         total += m_total
         print(f"{model:<40} ${m_total:8.4f}")
@@ -232,6 +232,7 @@ def main():
     p = sub.add_parser("project"); p.add_argument("--log", required=True)
     p.add_argument("--models", nargs="+", required=True)
     p.add_argument("--price-catalog", help="saved copy of openrouter.ai/api/v1/models, to price models the site lacks")
+    p.add_argument("--no-batch", action="store_true", help="price single-turn tasks at the live rate (no batch discount)")
     p.add_argument("--token-source", help="model id in the log whose token counts to reuse (e.g. a :free variant)")
     p.add_argument("--mix", default='{"coding": 21, "agent_tool_use": 18, "reasoning": 12, "instruction_following": 9}',
                    help="tasks per category in the run (default: the 60-task Lite mix)")

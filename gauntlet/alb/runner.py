@@ -136,8 +136,10 @@ class Runner:
     def _row(self, task, model, attempt, turn, rep: Reply, tool_calls: int) -> dict:
         uncached = max(0, rep.prompt_tokens - rep.cached_tokens - rep.cache_write_tokens)
         out_ex = max(0, rep.completion_tokens - rep.reasoning_tokens)
+        # run() makes live calls, so price them at the live rate. The batch
+        # discount applies only to requests sent through batch-export.
         projected = self.prices.cost(model, uncached, rep.cached_tokens, rep.cache_write_tokens,
-                                     out_ex + rep.reasoning_tokens, batch=task.batchable)
+                                     out_ex + rep.reasoning_tokens, batch=False)
         actual = rep.cost_usd if rep.cost_usd is not None else 0.0
         return {"run_id": self.run_id, "task_id": task.id, "category": task.category, "model_id": model,
                 "model_version": rep.model_version, "attempt": attempt, "turn": turn,

@@ -71,5 +71,6 @@ gauntlet/
 uncached_input, cache_read, cache_write, output_ex_reasoning, reasoning,
 tool_calls, tool_cost_usd, latency_ms, pass, score, actual_usd, projected_usd,
 batchable, error`. `projected_usd` prices the call at the paid model's list
-price (a `:free` variant is priced as its paid sibling), with the batch
-discount on single-turn tasks.
+price (a `:free` variant is priced as its paid sibling) at the live rate,
+since `run` makes live calls. `project` applies the batch discount to
+single-turn tasks unless `--no-batch` is given.
