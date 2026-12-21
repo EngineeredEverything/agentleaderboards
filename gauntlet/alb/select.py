@@ -36,6 +36,8 @@ def item_stats(results: list[dict]) -> list[dict]:
     grid = defaultdict(dict)   # task -> model -> score
     cat = {}
     for r in results:
+        if r.get("unscored"):
+            continue
         grid[r["task_id"]].setdefault(r["model_id"], []).append(1.0 if r.get("passed") else 0.0)
         cat[r["task_id"]] = r["category"]
     grid = {t: {m: sum(v) / len(v) for m, v in ms.items()} for t, ms in grid.items()}

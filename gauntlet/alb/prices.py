@@ -28,6 +28,26 @@ class PriceTable:
                 }
         self.p.update(overrides or {})
 
+    def add_openrouter_catalog(self, path: Path) -> int:
+        """Fill gaps from a saved copy of https://openrouter.ai/api/v1/models
+        (prices there are USD per token). Site prices win where both exist."""
+        n = 0
+        for m in json.loads(Path(path).read_text()).get("data", []):
+            mid, pr = m.get("id", ""), m.get("pricing") or {}
+            if ":" in mid or mid in self.p or pr.get("prompt") is None or pr.get("completion") is None:
+                continue
+            try:
+                rates = {"in": float(pr["prompt"]) * 1e6, "out": float(pr["completion"]) * 1e6,
+                         "cache_read": (float(pr["input_cache_read"]) * 1e6 if pr.get("input_cache_read") else None),
+                         "cache_write": (float(pr["input_cache_write"]) * 1e6 if pr.get("input_cache_write") else None)}
+            except (TypeError, ValueError):
+                continue
+            if rates["in"] <= 0 and rates["out"] <= 0:
+                continue
+            self.p[mid] = rates
+            n += 1
+        return n
+
     def known(self, model: str) -> bool:
         return self._base(model) in self.p
 

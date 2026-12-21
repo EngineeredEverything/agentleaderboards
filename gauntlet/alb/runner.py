@@ -57,6 +57,10 @@ class TaskResult:
     cost_projected_usd: float
     seconds: float
     error: str = ""
+    # True when a gateway/provider error (429, 5xx, 400 rejected request,
+    # timeout) stopped the task. Such a task says nothing about the model, so
+    # it is left out of the score and can be re-run with --retry-errors.
+    unscored: bool = False
     detail: str = ""
     rows: list = field(default_factory=list)
 
@@ -155,6 +159,7 @@ class Runner:
         t0 = time.time()
         workdir = sandbox.new_workdir(task.workspace)
         rows, err, turns = [], "", 0
+        infra = False
         task_cost = 0.0
         try:
             if task.kind == "single":
@@ -163,6 +168,7 @@ class Runner:
                 turns = 1
                 rows.append(self._row(task, model, attempt, 1, rep, 0))
                 err = rep.error
+                infra = bool(rep.error)
                 write_answer_files(task, workdir, rep.content)
             else:
                 msgs = [{"role": "system", "content": AGENT_SYSTEM}, {"role": "user", "content": task.prompt}]
@@ -181,6 +187,7 @@ class Runner:
                     task_cost += row["projected_usd"]
                     if rep.error:
                         err = rep.error
+                        infra = True
                         break
                     msgs.append({"role": "assistant", "content": rep.content or None,
                                  **({"tool_calls": rep.tool_calls} if rep.tool_calls else {})})
@@ -201,7 +208,10 @@ class Runner:
                         msgs.append({"role": "tool", "tool_call_id": call.get("id", ""), "content": out})
                 if not done and not err:
                     err = "turn cap"
-            score, detail = sandbox.grade(task, workdir)
+            if infra:
+                score, detail = 0.0, "not graded: the gateway or provider failed, so the model was never fully asked"
+            else:
+                score, detail = sandbox.grade(task, workdir)
         except PaidCallRefused as e:
             score, detail, err = 0.0, "", str(e)
             raise
@@ -213,7 +223,7 @@ class Runner:
         res = TaskResult(self.run_id, task.id, task.category, model, attempt, round(score, 4), passed, turns,
                          round(sum(r["actual_usd"] for r in rows), 6),
                          round(sum(r["projected_usd"] for r in rows), 6),
-                         round(time.time() - t0, 2), err, detail[-1500:], rows)
+                         round(time.time() - t0, 2), err, infra, detail[-1500:], rows)
         self._write(res)
         return res
 

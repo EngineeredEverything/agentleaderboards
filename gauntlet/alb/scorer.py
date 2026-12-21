@@ -32,6 +32,8 @@ def _per_task(results: list[dict]) -> dict:
     """model -> category -> task -> mean score over attempts."""
     acc = defaultdict(lambda: defaultdict(lambda: defaultdict(list)))
     for r in results:
+        if r.get("unscored"):
+            continue
         # Binary: a task counts only when every check passes. Partial credit
         # stays in results.jsonl as a diagnostic, because an untouched buggy
         # file can already pass some checks.
@@ -53,7 +55,10 @@ def score(results: list[dict], released: dict[str, str] | None = None,
     per = _per_task(results)
     rng = random.Random(seed)
     cost = defaultdict(lambda: [0.0, 0.0, 0])   # projected, actual, solved
+    unscored = defaultdict(set)
     for r in results:
+        if r.get("unscored"):
+            unscored[r["model_id"]].add(r["task_id"])
         c = cost[r["model_id"]]
         c[0] += r.get("cost_projected_usd", 0.0)
         c[1] += r.get("cost_actual_usd", 0.0)
@@ -76,14 +81,25 @@ def score(results: list[dict], released: dict[str, str] | None = None,
             if fresh_lists:
                 fresh = round(_weighted(fresh_lists)[0], 1)
         n = sum(len(v) for v in cat_lists.values())
+        # A task errored on one attempt but scored on another still counts.
+        missing_tasks = sorted(unscored[model] - {t for ts in cats.values() for t in ts})
         proj, act, solved = cost[model]
         rows.append({
             "model_id": model, "alb_score": round(point, 1), "ci95": [round(lo, 1), round(hi, 1)],
             "fresh_only_score": fresh, "tasks": n, "solved": solved,
             "categories": {c: round(100 * sum(v) / len(v), 1) for c, v in cat_lists.items()},
             "missing_categories": missing,
+            "unscored_tasks": missing_tasks,
+            # Not publishable until every task has a real answer.
+            "complete": not missing_tasks and not missing,
             "projected_cost_usd": round(proj, 4), "actual_cost_usd": round(act, 4),
             "projected_cost_per_solved_task_usd": (round(proj / solved, 4) if solved else None),
         })
-    rows.sort(key=lambda r: -r["alb_score"])
+    for model in set(unscored) - set(per):
+        rows.append({"model_id": model, "alb_score": None, "ci95": None, "fresh_only_score": None,
+                     "tasks": 0, "solved": 0, "categories": {}, "missing_categories": list(WEIGHTS),
+                     "unscored_tasks": sorted(unscored[model]), "complete": False,
+                     "projected_cost_usd": 0.0, "actual_cost_usd": 0.0,
+                     "projected_cost_per_solved_task_usd": None})
+    rows.sort(key=lambda r: -(r["alb_score"] if r["alb_score"] is not None else -1))
     return rows

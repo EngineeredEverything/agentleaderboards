@@ -24,6 +24,9 @@ OPENROUTER_API_KEY=... python3 gauntlet/run.py run --mode free \
 python3 gauntlet/run.py project --log gauntlet/out/<run>/token_log.csv \
     --token-source <provider/model>:free --models <paid models to price>
 
+# Re-run only the tasks a provider error left unscored
+python3 gauntlet/run.py run --mode free --models ... --retry-errors gauntlet/out/<run>/results.jsonl
+
 # 4. Batch bodies for the single-turn tasks (writes files, sends nothing)
 python3 gauntlet/run.py batch-export --models a/b c/d --out /tmp/batch
 ```
@@ -38,7 +41,12 @@ Private tasks live outside this repository (it is public). Point
   set. Use them only for a run whose budget has been approved.
 - Per-task caps: 14 agent turns, 600 s, $0.50 projected spend.
 - Set `ALB_SANDBOX=docker` for any run with real models, so model-written code
-  runs with no network.
+  runs with no network. `config.json` records which sandbox a run used.
+- A task stopped by a gateway or provider error (429, 5xx, a rejected request)
+  is marked `unscored`, isn't graded and is left out of the score; `score`
+  shows `complete: false` until it is re-run. Only complete scores are publishable.
+- `project` refuses to count a model it has no price for (pass `--price-catalog`
+  with a saved copy of openrouter.ai/api/v1/models).
 
 ## Layout
 

@@ -84,20 +84,53 @@ def cmd_run(args):
             if os.environ.get("ALB_ALLOW_PAID") != "1" or not args.max_spend:
                 sys.exit("paid mode needs ALB_ALLOW_PAID=1 and --max-spend (an approved budget)")
         client = OpenRouterClient()
-    run_id = args.run_id or time.strftime("%Y%m%d-%H%M%S") + f"-{args.mode}"
-    out = Path(args.out) / run_id
-    runner = Runner(client, PriceTable(MODELS_JSON), run_id, out, max_spend_usd=args.max_spend or 0.0)
-    (out / "config.json").write_text(json.dumps({
+    prices = _prices(args)
+    if args.mode != "mock":
+        unpriced = [m for m in args.models if not prices.known(m)]
+        if unpriced:
+            print("warning: no paid price on file for " + ", ".join(unpriced) + "; their token logs can't be "
+                  "projected. Pass --price-catalog with a saved copy of openrouter.ai/api/v1/models, or pick "
+                  "free models that have a paid sibling.", file=sys.stderr)
+    by_id = {t.id: t for t in tasks}
+    if args.retry_errors:
+        prev = Path(args.retry_errors)
+        run_id = prev.parent.name
+        out = prev.parent
+        done_ok = {(r["model_id"], r["task_id"], r["attempt"]) for r in scorer.load_results([prev]) if not r.get("unscored")}
+        todo = sorted({(r["model_id"], r["task_id"], r["attempt"]) for r in scorer.load_results([prev])
+                       if r.get("unscored")} - done_ok)
+        todo = [(m, by_id[t], a) for m, t, a in todo if t in by_id and m in args.models]
+    else:
+        run_id = args.run_id or time.strftime("%Y%m%d-%H%M%S") + f"-{args.mode}"
+        out = Path(args.out) / run_id
+        todo = [(m, t, a) for m in args.models for t in tasks for a in range(1, args.attempts + 1)]
+    runner = Runner(client, prices, run_id, out, max_spend_usd=args.max_spend or 0.0)
+    cfg = out / ("config.json" if not args.retry_errors else f"config-retry-{int(time.time())}.json")
+    cfg.write_text(json.dumps({
         "run_id": run_id, "mode": args.mode, "models": args.models, "attempts": args.attempts,
-        "tasks": [t.id for t in tasks], "system_prompt": SYSTEM, "temperature": 0,
-        "gateway": "openrouter" if args.mode != "mock" else "mock", "started": time.time()}, indent=2))
-    for model in args.models:
-        for t in tasks:
-            for a in range(1, args.attempts + 1):
-                res = runner.run_one(t, model, a)
-                print(f"{model:<40} {t.id:<6} try {a}  score={res.score:.2f}  turns={res.turns:<2} "
-                      f"projected=${res.cost_projected_usd:.4f}" + (f"  [{res.error[:80]}]" if res.error else ""))
+        "tasks": sorted({t.id for _, t, _ in todo}), "system_prompt": SYSTEM, "temperature": 0,
+        "gateway": "openrouter" if args.mode != "mock" else "mock",
+        "sandbox": os.environ.get("ALB_SANDBOX", "local"),
+        "docker_image": (os.environ.get("ALB_DOCKER_IMAGE", "python:3.12-slim")
+                         if os.environ.get("ALB_SANDBOX") == "docker" else None),
+        "retry_of": args.retry_errors, "started": time.time()}, indent=2))
+    errors = 0
+    for model, t, a in todo:
+        res = runner.run_one(t, model, a)
+        errors += res.unscored
+        print(f"{model:<40} {t.id:<6} try {a}  " + ("UNSCORED (gateway error)" if res.unscored else f"score={res.score:.2f}")
+              + f"  turns={res.turns:<2} projected=${res.cost_projected_usd:.4f}" + (f"  [{res.error[:80]}]" if res.error else ""))
     print(f"\nresults: {out}/results.jsonl\ntoken log: {out}/token_log.csv\nspent (gateway-reported): ${runner.spent:.4f}")
+    if errors:
+        print(f"{errors} task(s) unscored because the gateway or provider failed. They are left out of the score. "
+              f"Re-run them with: --retry-errors {out}/results.jsonl")
+
+
+def _prices(args):
+    prices = PriceTable(MODELS_JSON)
+    if getattr(args, "price_catalog", None):
+        prices.add_openrouter_catalog(Path(args.price_catalog))
+    return prices
 
 
 def cmd_score(args):
@@ -152,10 +185,14 @@ def cmd_project(args):
         acc[0] += int(r["uncached_input"]) + int(r["cache_read"]) + int(r["cache_write"])
         acc[1] += int(r["output_ex_reasoning"]) + int(r["reasoning"])
         seen[(r["model_id"], key)].add((r["task_id"], r["attempt"]))
-    prices = PriceTable(MODELS_JSON)
+    prices = _prices(args)
     mix = json.loads(args.mix)
     total = 0.0
+    missing = [m for m in args.models if not prices.known(m)]
     for model in args.models:
+        if model in missing:
+            print(f"{model:<40} {'—':>9}  no price on file; left out of the total")
+            continue
         src = args.token_source or model
         m_total = 0.0
         for (cat, batch), acc in per_task.get(src, {}).items():
@@ -164,8 +201,9 @@ def cmd_project(args):
             per = prices.cost(model, tin, 0, 0, tout, batch=batch)
             m_total += per * mix.get(cat, 0)
         total += m_total
-        print(f"{model:<40} ${m_total:8.2f}" + ("" if prices.known(model) else "  (no price on file)"))
-    print(f"{'total':<40} ${total:8.2f}")
+        print(f"{model:<40} ${m_total:8.4f}")
+    print(f"{'total':<40} ${total:8.4f}" + (f"  (incomplete: {len(missing)} model(s) unpriced)" if missing else ""))
+    return 1 if missing else 0
 
 
 def main():
@@ -182,6 +220,9 @@ def main():
     p.add_argument("--max-spend", type=float, default=0.0)
     p.add_argument("--out", default=str(BASE / "out"))
     p.add_argument("--run-id")
+    p.add_argument("--retry-errors", metavar="RESULTS_JSONL",
+                   help="re-run only the tasks a previous run left unscored, into the same run folder")
+    p.add_argument("--price-catalog", help="saved copy of openrouter.ai/api/v1/models, to price models the site lacks")
     p.set_defaults(f=cmd_run)
     p = sub.add_parser("score"); common(p); p.add_argument("--results", nargs="+", required=True); p.set_defaults(f=cmd_score)
     p = sub.add_parser("select"); common(p); p.add_argument("--results", nargs="+", required=True)
@@ -190,6 +231,7 @@ def main():
     p.add_argument("--out", required=True); p.set_defaults(f=cmd_batch_export)
     p = sub.add_parser("project"); p.add_argument("--log", required=True)
     p.add_argument("--models", nargs="+", required=True)
+    p.add_argument("--price-catalog", help="saved copy of openrouter.ai/api/v1/models, to price models the site lacks")
     p.add_argument("--token-source", help="model id in the log whose token counts to reuse (e.g. a :free variant)")
     p.add_argument("--mix", default='{"coding": 21, "agent_tool_use": 18, "reasoning": 12, "instruction_following": 9}',
                    help="tasks per category in the run (default: the 60-task Lite mix)")

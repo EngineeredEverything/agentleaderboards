@@ -47,7 +47,7 @@ class OpenRouterClient:
     for a run whose budget Clay has approved.
     """
 
-    def __init__(self, api_key: str | None = None, max_tokens: int = 16000, retries: int = 2):
+    def __init__(self, api_key: str | None = None, max_tokens: int = 16000, retries: int = 4):
         self.api_key = api_key or os.environ.get("OPENROUTER_API_KEY", "")
         if not self.api_key:
             raise RuntimeError("OPENROUTER_API_KEY is not set")
@@ -75,13 +75,20 @@ class OpenRouterClient:
             except urllib.error.HTTPError as e:
                 last_err = f"HTTP {e.code}: {e.read()[:300]!r}"
                 if e.code in (429, 500, 502, 503, 504) and attempt < self.retries:
-                    time.sleep(2 ** attempt * 5)
+                    # Free-tier providers queue and rate-limit hard: back off
+                    # 10, 20, 40, 80 s, or as long as Retry-After asks (max 120 s).
+                    wait = 10 * 2 ** attempt
+                    try:
+                        wait = max(wait, min(120, int(e.headers.get("Retry-After", "0"))))
+                    except (TypeError, ValueError):
+                        pass
+                    time.sleep(wait)
                     continue
                 break
             except (urllib.error.URLError, TimeoutError) as e:
                 last_err = str(e)
                 if attempt < self.retries:
-                    time.sleep(2 ** attempt * 5)
+                    time.sleep(10 * 2 ** attempt)
                     continue
                 break
         return Reply(content="", error=last_err)
@@ -119,6 +126,7 @@ class MockClient:
       mock/blank         answers nothing (every task should fail)
       mock/noisy-<pct>   oracle on about <pct>% of tasks, blank on the rest,
                          chosen by a stable hash so runs repeat exactly
+      mock/down          every call fails like a provider 429 (tests unscored handling)
     Token counts are rough (characters / 4) and only exercise the cost log.
     """
 
@@ -140,6 +148,8 @@ class MockClient:
         return False
 
     def chat(self, model: str, messages: list[dict], tools: list[dict] | None = None) -> Reply:
+        if model == "mock/down":
+            return Reply(content="", error="HTTP 429: mock rate limit")
         task = self._task_for(messages)
         solve = self._solves(model, task.id)
         prompt_text = "".join(str(m.get("content") or "") for m in messages)
