@@ -103,7 +103,7 @@ var nx=parseFloat(x),ny=parseFloat(y);
 var c=(!isNaN(nx)&&!isNaN(ny))?nx-ny:String(x).localeCompare(String(y));
 return asc?c:-c;}).forEach(function(r){tb.appendChild(r);});});});`;
 
-function layout(title, desc, active, body, data) {
+function layout(title, desc, active, body, data, canonicalPath, extraHead = '') {
   const nav = [
     ['index.html', 'Models', 'models'],
     ['router.html', 'Which model?', 'router'],
@@ -111,7 +111,11 @@ function layout(title, desc, active, body, data) {
     ['methodology.html', 'Methodology', 'methodology'],
     ['api.html', 'API & Bots', 'api'],
   ].map(([href, label, key]) => `<a class="item${key === active ? ' on' : ''}" href="/${href}">${label}</a>`).join('');
-  const canonical = { models: '', router: 'router.html', frameworks: 'frameworks.html', methodology: 'methodology.html', api: 'api.html', conflicts: 'conflicts.html' }[active];
+  // Every page states its own URL. Pages that borrow a nav section (task pages,
+  // embed, badges, compare) must pass canonicalPath, or search engines fold them
+  // into the section's main page and never index them.
+  const canonical = canonicalPath ?? { models: '', router: 'router.html', frameworks: 'frameworks.html', methodology: 'methodology.html', api: 'api.html', conflicts: 'conflicts.html' }[active];
+  const url = `https://agentleaderboards.com/${canonical ?? ''}`;
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -120,10 +124,16 @@ function layout(title, desc, active, body, data) {
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(desc)}">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
-<link rel="canonical" href="https://agentleaderboards.com/${canonical ?? ''}">
+<link rel="canonical" href="${esc(url)}">
 <link rel="alternate" type="text/markdown" href="https://agentleaderboards.com/leaderboard.md">
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(desc)}">
+<meta property="og:url" content="${esc(url)}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AgentLeaderboards">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="${esc(title)}">
+<meta name="twitter:description" content="${esc(desc)}">${extraHead}
 <meta name="robots" content="index,follow">
 <style>${CSS}</style>
 </head>
@@ -132,6 +142,7 @@ function layout(title, desc, active, body, data) {
 ${body}
 <footer><div class="wrap">
 <p>AgentLeaderboards — live, source-linked standings for AI models and agent frameworks. Data refreshed daily; generated ${esc(day(data.generated_at))} UTC.</p>
+<p style="margin-top:6px"><a href="/compare/">Compare models and agents</a> · <a href="/changes.html">What moved this week</a> · <a href="/badges.html">Rank badges</a> · <a href="/embed.html">Embed a leaderboard</a></p>
 <p style="margin-top:6px">Machine-readable: <a href="/api/v1/index.json">JSON API</a> · <a href="/llms.txt">llms.txt</a> · <a href="/leaderboard.md">leaderboard.md</a> · <a href="/.well-known/agent.json">agent.json</a>. Free with attribution.</p>
 <p style="margin-top:6px">Disclosure: <a href="https://gcrab.com">gcrab</a>, listed on the frameworks page, is built by this site's operators, and links marked Affiliate earn us a commission. Neither affects any ranking — see our <a href="/conflicts.html">conflicts of interest</a> page for both and every source's known bias. Free to reuse with attribution.</p>
 </div></footer>
@@ -552,7 +563,21 @@ function taskPage(d, r) {
 </div>`;
   return layout(`Best AI model for ${r.label.toLowerCase()} (${day(d.generated_at).slice(0, 7)}) — AgentLeaderboards`,
     `Which AI model is best for ${r.label.toLowerCase()}? Ranked by measured capability against live per-token pricing, with a Pareto frontier and a free JSON API. Updated daily.`,
-    'router', body, d);
+    'router', body, d, `best-model-for-${r.task}.html`, itemListLd(r));
+}
+
+// schema.org ItemList of the top models on a task page. Ordinary search hygiene:
+// it does not measurably raise AI-assistant citations, but it lets search
+// engines read the ranking without parsing the table.
+function itemListLd(r) {
+  const ld = {
+    '@context': 'https://schema.org', '@type': 'ItemList',
+    name: `Best AI model for ${r.label.toLowerCase()}`,
+    itemListOrder: 'https://schema.org/ItemListOrderDescending',
+    numberOfItems: Math.min(10, r.models.length),
+    itemListElement: r.models.slice(0, 10).map((m, i) => ({ '@type': 'ListItem', position: i + 1, name: m.name })),
+  };
+  return `\n<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>`;
 }
 
 /**
@@ -625,7 +650,7 @@ function upd(){
 t.addEventListener('change',upd);n.addEventListener('input',upd);upd();
 })();
 </script>`;
-  return layout('Embed a Leaderboard — AgentLeaderboards', 'Free embeddable, self-updating AI model capability-vs-cost tables for your site. Attribution link required, nothing else.', 'api', body, d);
+  return layout('Embed a Leaderboard — AgentLeaderboards', 'Free embeddable, self-updating AI model capability-vs-cost tables for your site. Attribution link required, nothing else.', 'api', body, d, 'embed.html');
 }
 
 function affiliateDisclosure() {
@@ -961,11 +986,11 @@ Sitemap: https://agentleaderboards.com/sitemap.xml
 `;
 }
 
-function sitemap(d) {
+function sitemap(d, extra = []) {
   const today = day(d.generated_at);
   const taskPages = Object.values(d.routes ?? {}).map(r => `best-model-for-${r.task}.html`);
   const urls = ['', 'router.html', 'frameworks.html', 'methodology.html', 'conflicts.html', 'api.html',
-    ...taskPages, 'llms.txt', 'leaderboard.md']
+    ...taskPages, ...extra, 'llms.txt', 'leaderboard.md']
     .map(u => `  <url><loc>https://agentleaderboards.com/${u}</loc><lastmod>${today}</lastmod><changefreq>daily</changefreq></url>`).join('\n');
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
@@ -974,4 +999,4 @@ ${urls}
 `;
 }
 
-module.exports = { indexPage, routerPage, taskPage, conflictsPage, routerMd, embedWidget, embedIndexPage, frameworksPage, methodologyPage, apiPage, llmsTxt, leaderboardMd, agentManifest, robotsTxt, sitemap };
+module.exports = { layout, esc, num, usd, day, ctx, indexPage, routerPage, taskPage, conflictsPage, routerMd, embedWidget, embedIndexPage, frameworksPage, methodologyPage, apiPage, llmsTxt, leaderboardMd, agentManifest, robotsTxt, sitemap };
