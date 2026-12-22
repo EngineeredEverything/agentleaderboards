@@ -217,6 +217,13 @@ const data = {
   usage_rankings: usage,
 };
 
+// Provenance, so any archived day can be traced to the code that built it.
+data.build = (() => {
+  let commit = null;
+  try { commit = require('child_process').execSync('git rev-parse HEAD', { cwd: ROOT, stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim() || null; } catch { /* not a git checkout */ }
+  return { commit, schema_version: require('./machine').SCHEMA_VERSION, node: process.version };
+})();
+
 write('data/leaderboard.json', JSON.stringify(data, null, 2));
 
 // Machine endpoints (static JSON, CORS added by nginx)
