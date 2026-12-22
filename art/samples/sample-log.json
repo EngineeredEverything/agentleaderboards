@@ -1,0 +1,67 @@
+{
+  "cap_usd": 1,
+  "spent_usd": 0.1635,
+  "prompt": "A single original character for an illustrated mountaineering tapestry: \"The Cartographer\", a brass-and-enamel clockwork automaton climber. It wears a domed helmet and a terracotta jacket with a map case at the hip and a small notebook in its chest pocket. It stands mid-step on nothing, studying an unfolded route map in both hands, a small brass compass hanging from its harness. Its face is a round lens with a few stitched lines giving a calm, focused expression. Full body, three-quarter view, centred, generous empty margin all round. Style: embroidered tapestry and engraved lithograph on ivory linen. Navy thread linework with fine hatching, raised satin-stitch fills in terracotta, ochre and glacier blue, visible woven texture. Plain flat ivory linen background only, no scenery, no ground, no shadow, no border. No text, no letters, no numbers, no logos, no emblems, no starbursts, no crab or animal shapes.",
+  "calls": [
+    {
+      "family": "openai",
+      "model": "openai/gpt-5.4-image-2",
+      "status": 200,
+      "cost": 0.023368,
+      "files": [
+        "cartographer-openai-1.png"
+      ],
+      "usage": {
+        "prompt_tokens": 206,
+        "completion_tokens": 724,
+        "total_tokens": 930,
+        "cost": 0.023368,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.023368,
+          "upstream_inference_prompt_cost": 0.001648,
+          "upstream_inference_completions_cost": 0.02172
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 724
+        }
+      }
+    },
+    {
+      "family": "google",
+      "model": "google/gemini-3-pro-image",
+      "status": 200,
+      "cost": 0.140112,
+      "files": [
+        "cartographer-google-1.png"
+      ],
+      "usage": {
+        "prompt_tokens": 198,
+        "completion_tokens": 1563,
+        "total_tokens": 1761,
+        "cost": 0.140112,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.140112,
+          "upstream_inference_prompt_cost": 0.000396,
+          "upstream_inference_completions_cost": 0.139716
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 221,
+          "image_tokens": 1120
+        }
+      }
+    }
+  ],
+  "ran_at": "2026-12-22T10:58:23.998Z"
+}
