@@ -166,14 +166,25 @@ function badge(x, y, n, r) {
  * Deterministic headline and facts. Only verified changes are reported: with
  * no snapshot a week old, nothing is said about movement.
  */
+// Score points in the board's own units. Elo boards: Elo points. Agent boards
+// publish Arena's agent score (an effect vs the average model, 0 = average, can
+// be negative), so a share of the leader's score is not a strength; we report
+// differences only, x100 so they read as whole points.
+const isEloBoard = (r) => String(r.capability_metric?.scale || '').startsWith('Elo');
+const pts = (r, diff) => Math.round(isEloBoard(r) ? diff : diff * 100);
+const winVsLeader = (s, lead) => 1 / (1 + Math.pow(10, (lead - s) / 400));
+
 function story(list, r, prev, d) {
   const lead = list[0], second = list[1];
-  const gap = second ? Math.round(100 - second.strength) : null;
+  const gap = second ? pts(r, lead.score - second.score) : null;
+  const behind = (c) => isEloBoard(r)
+    ? `would win about ${Math.round(winVsLeader(c.score, lead.score) * 100)}% of head-to-head votes against ${lead.name}`
+    : `is ${pts(r, lead.score - c.score)} points behind ${lead.name} on Arena's agent score`;
   const tied = !!(second && second.ciUpper != null && lead.ciLower != null && second.ciUpper >= lead.ciLower);
   const hasHist = !!prev;
   const oldLeader = prev?.models?.[0] || null;
   const mover = list.filter(c => c.move > 0).sort((a, b) => b.move - a.move || a.rank - b.rank)[0] || null;
-  const gainer = hasHist ? list.filter(c => c.oldStrength != null && c.strength - c.oldStrength >= 1).sort((a, b) => (b.strength - b.oldStrength) - (a.strength - a.oldStrength))[0] || null : null;
+  const gainer = hasHist ? list.filter(c => c.oldScore != null && pts(r, c.score - c.oldScore) >= 1).sort((a, b) => (b.score - b.oldScore) - (a.score - a.oldScore))[0] || null : null;
   const newcomer = list.slice(0, 5).find(c => c.isNew);
   const label = r.label.toLowerCase();
   let headline, deck;
@@ -182,7 +193,7 @@ function story(list, r, prev, d) {
     deck = `${lead.name} now leads ${label}, displacing ${oldLeader.name} since last week.`;
   } else if (mover && mover.move >= 2) {
     headline = `${mover.name} climbs ${mover.move} places.`;
-    deck = `Now #${mover.rank} for ${label}, at ${Math.round(mover.strength)}% of ${lead.name}'s strength.`;
+    deck = `Now #${mover.rank} for ${label}. It ${behind(mover)}.`;
   } else if (newcomer && newcomer !== lead) {
     headline = `${newcomer.name} arrives near the top.`;
     deck = `Released in the last three weeks, it already ranks #${newcomer.rank} for ${label}.`;
@@ -191,16 +202,16 @@ function story(list, r, prev, d) {
     deck = `${second.name} is within the margin of error of the leader for ${label}.`;
   } else {
     headline = `${lead.name} holds the summit.`;
-    deck = second ? `It leads ${label}; ${second.name} is ${gap} points behind.` : `It leads ${label}.`;
+    deck = second ? `It leads ${label}; ${second.name} is ${gap} points behind${isEloBoard(r) ? ' in Elo' : ''}.` : `It leads ${label}.`;
   }
   return {
     headline, deck,
     facts: [
       ['LEADER', lead.name],
       ['GAP TO 2ND', second ? (tied ? `${gap} pts, statistical tie` : `${gap} pts to ${second.name}`) : '—'],
-      ['GAINING', gainer ? `${gainer.name} +${Math.round(gainer.strength - gainer.oldStrength)} pts` : (hasHist ? 'No gains this week' : 'Tracking starts soon')],
+      ['GAINING', gainer ? `${gainer.name} +${pts(r, gainer.score - gainer.oldScore)} pts this week` : (hasHist ? 'No gains this week' : 'Tracking starts soon')],
       ['BIGGEST MOVE', mover ? `${mover.name} ▲${mover.move}` : (hasHist ? 'No rank changes' : 'Tracking starts soon')],
-      ['MEASURED', `${shortDate(r.capability_metric.published)} votes, built ${shortDate(d.generated_at)}`],
+      ['MEASURED', `Arena data ${shortDate(r.capability_metric.published)}, built ${shortDate(d.generated_at)}`],
     ],
   };
 }
@@ -433,6 +444,7 @@ function boardClimbers(d, task, previous) {
         id: m.id, name: m.name, provider: m.provider, rank: i + 1,
         score: m.capability.score, ciLower: m.capability.ci_lower ?? null, ciUpper: m.capability.ci_upper ?? null,
         strength: (m.capability.retention_vs_leader / parity) * 100,
+        oldScore: om?.capability?.score ?? null,
         oldStrength: om?.capability?.retention_vs_leader != null ? (om.capability.retention_vs_leader / oldParity) * 100 : null,
         price: m.price?.blended_per_mtok ?? null,
         move: j >= 0 ? j - i : 0, oldRank: j >= 0 ? j + 1 : null, isNew: !!isNew, isValue: m.id === valueId && i > 0,
@@ -445,7 +457,7 @@ const standing = (c, i) => `${c.name} (${c.provider}), ${i ? `${Math.round(c.str
 function sceneOpts(d, r, climbers, previous, extra) {
   const date = String(d.generated_at).slice(0, 10);
   const n = extra.layout === 'narrow' ? NARROW.n : WIDE.n;
-  const st = story(climbers.slice(0, 10), r, previous?.routes?.[r.task] || null, d);
+  const st = story(climbers.slice(0, NARROW.n), r, previous?.routes?.[r.task] || null, d);
   return {
     route: r, date, story: st,
     title: `The Ascent, ${r.label}, ${date}: ${st.headline}`,
