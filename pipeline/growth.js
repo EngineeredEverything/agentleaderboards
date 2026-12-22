@@ -290,13 +290,24 @@ function buildCompare(d) {
 
 // ---------------------------------------------------------------- what moved
 
+// Daily snapshots are YYYY-MM-DD.json; run.sh gzips those older than 30 days
+// (YYYY-MM-DD.json.gz). Both are read; nothing is ever deleted.
 function loadHistory(root, generatedAt, daysBack) {
   const dir = path.join(root, 'data', 'history');
   if (!fs.existsSync(dir)) return null;
   const target = new Date(new Date(generatedAt).getTime() - daysBack * 86400e3).toISOString().slice(0, 10);
-  const files = fs.readdirSync(dir).filter(f => /^\d{4}-\d{2}-\d{2}\.json$/.test(f) && f.slice(0, 10) <= target).sort();
+  const files = fs.readdirSync(dir).filter(f => /^\d{4}-\d{2}-\d{2}\.json(\.gz)?$/.test(f) && f.slice(0, 10) <= target)
+    .sort((a, b) => a.slice(0, 10) < b.slice(0, 10) ? -1 : a.slice(0, 10) > b.slice(0, 10) ? 1 : (a.endsWith('.gz') ? -1 : 1));
   if (!files.length) return null;
-  try { return JSON.parse(fs.readFileSync(path.join(dir, files[files.length - 1]), 'utf8')); } catch { return null; }
+  return readSnapshot(path.join(dir, files[files.length - 1]));
+}
+
+function readSnapshot(file) {
+  try {
+    let buf = fs.readFileSync(file);
+    if (file.endsWith('.gz')) buf = require('zlib').gunzipSync(buf);
+    return JSON.parse(buf.toString('utf8'));
+  } catch { return null; }
 }
 
 function diff(cur, old) {
@@ -376,4 +387,4 @@ function buildGrowth(d, write, root) {
   return ['changes.html', 'badges.html', 'embed.html', ...cmp.pages.map(p => p.path.replace(/index\.html$/, ''))];
 }
 
-module.exports = { buildGrowth, badgeSvg, slug, loadHistory };
+module.exports = { buildGrowth, badgeSvg, slug, loadHistory, readSnapshot };

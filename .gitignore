@@ -5,3 +5,5 @@ node_modules/
 
 # Daily snapshots archived by pipeline/run.sh on the server (about 90 MB and growing); kept out of git
 data/history/
+# Raw source archive written by pipeline/run.sh on the server (about 0.7 MB a day); kept out of git
+data/archive/
