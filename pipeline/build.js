@@ -9,6 +9,9 @@ const config = require('./config');
 const templates = require('./templates');
 const matcher = require('./match');
 const router = require('./router');
+const growth = require('./growth');
+const hero = require('./hero');
+const modelPages = require('./models');
 
 const ROOT = path.join(__dirname, '..');
 const SRC_DIR = path.join(ROOT, 'data', 'sources');
@@ -214,6 +217,13 @@ const data = {
   usage_rankings: usage,
 };
 
+// Provenance, so any archived day can be traced to the code that built it.
+data.build = (() => {
+  let commit = null;
+  try { commit = require('child_process').execSync('git rev-parse HEAD', { cwd: ROOT, stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim() || null; } catch { /* not a git checkout */ }
+  return { commit, schema_version: require('./machine').SCHEMA_VERSION, node: process.version };
+})();
+
 write('data/leaderboard.json', JSON.stringify(data, null, 2));
 
 // Machine endpoints (static JSON, CORS added by nginx)
@@ -253,9 +263,15 @@ if (usage) write('api/v1/usage.json', JSON.stringify({
   note: 'Models ranked by real usage share within each category on OpenRouter — revealed preference, not capability.',
   categories: usage,
 }));
+// OpenAPI spec and CSV downloads (see machine.js).
+const machine = require('./machine');
+machine.buildMachine(data, write);
 write('api/v1/index.json', JSON.stringify({
   name: 'AgentLeaderboards API',
   version: 'v1',
+  schema_version: machine.SCHEMA_VERSION,
+  generated_at: data.generated_at,
+  openapi: '/api/v1/openapi.json',
   base: config.siteUrl + '/api/v1/',
   auth: 'none',
   cors: '*',
@@ -266,7 +282,20 @@ write('api/v1/index.json', JSON.stringify({
     '/api/v1/models.json': 'Frontier models with live pricing, context, modalities, tool-calling support',
     '/api/v1/frameworks.json': 'Agent framework standings with live GitHub metrics',
     '/api/v1/swebench.json': 'SWE-bench leaderboard extracts (Verified, Lite, Multilingual, bash-only)',
+    '/api/v1/route/index.json': 'Per-task routing: every task board, what it measures, current picks',
+    '/api/v1/route/{task}.json': 'One task board: ranked models with score, confidence interval, price, Pareto frontier, picks',
+    '/api/v1/route/all.json': 'Every task board in one fetch',
+    '/api/v1/usage.json': 'Usage share per category on OpenRouter (popularity, not capability)',
+    '/api/v1/changes.json': 'What moved over 7 and 30 days: new leaders, climbers, new models, price changes',
+    '/api/v1/badges.json': 'Rank badge catalog for READMEs and model cards',
+    '/api/v1/openapi.json': 'OpenAPI 3.1 description of this API',
+    '/api/v1/status.json': 'Freshness of every source and its evidence class (verified, third-party measured, vendor reported)',
   },
+  downloads: {
+    '/api/v1/models.csv': 'All tracked models as CSV',
+    '/api/v1/route/{task}.csv': 'One task board as CSV',
+  },
+  task_ids: Object.keys(routes),
   other_machine_endpoints: { '/llms.txt': 'LLM-oriented site summary', '/leaderboard.md': 'Full leaderboard as markdown', '/.well-known/agent.json': 'Agent manifest' },
 }, null, 2));
 
@@ -280,8 +309,19 @@ write('md/index.md', templates.leaderboardMd(data));
 write('md/router.md', templates.routerMd(data, routes));
 write('.well-known/agent.json', JSON.stringify(templates.agentManifest(data), null, 2));
 write('robots.txt', templates.robotsTxt());
-write('sitemap.xml', templates.sitemap(data));
-write('index.html', templates.indexPage(data));
+// IndexNow ownership file, only when the key is configured (see indexnow.js).
+if (/^[A-Za-z0-9-]{8,128}$/.test(process.env.INDEXNOW_KEY || '')) write(`${process.env.INDEXNOW_KEY}.txt`, process.env.INDEXNOW_KEY);
+// Badges, comparison pages and the "what moved" page: built for sharing and links.
+const growthPaths = Object.keys(routes).length ? growth.buildGrowth(data, write, ROOT) : [];
+// One page per model, linked from every model name on the homepage.
+const modelPaths = modelPages.buildModelPages(data, write, growthPaths.filter(p => p.startsWith('compare/') && p.endsWith('.html')));
+write('sitemap.xml', templates.sitemap(data, [...growthPaths, ...modelPaths]));
+// The climb: homepage hero drawn from today's agent board, plus a standalone
+// SVG per board. Rank arrows compare with the newest daily snapshot that is at
+// least 7 days old, when the server's history archive has one.
+const weekAgo = growth.loadHistory(ROOT, data.generated_at, 7);
+hero.buildHeroFiles(data, write, weekAgo);
+write('index.html', templates.indexPage(data, hero.heroInline(data, 'agentic', weekAgo) + modelPages.modelPanel(data)));
 write('frameworks.html', templates.frameworksPage(data));
 write('methodology.html', templates.methodologyPage(data));
 write('conflicts.html', templates.conflictsPage(data));

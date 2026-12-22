@@ -1,0 +1,14 @@
+cff-version: 1.2.0
+message: "If you use these rankings or this data, please cite it as below and link to https://agentleaderboards.com."
+title: "AgentLeaderboards: daily rankings of AI models and agent frameworks"
+type: dataset
+authors:
+  - name: "AgentLeaderboards"
+url: "https://agentleaderboards.com"
+repository-code: "https://github.com/EngineeredEverything/agentleaderboards"
+abstract: "Daily, source-linked capability-versus-cost rankings for AI models across task types, plus agent frameworks with GitHub adoption and SWE-bench results. Every metric carries its public source URL and retrieved-at time; missing values are null, never estimated."
+keywords:
+  - AI models
+  - LLM leaderboard
+  - AI agents
+  - model routing

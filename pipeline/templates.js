@@ -10,6 +10,10 @@ const num = n => n == null ? '—' : n.toLocaleString('en-US');
 const usd = n => n == null ? '—' : (n === 0 ? 'free' : '$' + n.toFixed(2));
 const day = iso => iso ? String(iso).slice(0, 10) : '—';
 const ctx = n => n == null ? '—' : n >= 1e6 ? (n / 1e6) + 'M' : Math.round(n / 1000) + 'K';
+// Same rule as growth.js slug(): a model's page lives at /model/<modelSlug(id)>.html.
+const modelSlug = id => String(id).toLowerCase().replace(/[^a-z0-9.]+/g, '-').replace(/^-|-$/g, '');
+// A model name that opens the model's page, or its details panel on the homepage.
+const modelLink = m => `<a href="/model/${modelSlug(m.id)}.html" data-model="${esc(m.id)}">${esc(m.name)}</a>`;
 
 const CSS = `
 :root{--bg:#0d1117;--panel:#161b22;--panel2:#1c2330;--border:#2d333b;--text:#e6edf3;--muted:#8b949e;--accent:#f0b429;--accent2:#58a6ff;--good:#3fb950}
@@ -27,6 +31,7 @@ h1{font-size:2rem;line-height:1.25;margin-bottom:12px}
 h2{font-size:1.35rem;margin:38px 0 6px}
 h3{font-size:1.05rem;margin:22px 0 6px}
 .sub{color:var(--muted);max-width:72ch}
+.answer{font-size:1.08rem;max-width:72ch;margin:0 0 10px}
 .stamp{display:inline-block;margin-top:14px;padding:5px 12px;border:1px solid var(--border);border-radius:20px;background:var(--panel);color:var(--muted);font-size:.85rem}
 .stamp b{color:var(--good);font-weight:600}
 .src{color:var(--muted);font-size:.82rem;margin:6px 0 0}
@@ -92,6 +97,13 @@ pre code{background:none;padding:0}
 footer{margin-top:56px;padding:26px 0 40px;border-top:1px solid var(--border);color:var(--muted);font-size:.88rem}
 ul{padding-left:22px}li{margin:4px 0}
 section{margin-top:8px}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+/* ranking-driven hero scene (pipeline/hero.js) */
+.climb-fig{margin:22px 0 0}
+.climb{display:block;width:100%;height:auto;border:1px solid var(--border);border-radius:12px}
+.climb-narrow{display:none}
+.climb-fig figcaption{max-width:80ch}
+@media (max-width:640px){.climb-wide{display:none}.climb-narrow{display:block}}
 `;
 
 const SORT_JS = `document.querySelectorAll('th.sort').forEach(function(th){th.addEventListener('click',function(){
@@ -103,7 +115,7 @@ var nx=parseFloat(x),ny=parseFloat(y);
 var c=(!isNaN(nx)&&!isNaN(ny))?nx-ny:String(x).localeCompare(String(y));
 return asc?c:-c;}).forEach(function(r){tb.appendChild(r);});});});`;
 
-function layout(title, desc, active, body, data) {
+function layout(title, desc, active, body, data, canonicalPath, extraHead = '') {
   const nav = [
     ['index.html', 'Models', 'models'],
     ['router.html', 'Which model?', 'router'],
@@ -111,7 +123,11 @@ function layout(title, desc, active, body, data) {
     ['methodology.html', 'Methodology', 'methodology'],
     ['api.html', 'API & Bots', 'api'],
   ].map(([href, label, key]) => `<a class="item${key === active ? ' on' : ''}" href="/${href}">${label}</a>`).join('');
-  const canonical = { models: '', router: 'router.html', frameworks: 'frameworks.html', methodology: 'methodology.html', api: 'api.html', conflicts: 'conflicts.html' }[active];
+  // Every page states its own URL. Pages that borrow a nav section (task pages,
+  // embed, badges, compare) must pass canonicalPath, or search engines fold them
+  // into the section's main page and never index them.
+  const canonical = canonicalPath ?? { models: '', router: 'router.html', frameworks: 'frameworks.html', methodology: 'methodology.html', api: 'api.html', conflicts: 'conflicts.html' }[active];
+  const url = `https://agentleaderboards.com/${canonical ?? ''}`;
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -120,18 +136,32 @@ function layout(title, desc, active, body, data) {
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(desc)}">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
-<link rel="canonical" href="https://agentleaderboards.com/${canonical ?? ''}">
+<link rel="canonical" href="${esc(url)}">
 <link rel="alternate" type="text/markdown" href="https://agentleaderboards.com/leaderboard.md">
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(desc)}">
-<meta name="robots" content="index,follow">
+<meta property="og:url" content="${esc(url)}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AgentLeaderboards">
+<meta property="og:image" content="https://agentleaderboards.com/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="AgentLeaderboards: which AI model or agent is best, and what it costs">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://agentleaderboards.com/og.png">
+<meta name="twitter:title" content="${esc(title)}">
+<meta name="twitter:description" content="${esc(desc)}">${extraHead}
+<meta name="robots" content="index,follow,max-snippet:-1,max-image-preview:large">
 <style>${CSS}</style>
 </head>
 <body>
 <nav><div class="wrap"><a class="logo" href="/">🏆 Agent<span>Leaderboards</span></a>${nav}<a class="item" href="/llms.txt">llms.txt</a></div></nav>
+<main id="main">
 ${body}
+</main>
 <footer><div class="wrap">
 <p>AgentLeaderboards — live, source-linked standings for AI models and agent frameworks. Data refreshed daily; generated ${esc(day(data.generated_at))} UTC.</p>
+<p style="margin-top:6px"><a href="/compare/">Compare models and agents</a> · <a href="/changes.html">What moved this week</a> · <a href="/badges.html">Rank badges</a> · <a href="/embed.html">Embed a leaderboard</a></p>
 <p style="margin-top:6px">Machine-readable: <a href="/api/v1/index.json">JSON API</a> · <a href="/llms.txt">llms.txt</a> · <a href="/leaderboard.md">leaderboard.md</a> · <a href="/.well-known/agent.json">agent.json</a>. Free with attribution.</p>
 <p style="margin-top:6px">Disclosure: <a href="https://gcrab.com">gcrab</a>, listed on the frameworks page, is built by this site's operators, and links marked Affiliate earn us a commission. Neither affects any ranking — see our <a href="/conflicts.html">conflicts of interest</a> page for both and every source's known bias. Free to reuse with attribution.</p>
 </div></footer>
@@ -265,7 +295,7 @@ function routerPage(d, routes) {
   const cod = routes.coding;
   const staticRows = (cod?.models ?? []).map((m, i) => `
 <tr${cod.pareto_frontier.includes(m.id) ? ' class="spotrow"' : ''}><td class="rank">${i + 1}</td>
-<td class="wide"><b>${esc(m.name)}</b><br><code>${esc(m.id)}</code></td><td>${esc(m.provider)}</td>
+<td class="wide"><b>${modelLink(m)}</b><br><code>${esc(m.id)}</code></td><td>${esc(m.provider)}</td>
 <td class="r">${Math.round(m.capability.score)}</td>
 <td class="r">${Math.round((m.capability.retention_vs_leader / cod.retention.parity_value) * 100)}%</td>
 <td class="r">${usd(m.price.blended_per_mtok)}</td><td class="r">${ctx(m.context_length)}</td>
@@ -387,10 +417,10 @@ function answerCards(d) {
 <div class="answers">${out}</div></section>` : '';
 }
 
-function indexPage(d) {
+function indexPage(d, heroHtml = '') {
   const or = d.sources.openrouter, sw = d.sources.swebench, lm = d.sources.lmarena;
   const newRows = d.new_releases.map(m => `
-<tr><td class="wide"><b>${esc(m.name)}</b></td><td>${esc(m.provider_name)}</td><td data-v="${m.released}">${m.released} <span class="tag new">new</span></td><td class="r">${ctx(m.context_length)}</td><td class="r" data-v="${m.price_input_per_mtok ?? ''}">${usd(m.price_input_per_mtok)}</td><td class="r" data-v="${m.price_output_per_mtok ?? ''}">${usd(m.price_output_per_mtok)}</td></tr>`).join('');
+<tr><td class="wide"><b>${modelLink(m)}</b></td><td>${esc(m.provider_name)}</td><td data-v="${m.released}">${m.released} <span class="tag new">new</span></td><td class="r">${ctx(m.context_length)}</td><td class="r" data-v="${m.price_input_per_mtok ?? ''}">${usd(m.price_input_per_mtok)}</td><td class="r" data-v="${m.price_output_per_mtok ?? ''}">${usd(m.price_output_per_mtok)}</td></tr>`).join('');
 
   const modelRows = d.models.map(m => {
     const cod = m.capability?.coding, gen = m.capability?.general, aa = m.artificial_analysis;
@@ -421,6 +451,7 @@ function indexPage(d) {
 <h1>Which AI model or agent should you use?</h1>
 <p class="sub">Live standings for ${d.counts.models} frontier models and ${d.counts.frameworks} agent frameworks — capability measured on the kind of work you're actually doing, priced against what it costs per million tokens. Every number links to its public source, and anything we can't source is left blank instead of estimated.</p>
 <p class="stamp">Auto-refreshed daily · last update <b>${esc(d.generated_at.slice(0, 16).replace('T', ' '))} UTC</b></p>
+${heroHtml}
 </div></header>
 <div class="wrap">
 
@@ -447,15 +478,13 @@ ${sw.board_last_updated ? `<div class="card note"><b>Read this board with care.<
 <div class="tablewrap"><table><thead><tr><th>#</th><th>Agent + model</th><th class="r">Resolved</th><th>Date</th><th>Status</th></tr></thead><tbody>${swTop}</tbody></table></div>
 <p class="src">Source: <a href="${esc(sw.url)}">${esc(sw.label)}</a> · fetched ${esc(day(sw.retrieved_at))}, <b>board last updated ${esc(sw.board_last_updated ?? '—')}</b> · <a href="/frameworks.html">full top ${d.swebench['Verified']?.top.length ?? 20} + framework standings →</a></p></section>
 
-${gcrabSpotlight(d, true)}
-
 ${affiliateBox()}
 
 <section><h2>Are you an agent?</h2>
 <div class="card">This whole site is machine-readable with no key and open CORS. Ask it a question directly: <code>GET /api/v1/route/coding.json</code> returns the ranked capability-vs-cost table for that task. Also <a href="/llms.txt">/llms.txt</a>, <a href="/leaderboard.md">/leaderboard.md</a>, and <a href="/api/v1/index.json">the full API index</a>. See <a href="/api.html">API &amp; Bots</a>.</div></section>
 </div>
 <script>${TABLE_FILTER_JS}</script>`;
-  return layout('AgentLeaderboards — Which AI Model or Agent Should You Use?', `Live capability-vs-cost rankings for ${d.counts.models} AI models and ${d.counts.frameworks} agent frameworks. Source-linked, refreshed daily, free JSON API for bots.`, 'models', body, d);
+  return layout('AgentLeaderboards — Which AI Model or Agent Should You Use?', `Live capability-vs-cost rankings for ${d.counts.models} AI models and ${d.counts.frameworks} agent frameworks. Source-linked, refreshed daily, free JSON API for bots.`, 'models', body, d, '', siteLd(d));
 }
 
 function frameworksPage(d) {
@@ -530,6 +559,7 @@ function taskPage(d, r) {
   const body = `
 <header class="hero"><div class="wrap">
 <h1>Best AI model for ${esc(r.label.toLowerCase())}</h1>
+${answerLine(d, r)}
 <p class="sub">${esc(r.description)} Ranked by ${esc(r.capability_metric.name)}, priced against live API rates. ${r.model_count} models have a published score on this board.</p>
 <p class="stamp">Capability published <b>${esc(r.capability_metric.published)}</b> · pricing retrieved ${esc(day(d.sources.openrouter.retrieved_at))}</p>
 </div></header>
@@ -552,7 +582,58 @@ function taskPage(d, r) {
 </div>`;
   return layout(`Best AI model for ${r.label.toLowerCase()} (${day(d.generated_at).slice(0, 7)}) — AgentLeaderboards`,
     `Which AI model is best for ${r.label.toLowerCase()}? Ranked by measured capability against live per-token pricing, with a Pareto frontier and a free JSON API. Updated daily.`,
-    'router', body, d);
+    'router', body, d, `best-model-for-${r.task}.html`, itemListLd(r) + breadcrumbLd([['AgentLeaderboards', ''], ['Which model?', 'router.html'], [`Best for ${r.label.toLowerCase()}`, `best-model-for-${r.task}.html`]]));
+}
+
+// One dated sentence that answers the page's question outright, so a person
+// skimming, a search snippet or an assistant quoting us gets the answer first.
+function answerLine(d, r) {
+  const b = r.picks.best_capability, v = r.picks.best_value;
+  if (!b) return '';
+  const val = v && v.id !== b.id ? ` Best value: <b>${esc(v.name)}</b>, at ${v.strength_vs_leader_pct}% of its strength for ${usd(v.blended_per_mtok)} per million tokens against ${usd(b.blended_per_mtok)}.` : '';
+  return `<p class="answer">As of ${esc(day(d.generated_at))}, the strongest model for ${esc(r.label.toLowerCase())} on this board is <b>${esc(b.name)}</b> (${esc(b.provider)}).${val}</p>`;
+}
+
+// JSON-LD helpers. Structured data is not required for AI search (Google, Dec
+// 2026), but it is ordinary SEO hygiene: rich results, breadcrumbs in results,
+// and Google Dataset Search for the API.
+function ldScript(obj) {
+  return `\n<script type="application/ld+json">${JSON.stringify(obj).replace(/</g, '\\u003c')}</script>`;
+}
+function breadcrumbLd(trail) {
+  return ldScript({ '@context': 'https://schema.org', '@type': 'BreadcrumbList',
+    itemListElement: trail.map(([name, p], i) => ({ '@type': 'ListItem', position: i + 1, name, item: `https://agentleaderboards.com/${p}` })) });
+}
+function siteLd(d) {
+  const org = { '@type': 'Organization', '@id': 'https://agentleaderboards.com/#org', name: 'AgentLeaderboards', url: 'https://agentleaderboards.com/', logo: 'https://agentleaderboards.com/favicon.svg' };
+  return ldScript({ '@context': 'https://schema.org', '@graph': [
+    org,
+    { '@type': 'WebSite', '@id': 'https://agentleaderboards.com/#site', name: 'AgentLeaderboards', url: 'https://agentleaderboards.com/', publisher: { '@id': org['@id'] } },
+    { '@type': 'Dataset', name: 'AgentLeaderboards: AI model and agent framework rankings',
+      description: `Daily capability-versus-cost rankings for ${d.counts.models} AI models across ${d.counts.routing_tasks} task types, plus ${d.counts.frameworks} agent frameworks with GitHub adoption and SWE-bench results. Every metric carries its public source URL and retrieved-at time; missing values are null, never estimated.`,
+      url: 'https://agentleaderboards.com/api.html', creator: { '@id': org['@id'] }, isAccessibleForFree: true,
+      license: 'https://agentleaderboards.com/api.html', dateModified: d.generated_at,
+      keywords: ['AI models', 'LLM leaderboard', 'AI agents', 'model routing', 'LLM pricing'],
+      distribution: [
+        { '@type': 'DataDownload', encodingFormat: 'application/json', contentUrl: 'https://agentleaderboards.com/api/v1/leaderboard.json' },
+        { '@type': 'DataDownload', encodingFormat: 'text/markdown', contentUrl: 'https://agentleaderboards.com/leaderboard.md' },
+        { '@type': 'DataDownload', encodingFormat: 'text/csv', contentUrl: 'https://agentleaderboards.com/api/v1/models.csv' },
+      ] },
+  ] });
+}
+
+// schema.org ItemList of the top models on a task page. Ordinary search hygiene:
+// it does not measurably raise AI-assistant citations, but it lets search
+// engines read the ranking without parsing the table.
+function itemListLd(r) {
+  const ld = {
+    '@context': 'https://schema.org', '@type': 'ItemList',
+    name: `Best AI model for ${r.label.toLowerCase()}`,
+    itemListOrder: 'https://schema.org/ItemListOrderDescending',
+    numberOfItems: Math.min(10, r.models.length),
+    itemListElement: r.models.slice(0, 10).map((m, i) => ({ '@type': 'ListItem', position: i + 1, name: m.name })),
+  };
+  return ldScript(ld);
 }
 
 /**
@@ -625,7 +706,7 @@ function upd(){
 t.addEventListener('change',upd);n.addEventListener('input',upd);upd();
 })();
 </script>`;
-  return layout('Embed a Leaderboard — AgentLeaderboards', 'Free embeddable, self-updating AI model capability-vs-cost tables for your site. Attribution link required, nothing else.', 'api', body, d);
+  return layout('Embed a Leaderboard — AgentLeaderboards', 'Free embeddable, self-updating AI model capability-vs-cost tables for your site. Attribution link required, nothing else.', 'api', body, d, 'embed.html');
 }
 
 function affiliateDisclosure() {
@@ -809,6 +890,10 @@ ${answers}
 - [SWE-bench JSON](https://agentleaderboards.com/api/v1/swebench.json): Verified/Lite/Multilingual/bash-only extracts
 - [Usage JSON](https://agentleaderboards.com/api/v1/usage.json): which models people actually route to per category (popularity, not capability)
 - [Markdown mirror](https://agentleaderboards.com/leaderboard.md): all tables as plain markdown
+- [OpenAPI 3.1 spec](https://agentleaderboards.com/api/v1/openapi.json): every endpoint and payload shape, for tool builders
+- [Models CSV](https://agentleaderboards.com/api/v1/models.csv) and per-task CSVs at /api/v1/route/{task}.csv: for spreadsheets and notebooks
+- [Status JSON](https://agentleaderboards.com/api/v1/status.json): how fresh each source is, and whether each number is third-party measured or vendor reported
+- [What moved JSON](https://agentleaderboards.com/api/v1/changes.json): new leaders, climbers, new models and price changes over 7 and 30 days
 
 ## Current snapshot
 
@@ -825,6 +910,9 @@ ${topFw}
 - [Agent framework standings](https://agentleaderboards.com/frameworks.html): OpenClaw, Hermes Agent, Claude Code, Codex, and more
 - [Methodology](https://agentleaderboards.com/methodology.html): sources, model-identity matching rules, verification policy
 - [Conflicts of interest](https://agentleaderboards.com/conflicts.html): what we have a stake in and every source's known bias
+- [Compare two models or agents](https://agentleaderboards.com/compare/): head-to-head pages for the top models and coding agents
+- [What moved this week](https://agentleaderboards.com/changes.html): dated changes in the rankings
+- [Rank badges](https://agentleaderboards.com/badges.html): SVG badges for READMEs and model cards
 - [API docs](https://agentleaderboards.com/api.html)
 
 ## How to cite
@@ -944,7 +1032,11 @@ function robotsTxt() {
   // it injects Disallow: / for these same bots ABOVE this file at the edge.
   const aiBots = ['OAI-SearchBot', 'ChatGPT-User', 'GPTBot', 'ClaudeBot', 'Claude-Web',
     'anthropic-ai', 'PerplexityBot', 'Perplexity-User', 'Google-Extended', 'Applebot-Extended',
-    'Amazonbot', 'Bytespider', 'CCBot', 'meta-externalagent', 'cohere-ai', 'Diffbot', 'Timpibot'];
+    'Amazonbot', 'Bytespider', 'CCBot', 'meta-externalagent', 'cohere-ai', 'Diffbot', 'Timpibot',
+    // Search and user-triggered fetchers named in SEJ's Nov 2026 crawler list
+    'Claude-SearchBot', 'Claude-User', 'Bingbot', 'Applebot', 'Google-Agent', 'meta-webindexer',
+    'meta-externalfetcher', 'Amzn-SearchBot', 'Amzn-User', 'DuckAssistBot', 'MistralAI-Index',
+    'MistralAI-User', 'ExaSearchBot', 'GrokBot-LinkPreview'];
   const aiStanzas = aiBots.map(ua => `User-agent: ${ua}\nAllow: /\nDisallow: /data/sources/`).join('\n\n');
   return `# AgentLeaderboards — all crawlers welcome, including AI/LLM bots.
 # Machine-readable data: /llms.txt, /leaderboard.md, /api/v1/index.json
@@ -961,11 +1053,11 @@ Sitemap: https://agentleaderboards.com/sitemap.xml
 `;
 }
 
-function sitemap(d) {
+function sitemap(d, extra = []) {
   const today = day(d.generated_at);
   const taskPages = Object.values(d.routes ?? {}).map(r => `best-model-for-${r.task}.html`);
   const urls = ['', 'router.html', 'frameworks.html', 'methodology.html', 'conflicts.html', 'api.html',
-    ...taskPages, 'llms.txt', 'leaderboard.md']
+    ...taskPages, ...extra, 'llms.txt', 'leaderboard.md']
     .map(u => `  <url><loc>https://agentleaderboards.com/${u}</loc><lastmod>${today}</lastmod><changefreq>daily</changefreq></url>`).join('\n');
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
@@ -974,4 +1066,4 @@ ${urls}
 `;
 }
 
-module.exports = { indexPage, routerPage, taskPage, conflictsPage, routerMd, embedWidget, embedIndexPage, frameworksPage, methodologyPage, apiPage, llmsTxt, leaderboardMd, agentManifest, robotsTxt, sitemap };
+module.exports = { breadcrumbLd, ldScript, layout, esc, num, usd, day, ctx, modelSlug, modelLink, indexPage, routerPage, taskPage, conflictsPage, routerMd, embedWidget, embedIndexPage, frameworksPage, methodologyPage, apiPage, llmsTxt, leaderboardMd, agentManifest, robotsTxt, sitemap };
