@@ -93,6 +93,13 @@ pre code{background:none;padding:0}
 footer{margin-top:56px;padding:26px 0 40px;border-top:1px solid var(--border);color:var(--muted);font-size:.88rem}
 ul{padding-left:22px}li{margin:4px 0}
 section{margin-top:8px}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+/* ranking-driven hero scene (pipeline/hero.js) */
+.climb-fig{margin:22px 0 0}
+.climb{display:block;width:100%;height:auto;border:1px solid var(--border);border-radius:12px}
+.climb-narrow{display:none}
+.climb-fig figcaption{max-width:80ch}
+@media (max-width:640px){.climb-wide{display:none}.climb-narrow{display:block}}
 `;
 
 const SORT_JS = `document.querySelectorAll('th.sort').forEach(function(th){th.addEventListener('click',function(){
@@ -406,7 +413,7 @@ function answerCards(d) {
 <div class="answers">${out}</div></section>` : '';
 }
 
-function indexPage(d) {
+function indexPage(d, heroHtml = '') {
   const or = d.sources.openrouter, sw = d.sources.swebench, lm = d.sources.lmarena;
   const newRows = d.new_releases.map(m => `
 <tr><td class="wide"><b>${esc(m.name)}</b></td><td>${esc(m.provider_name)}</td><td data-v="${m.released}">${m.released} <span class="tag new">new</span></td><td class="r">${ctx(m.context_length)}</td><td class="r" data-v="${m.price_input_per_mtok ?? ''}">${usd(m.price_input_per_mtok)}</td><td class="r" data-v="${m.price_output_per_mtok ?? ''}">${usd(m.price_output_per_mtok)}</td></tr>`).join('');
@@ -440,6 +447,7 @@ function indexPage(d) {
 <h1>Which AI model or agent should you use?</h1>
 <p class="sub">Live standings for ${d.counts.models} frontier models and ${d.counts.frameworks} agent frameworks — capability measured on the kind of work you're actually doing, priced against what it costs per million tokens. Every number links to its public source, and anything we can't source is left blank instead of estimated.</p>
 <p class="stamp">Auto-refreshed daily · last update <b>${esc(d.generated_at.slice(0, 16).replace('T', ' '))} UTC</b></p>
+${heroHtml}
 </div></header>
 <div class="wrap">
 
@@ -465,8 +473,6 @@ ${d.new_releases.length ? `<section><h2>New releases <span class="tag">last 3 we
 ${sw.board_last_updated ? `<div class="card note"><b>Read this board with care.</b> We re-fetch it every day, but SWE-bench itself has not accepted a new Verified entry since <b>${esc(sw.board_last_updated)}</b> — ${swStale} days ago — so no 2026 frontier model appears here. Since late 2025 its submission policy has been limited to academic teams and established labs, which keeps most commercial agents off it entirely. ${swVer ? `Only ${swVer.maintainer_checked} of ${swVer.maintainer_checked + swVer.submitter_reported} entries were re-run by the maintainers; the rest are submitter-reported.` : ''}</div>` : ''}
 <div class="tablewrap"><table><thead><tr><th>#</th><th>Agent + model</th><th class="r">Resolved</th><th>Date</th><th>Status</th></tr></thead><tbody>${swTop}</tbody></table></div>
 <p class="src">Source: <a href="${esc(sw.url)}">${esc(sw.label)}</a> · fetched ${esc(day(sw.retrieved_at))}, <b>board last updated ${esc(sw.board_last_updated ?? '—')}</b> · <a href="/frameworks.html">full top ${d.swebench['Verified']?.top.length ?? 20} + framework standings →</a></p></section>
-
-${gcrabSpotlight(d, true)}
 
 ${affiliateBox()}
 
