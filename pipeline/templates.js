@@ -607,6 +607,7 @@ function siteLd(d) {
       distribution: [
         { '@type': 'DataDownload', encodingFormat: 'application/json', contentUrl: 'https://agentleaderboards.com/api/v1/leaderboard.json' },
         { '@type': 'DataDownload', encodingFormat: 'text/markdown', contentUrl: 'https://agentleaderboards.com/leaderboard.md' },
+        { '@type': 'DataDownload', encodingFormat: 'text/csv', contentUrl: 'https://agentleaderboards.com/api/v1/models.csv' },
       ] },
   ] });
 }
@@ -879,6 +880,9 @@ ${answers}
 - [SWE-bench JSON](https://agentleaderboards.com/api/v1/swebench.json): Verified/Lite/Multilingual/bash-only extracts
 - [Usage JSON](https://agentleaderboards.com/api/v1/usage.json): which models people actually route to per category (popularity, not capability)
 - [Markdown mirror](https://agentleaderboards.com/leaderboard.md): all tables as plain markdown
+- [OpenAPI 3.1 spec](https://agentleaderboards.com/api/v1/openapi.json): every endpoint and payload shape, for tool builders
+- [Models CSV](https://agentleaderboards.com/api/v1/models.csv) and per-task CSVs at /api/v1/route/{task}.csv: for spreadsheets and notebooks
+- [What moved JSON](https://agentleaderboards.com/api/v1/changes.json): new leaders, climbers, new models and price changes over 7 and 30 days
 
 ## Current snapshot
 
@@ -895,6 +899,9 @@ ${topFw}
 - [Agent framework standings](https://agentleaderboards.com/frameworks.html): OpenClaw, Hermes Agent, Claude Code, Codex, and more
 - [Methodology](https://agentleaderboards.com/methodology.html): sources, model-identity matching rules, verification policy
 - [Conflicts of interest](https://agentleaderboards.com/conflicts.html): what we have a stake in and every source's known bias
+- [Compare two models or agents](https://agentleaderboards.com/compare/): head-to-head pages for the top models and coding agents
+- [What moved this week](https://agentleaderboards.com/changes.html): dated changes in the rankings
+- [Rank badges](https://agentleaderboards.com/badges.html): SVG badges for READMEs and model cards
 - [API docs](https://agentleaderboards.com/api.html)
 
 ## How to cite

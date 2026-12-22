@@ -10,6 +10,7 @@ const templates = require('./templates');
 const matcher = require('./match');
 const router = require('./router');
 const growth = require('./growth');
+const machine = require('./machine');
 
 const ROOT = path.join(__dirname, '..');
 const SRC_DIR = path.join(ROOT, 'data', 'sources');
@@ -254,9 +255,14 @@ if (usage) write('api/v1/usage.json', JSON.stringify({
   note: 'Models ranked by real usage share within each category on OpenRouter — revealed preference, not capability.',
   categories: usage,
 }));
+// OpenAPI spec and CSV downloads (see machine.js).
+machine.buildMachine(data, write);
 write('api/v1/index.json', JSON.stringify({
   name: 'AgentLeaderboards API',
   version: 'v1',
+  schema_version: machine.SCHEMA_VERSION,
+  generated_at: data.generated_at,
+  openapi: '/api/v1/openapi.json',
   base: config.siteUrl + '/api/v1/',
   auth: 'none',
   cors: '*',
@@ -267,7 +273,19 @@ write('api/v1/index.json', JSON.stringify({
     '/api/v1/models.json': 'Frontier models with live pricing, context, modalities, tool-calling support',
     '/api/v1/frameworks.json': 'Agent framework standings with live GitHub metrics',
     '/api/v1/swebench.json': 'SWE-bench leaderboard extracts (Verified, Lite, Multilingual, bash-only)',
+    '/api/v1/route/index.json': 'Per-task routing: every task board, what it measures, current picks',
+    '/api/v1/route/{task}.json': 'One task board: ranked models with score, confidence interval, price, Pareto frontier, picks',
+    '/api/v1/route/all.json': 'Every task board in one fetch',
+    '/api/v1/usage.json': 'Usage share per category on OpenRouter (popularity, not capability)',
+    '/api/v1/changes.json': 'What moved over 7 and 30 days: new leaders, climbers, new models, price changes',
+    '/api/v1/badges.json': 'Rank badge catalog for READMEs and model cards',
+    '/api/v1/openapi.json': 'OpenAPI 3.1 description of this API',
   },
+  downloads: {
+    '/api/v1/models.csv': 'All tracked models as CSV',
+    '/api/v1/route/{task}.csv': 'One task board as CSV',
+  },
+  task_ids: Object.keys(routes),
   other_machine_endpoints: { '/llms.txt': 'LLM-oriented site summary', '/leaderboard.md': 'Full leaderboard as markdown', '/.well-known/agent.json': 'Agent manifest' },
 }, null, 2));
 
