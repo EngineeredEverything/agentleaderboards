@@ -93,7 +93,7 @@ const STYLE = `
 .alh-name{fill:var(--alh-text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-weight:600}
 .alh-halo{fill:var(--alh-halo);stroke:var(--alh-halo);stroke-width:5px;stroke-linejoin:round}
 .alh-rank{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-weight:800;fill:#10151c}
-.alh-up{fill:var(--alh-up)}.alh-down{fill:var(--alh-down)}
+.alh-ghost{fill:none;stroke:var(--alh-ink);stroke-width:1.6;stroke-dasharray:2 2}.alh-up{fill:var(--alh-up)}.alh-new{fill:#f0b429;font-weight:800;letter-spacing:.04em}.alh-down{fill:var(--alh-down)}
 .alh-skin{fill:#f2d7b6}.alh-line{stroke:var(--alh-ink);stroke-width:2.4;stroke-linecap:round;fill:none}
 .alh-pole{stroke:var(--alh-ink);stroke-width:2.5}.alh-pennant{fill:#f0b429}
 .alh-cap{fill:var(--alh-muted);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}`;
@@ -120,6 +120,12 @@ function climber(x, y, color, scale, rankNo, rankFont) {
 </g>
 <g transform="translate(${x.toFixed(1)},${(y - 46 * s).toFixed(1)})"><circle r="${(rankFont * 0.78).toFixed(1)}" fill="${color}"/>
 <text class="alh-rank" text-anchor="middle" y="${(rankFont * 0.36).toFixed(1)}" font-size="${rankFont}">${rankNo}</text></g>`;
+}
+
+/** Outline-only climber for last week's position. */
+function ghostFigure(x, y, s) {
+  return `<g transform="translate(${x.toFixed(1)},${y.toFixed(1)}) scale(${s})" class="alh-ghost">
+<rect x="-6" y="-26" width="12" height="18" rx="5"/><circle cx="0" cy="-31" r="5.5"/><line x1="-3" y1="-9" x2="-6" y2="0"/><line x1="3" y1="-9" x2="5" y2="0"/></g>`;
 }
 
 const clip = (s, n) => s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s;
@@ -149,6 +155,16 @@ function renderClimb(climbers, opts) {
   // every climber, badge and earlier label. Nothing overlaps at any width.
   const spots = list.map((c, i) => (i === 0 ? L.summit : at(pos[i])));
   const figures = list.map((c, i) => climber(spots[i][0], spots[i][1], tierColor(i), scale, i + 1, Math.round(f * 0.85)));
+  // Ghosts: a faint outline where a climber stood a week ago, placed with the
+  // same scale as today, drawn only when it moved a visible distance.
+  const hi = list[0].score, lo = list[list.length - 1].score, span = hi - lo || 1;
+  const ghosts = list.map((c, i) => {
+    if (c.oldScore == null) return '';
+    const gp = Math.max(0, Math.min(1, 0.04 + 0.96 * (c.oldScore - lo) / span));
+    if (Math.abs(gp - pos[i]) < 0.04) return '';
+    const [gx, gy] = at(gp);
+    return `<g opacity=".28">${ghostFigure(gx, gy, scale)}</g>`;
+  }).join('');
   const taken = spots.map(([x, y]) => ({ x0: x - 13 * scale, x1: x + 13 * scale, y0: y - 56 * scale, y1: y + 2 }));
   const [sx0, sy0] = L.summit;
   taken.push({ x0: sx0 + 10, x1: sx0 + 42, y0: sy0 - 64, y1: sy0 }); // the flag
@@ -158,7 +174,7 @@ function renderClimb(climbers, opts) {
     const [x, y] = spots[i];
     const fs = i === 0 ? f + 3 : f;
     const name = clip(c.name, L.maxName);
-    const tw = (name.length + (c.move ? 3 : 0) + (i ? String(i + 1).length + 2 : 0)) * fs * 0.56 + 4;
+    const tw = (name.length + (c.move ? 3 : 0) + (c.isNew ? 4 : 0) + (i ? String(i + 1).length + 2 : 0)) * fs * 0.56 + 4;
     const cands = i === 0
       ? (L.leaderLabel === 'right' ? [['start', x + 46, y - 40]] : [['end', x - 18, y - 52 * scale]])
       : [['start', x + 15 * scale, y + fs + 6], ['end', x - 15 * scale, y - 30 * scale], ['start', x + 15 * scale, y - 30 * scale],
@@ -187,7 +203,7 @@ function renderClimb(climbers, opts) {
     const attrs = `x="${pick.lx.toFixed(1)}" y="${pick.ly.toFixed(1)}" font-size="${pick.size}" text-anchor="${pick.anchor}"`;
     // Rank number in front of every name but the leader's: in a crowded stretch
     // of trail it makes plain which label belongs to which climber.
-    const body = `${i ? `#${i + 1} ` : ''}${esc(name)}${moveMark(c.move, f)}`;
+    const body = `${i ? `#${i + 1} ` : ''}${esc(name)}${moveMark(c.move, f)}${c.isNew ? `<tspan class="alh-new" font-size="${f - 3}" dx="6">NEW</tspan>` : ''}`;
     // Halo drawn as a separate stroked copy: works in every SVG renderer.
     labels.push(`<text class="alh-name alh-halo" ${attrs} aria-hidden="true">${body}</text><text class="alh-name" ${attrs}>${body}</text>`);
   });
@@ -199,7 +215,7 @@ function renderClimb(climbers, opts) {
   const face = []; for (let k = 0; k <= 40; k++) { const [px, py] = at(k / 40); face.push(`${px.toFixed(1)},${(py + 16).toFixed(1)}`); }
   const mountainD = `M0,${L.h} L0,${(L.trail[0][1] + 18).toFixed(1)} L${face.join(' L')} L${L.summit[0]},${L.summit[1] - 4} ${L.flank} Z`;
   const trailD = `M${L.trail[0][0]},${L.trail[0][1]} C${L.trail[1].join(',')} ${L.trail[2].join(',')} ${L.trail[3].join(',')}`;
-  const words = list.map((c, i) => `${i + 1}. ${c.name}${c.move ? (c.move > 0 ? ` (up ${c.move})` : ` (down ${-c.move})`) : ''}`).join('; ');
+  const words = list.map((c, i) => `${i + 1}. ${c.name}${c.move ? (c.move > 0 ? ` (up ${c.move})` : ` (down ${-c.move})`) : ''}${c.isNew ? ' (new this month)' : ''}`).join('; ');
   const title = opts.title;
   const desc = `${opts.descLead} ${words}.`;
   const caption = opts.caption
@@ -217,6 +233,7 @@ function renderClimb(climbers, opts) {
 <path class="alh-mtn" d="${mountainD}"/><path class="alh-snow" d="${L.snow}" opacity=".85"/>
 <path class="alh-trail" d="${trailD}"/>
 ${flag}
+${ghosts}
 ${figures.slice().reverse().join('\n')}
 ${labels.join('\n')}
 ${caption}
@@ -237,7 +254,9 @@ function boardClimbers(d, task, previous) {
     .filter(m => m.capability && m.capability.score != null)
     .map((m, i) => {
       const j = old ? old.findIndex(x => x.id === m.id) : -1;
-      return { id: m.id, name: m.name, score: m.capability.score, rank: i + 1, move: j >= 0 ? j - i : 0 };
+      const was = j >= 0 ? old[j].capability?.score ?? null : null;
+      const isNew = m.released && (Date.parse(d.generated_at) - Date.parse(m.released)) / 86400e3 <= 21;
+      return { id: m.id, name: m.name, score: m.capability.score, rank: i + 1, move: j >= 0 ? j - i : 0, oldScore: was, isNew: !!isNew };
     });
 }
 
@@ -245,7 +264,7 @@ function sceneOpts(d, r, extra) {
   const date = String(d.generated_at).slice(0, 10);
   return {
     title: `The climb: ${r.label}, ${date}`,
-    descLead: `Illustration of models climbing one mountain trail. Height up the trail is each model's measured score on the ${r.capability_metric.name} board relative to the leader, who plants the flag at the summit. Standings:`,
+    descLead: `Illustration of models climbing one mountain trail. Height up the trail is each model's measured score on the ${r.capability_metric.name} board relative to the leader, who plants the flag at the summit. Faint outlines, when shown, mark where a model stood a week ago. Standings:`,
     caption: `${r.capability_metric.name} board · height = score vs leader · ${date}`,
     ...extra,
   };

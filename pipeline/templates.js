@@ -474,8 +474,6 @@ ${sw.board_last_updated ? `<div class="card note"><b>Read this board with care.<
 <div class="tablewrap"><table><thead><tr><th>#</th><th>Agent + model</th><th class="r">Resolved</th><th>Date</th><th>Status</th></tr></thead><tbody>${swTop}</tbody></table></div>
 <p class="src">Source: <a href="${esc(sw.url)}">${esc(sw.label)}</a> · fetched ${esc(day(sw.retrieved_at))}, <b>board last updated ${esc(sw.board_last_updated ?? '—')}</b> · <a href="/frameworks.html">full top ${d.swebench['Verified']?.top.length ?? 20} + framework standings →</a></p></section>
 
-${gcrabSpotlight(d, true)}
-
 ${affiliateBox()}
 
 <section><h2>Are you an agent?</h2>
