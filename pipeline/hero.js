@@ -26,22 +26,52 @@ const { esc, modelSlug } = require('./templates');
 // ---------- company characters (original; no marks) ----------
 
 const CHARACTERS = {
-  Anthropic: { jacket: '#c8643f', pack: '#7a3b24', helmet: 'dome' },
-  OpenAI: { jacket: '#6f7b88', pack: '#22303f', helmet: 'visor' },
-  Google: { jacket: '#3d78d8', pack: '#d9a21b', helmet: 'round' },
-  xAI: { jacket: '#9aa3ad', pack: '#1c2940', helmet: 'peak' },
-  DeepSeek: { jacket: '#4058d6', pack: '#1d2b7a', helmet: 'crest' },
-  'Qwen (Alibaba)': { jacket: '#6c4fd6', pack: '#3f2c99', helmet: 'crest' },
-  'Moonshot AI': { jacket: '#4a5466', pack: '#d8cdb8', helmet: 'flat' },
+  Anthropic: { jacket: '#b5532f', pack: '#7a3b24', helmet: 'dome', cast: 'cartographer' },
+  OpenAI: { jacket: '#6c7682', pack: '#22303f', helmet: 'visor', cast: 'guide' },
+  Google: { jacket: '#2f5fa8', pack: '#1d3d73', helmet: 'round', cast: 'surveyor' },
+  xAI: { jacket: '#3a3d44', pack: '#1c2940', helmet: 'peak', cast: 'stargazer' },
+  DeepSeek: { jacket: '#1f6f73', pack: '#124447', helmet: 'crest', cast: 'prospector' },
+  'Qwen (Alibaba)': { jacket: '#6e4a9e', pack: '#3f2c66', helmet: 'crest', cast: 'outfitter' },
+  'Moonshot AI': { jacket: '#23305e', pack: '#d8cdb8', helmet: 'flat', cast: 'night-climber' },
   Meta: { jacket: '#2a6fd6', pack: '#0b3f86', helmet: 'flat' },
-  Mistral: { jacket: '#e0701c', pack: '#8f3c05', helmet: 'flat' },
-  'Z.ai (Zhipu)': { jacket: '#1f9e8f', pack: '#0b5f57', helmet: 'visor' },
-  MiniMax: { jacket: '#c94463', pack: '#7e1f36', helmet: 'peak' },
-  Cohere: { jacket: '#3e7a63', pack: '#d98a68', helmet: 'dome' },
+  Mistral: { jacket: '#6fa3c7', pack: '#3d6a8a', helmet: 'flat', cast: 'wind-runner' },
+  'Z.ai (Zhipu)': { jacket: '#2f8f6a', pack: '#1b5a42', helmet: 'visor', cast: 'engineer' },
+  MiniMax: { jacket: '#c98a1c', pack: '#7a520c', helmet: 'peak', cast: 'fast-packer' },
+  Cohere: { jacket: '#5d7a3a', pack: '#36481f', helmet: 'dome', cast: 'belayer' },
   'Nous Research': { jacket: '#8a5cc2', pack: '#4a2a73', helmet: 'round' },
 };
-const DEFAULT_CHAR = { jacket: '#7d8590', pack: '#3d434b', helmet: 'dome' };
+const DEFAULT_CHAR = { jacket: '#9c9282', pack: '#3d434b', helmet: 'dome', cast: 'scout' };
 const charFor = p => CHARACTERS[p] || DEFAULT_CHAR;
+
+// Woven Atlas cutouts (art/climbers/<cast>-<pose>.png), from the character bible.
+// The manifest gives each sprite's pixel size and where its feet are; without it
+// the hero falls back to the drawn climbers below.
+const SPRITES = (() => {
+  try { return JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '..', 'art', 'climbers', 'manifest.json'), 'utf8')); } catch { return null; }
+})();
+const SPRITE_H = 74; // scene units for a 240 px sprite (a standing figure), before the layout scale
+
+/** Pose from the week's movement: new leader celebrates, a 2+ place gain scrambles. */
+function poseFor(c, i) {
+  if (i === 0 && c.oldRank != null && c.oldRank !== 1) return 'celebrating';
+  if (c.move >= 2) return 'scrambling';
+  return 'climbing';
+}
+
+function spriteFor(c, i) {
+  if (!SPRITES) return null;
+  const cast = charFor(c.provider).cast || DEFAULT_CHAR.cast;
+  for (const pose of [poseFor(c, i), 'climbing']) {
+    const key = `${cast}-${pose}`;
+    if (SPRITES[key]) return { key, ...SPRITES[key] };
+  }
+  return null;
+}
+
+function spriteImage(sp) {
+  const h = SPRITE_H * sp.h / 240, w = h * sp.w / sp.h;
+  return `<image href="/art/climbers/${sp.key}.webp" x="${f1(-sp.foot_x * w)}" y="${-h}" width="${f1(w)}" height="${h}" preserveAspectRatio="xMidYMax meet"/>`;
+}
 
 // ---------- poster palette (fixed: it reads as a printed poster in both themes) ----------
 
@@ -192,11 +222,13 @@ function scene(list, L, uid, H, opts) {
   const xOf = y => L.xBase + (L.yBot - y) / (L.yBot - L.yTop) * (L.xSummit - L.xBase);
   const slope = (L.xSummit - L.xBase) / (L.yBot - L.yTop);
 
+  const useSprites = !opts.standalone && !!SPRITES;
   const spots = [];
   list.forEach((c, i) => {
     const y = i === 0 ? L.yTop : yOf(c.strength);
     let x = i === 0 ? L.xSummit : xOf(y) + 5 * L.scale;
-    while (spots.some(p => Math.abs(p.y - y) < 44 * L.scale && Math.abs(p.x - x) < 24 * L.scale)) x += 24 * L.scale;
+    const gap = (useSprites ? 40 : 24) * L.scale, tall = (useSprites ? 66 : 44) * L.scale;
+    while (spots.some(p => Math.abs(p.y - y) < tall && Math.abs(p.x - x) < gap)) x += gap;
     spots.push({ x, y });
   });
 
@@ -249,11 +281,17 @@ function scene(list, L, uid, H, opts) {
 
   const figures = list.map((c, i) => {
     const s = spots[i];
-    return `<a class="ah-hit" href="${href(c, opts.standalone)}" data-model="${esc(c.id)}" aria-label="${esc(`${c.name}, rank ${i + 1}: open details`)}"><g transform="translate(${f1(s.x)},${f1(s.y)}) scale(${L.scale})">${climber(charFor(c.provider))}<rect class="ah-focus" x="-14" y="-66" width="30" height="70" rx="6"/></g>${badge(s.x + 1, s.y - 56 * L.scale, i + 1, 8 * L.scale)}</a>`;
+    const sp = useSprites ? spriteFor(c, i) : null;
+    const sh = sp ? SPRITE_H * sp.h / 240 : 0;
+    const body = sp ? `${spriteImage(sp)}<rect class="ah-focus" x="-22" y="${f1(-sh - 4)}" width="44" height="${f1(sh + 8)}" rx="6"/>`
+      : `${climber(charFor(c.provider))}<rect class="ah-focus" x="-14" y="-66" width="30" height="70" rx="6"/>`;
+    const top = sp ? sh + 8 : 56;
+    return `<a class="ah-hit" href="${href(c, opts.standalone)}" data-model="${esc(c.id)}" aria-label="${esc(`${c.name}, rank ${i + 1}: open details`)}"><g transform="translate(${f1(s.x)},${f1(s.y)}) scale(${L.scale})">${body}</g>${sp && i === 0 ? badge(s.x - 30 * L.scale, s.y - sh * 0.55 * L.scale, 1, 8 * L.scale) : badge(s.x + 1, s.y - top * L.scale, i + 1, 8 * L.scale)}</a>`;
   }).reverse().join('\n');
 
-  const fx = spots[0].x + 14 * L.scale, fy = spots[0].y;
-  const flag = `<line x1="${f1(fx)}" y1="${f1(fy)}" x2="${f1(fx)}" y2="${f1(fy - 64 * L.scale)}" stroke="${P.navy}" stroke-width="2.2"/><path d="M${f1(fx + 1)},${f1(fy - 64 * L.scale)} L${f1(fx + 38 * L.scale)},${f1(fy - 56 * L.scale)} L${f1(fx + 1)},${f1(fy - 46 * L.scale)} Z" fill="${P.vermilion}"/>`;
+  const fx = spots[0].x + (useSprites ? 22 : 14) * L.scale, fy = spots[0].y;
+  const fk = useSprites ? 1.3 : 1;
+  const flag = `<line x1="${f1(fx)}" y1="${f1(fy)}" x2="${f1(fx)}" y2="${f1(fy - 64 * fk * L.scale)}" stroke="${P.navy}" stroke-width="2.2"/><path d="M${f1(fx + 1)},${f1(fy - 64 * fk * L.scale)} L${f1(fx + 38 * L.scale)},${f1(fy - 56 * fk * L.scale)} L${f1(fx + 1)},${f1(fy - 46 * fk * L.scale)} Z" fill="${P.vermilion}"/>`;
 
   const svg = `<defs>
 <clipPath id="${uid}-rock"><path d="${mountain}"/></clipPath>
@@ -397,7 +435,7 @@ function boardClimbers(d, task, previous) {
         strength: (m.capability.retention_vs_leader / parity) * 100,
         oldStrength: om?.capability?.retention_vs_leader != null ? (om.capability.retention_vs_leader / oldParity) * 100 : null,
         price: m.price?.blended_per_mtok ?? null,
-        move: j >= 0 ? j - i : 0, isNew: !!isNew, isValue: m.id === valueId && i > 0,
+        move: j >= 0 ? j - i : 0, oldRank: j >= 0 ? j + 1 : null, isNew: !!isNew, isValue: m.id === valueId && i > 0,
       };
     });
 }
@@ -443,4 +481,4 @@ function buildHeroFiles(d, write, previous = null) {
   return paths;
 }
 
-module.exports = { heroInline, buildHeroFiles, renderClimb, boardClimbers, story, CHARACTERS };
+module.exports = { heroInline, buildHeroFiles, renderClimb, boardClimbers, story, CHARACTERS, poseFor };
