@@ -10,6 +10,10 @@ const num = n => n == null ? '—' : n.toLocaleString('en-US');
 const usd = n => n == null ? '—' : (n === 0 ? 'free' : '$' + n.toFixed(2));
 const day = iso => iso ? String(iso).slice(0, 10) : '—';
 const ctx = n => n == null ? '—' : n >= 1e6 ? (n / 1e6) + 'M' : Math.round(n / 1000) + 'K';
+// Same rule as growth.js slug(): a model's page lives at /model/<modelSlug(id)>.html.
+const modelSlug = id => String(id).toLowerCase().replace(/[^a-z0-9.]+/g, '-').replace(/^-|-$/g, '');
+// A model name that opens the model's page, or its details panel on the homepage.
+const modelLink = m => `<a href="/model/${modelSlug(m.id)}.html" data-model="${esc(m.id)}">${esc(m.name)}</a>`;
 
 const CSS = `
 :root{--bg:#0d1117;--panel:#161b22;--panel2:#1c2330;--border:#2d333b;--text:#e6edf3;--muted:#8b949e;--accent:#f0b429;--accent2:#58a6ff;--good:#3fb950}
@@ -291,7 +295,7 @@ function routerPage(d, routes) {
   const cod = routes.coding;
   const staticRows = (cod?.models ?? []).map((m, i) => `
 <tr${cod.pareto_frontier.includes(m.id) ? ' class="spotrow"' : ''}><td class="rank">${i + 1}</td>
-<td class="wide"><b>${esc(m.name)}</b><br><code>${esc(m.id)}</code></td><td>${esc(m.provider)}</td>
+<td class="wide"><b>${modelLink(m)}</b><br><code>${esc(m.id)}</code></td><td>${esc(m.provider)}</td>
 <td class="r">${Math.round(m.capability.score)}</td>
 <td class="r">${Math.round((m.capability.retention_vs_leader / cod.retention.parity_value) * 100)}%</td>
 <td class="r">${usd(m.price.blended_per_mtok)}</td><td class="r">${ctx(m.context_length)}</td>
@@ -416,7 +420,7 @@ function answerCards(d) {
 function indexPage(d, heroHtml = '') {
   const or = d.sources.openrouter, sw = d.sources.swebench, lm = d.sources.lmarena;
   const newRows = d.new_releases.map(m => `
-<tr><td class="wide"><b>${esc(m.name)}</b></td><td>${esc(m.provider_name)}</td><td data-v="${m.released}">${m.released} <span class="tag new">new</span></td><td class="r">${ctx(m.context_length)}</td><td class="r" data-v="${m.price_input_per_mtok ?? ''}">${usd(m.price_input_per_mtok)}</td><td class="r" data-v="${m.price_output_per_mtok ?? ''}">${usd(m.price_output_per_mtok)}</td></tr>`).join('');
+<tr><td class="wide"><b>${modelLink(m)}</b></td><td>${esc(m.provider_name)}</td><td data-v="${m.released}">${m.released} <span class="tag new">new</span></td><td class="r">${ctx(m.context_length)}</td><td class="r" data-v="${m.price_input_per_mtok ?? ''}">${usd(m.price_input_per_mtok)}</td><td class="r" data-v="${m.price_output_per_mtok ?? ''}">${usd(m.price_output_per_mtok)}</td></tr>`).join('');
 
   const modelRows = d.models.map(m => {
     const cod = m.capability?.coding, gen = m.capability?.general, aa = m.artificial_analysis;
@@ -1062,4 +1066,4 @@ ${urls}
 `;
 }
 
-module.exports = { breadcrumbLd, ldScript, layout, esc, num, usd, day, ctx, indexPage, routerPage, taskPage, conflictsPage, routerMd, embedWidget, embedIndexPage, frameworksPage, methodologyPage, apiPage, llmsTxt, leaderboardMd, agentManifest, robotsTxt, sitemap };
+module.exports = { breadcrumbLd, ldScript, layout, esc, num, usd, day, ctx, modelSlug, modelLink, indexPage, routerPage, taskPage, conflictsPage, routerMd, embedWidget, embedIndexPage, frameworksPage, methodologyPage, apiPage, llmsTxt, leaderboardMd, agentManifest, robotsTxt, sitemap };

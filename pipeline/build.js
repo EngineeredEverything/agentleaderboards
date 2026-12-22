@@ -11,6 +11,7 @@ const matcher = require('./match');
 const router = require('./router');
 const growth = require('./growth');
 const hero = require('./hero');
+const modelPages = require('./models');
 
 const ROOT = path.join(__dirname, '..');
 const SRC_DIR = path.join(ROOT, 'data', 'sources');
@@ -305,13 +306,15 @@ write('robots.txt', templates.robotsTxt());
 if (/^[A-Za-z0-9-]{8,128}$/.test(process.env.INDEXNOW_KEY || '')) write(`${process.env.INDEXNOW_KEY}.txt`, process.env.INDEXNOW_KEY);
 // Badges, comparison pages and the "what moved" page: built for sharing and links.
 const growthPaths = Object.keys(routes).length ? growth.buildGrowth(data, write, ROOT) : [];
-write('sitemap.xml', templates.sitemap(data, growthPaths));
+// One page per model, linked from every model name on the homepage.
+const modelPaths = modelPages.buildModelPages(data, write, growthPaths.filter(p => p.startsWith('compare/') && p.endsWith('.html')));
+write('sitemap.xml', templates.sitemap(data, [...growthPaths, ...modelPaths]));
 // The climb: homepage hero drawn from today's agent board, plus a standalone
 // SVG per board. Rank arrows compare with the newest daily snapshot that is at
 // least 7 days old, when the server's history archive has one.
 const weekAgo = growth.loadHistory(ROOT, data.generated_at, 7);
 hero.buildHeroFiles(data, write, weekAgo);
-write('index.html', templates.indexPage(data, hero.heroInline(data, 'agentic', weekAgo)));
+write('index.html', templates.indexPage(data, hero.heroInline(data, 'agentic', weekAgo) + modelPages.modelPanel(data)));
 write('frameworks.html', templates.frameworksPage(data));
 write('methodology.html', templates.methodologyPage(data));
 write('conflicts.html', templates.conflictsPage(data));
