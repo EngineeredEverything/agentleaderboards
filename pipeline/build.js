@@ -280,6 +280,7 @@ write('api/v1/index.json', JSON.stringify({
     '/api/v1/changes.json': 'What moved over 7 and 30 days: new leaders, climbers, new models, price changes',
     '/api/v1/badges.json': 'Rank badge catalog for READMEs and model cards',
     '/api/v1/openapi.json': 'OpenAPI 3.1 description of this API',
+    '/api/v1/status.json': 'Freshness of every source and its evidence class (verified, third-party measured, vendor reported)',
   },
   downloads: {
     '/api/v1/models.csv': 'All tracked models as CSV',

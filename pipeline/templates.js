@@ -882,6 +882,7 @@ ${answers}
 - [Markdown mirror](https://agentleaderboards.com/leaderboard.md): all tables as plain markdown
 - [OpenAPI 3.1 spec](https://agentleaderboards.com/api/v1/openapi.json): every endpoint and payload shape, for tool builders
 - [Models CSV](https://agentleaderboards.com/api/v1/models.csv) and per-task CSVs at /api/v1/route/{task}.csv: for spreadsheets and notebooks
+- [Status JSON](https://agentleaderboards.com/api/v1/status.json): how fresh each source is, and whether each number is third-party measured or vendor reported
 - [What moved JSON](https://agentleaderboards.com/api/v1/changes.json): new leaders, climbers, new models and price changes over 7 and 30 days
 
 ## Current snapshot

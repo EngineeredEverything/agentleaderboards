@@ -4,6 +4,7 @@
 //   /api/v1/openapi.json          OpenAPI 3.1 description of every static endpoint
 //   /api/v1/models.csv            the model table as CSV (spreadsheets, pandas, R)
 //   /api/v1/route/<task>.csv      one ranked board per task as CSV
+//   /api/v1/status.json           freshness of every source, with its evidence class
 //
 // Pure generation from the canonical data object. No network calls.
 
@@ -72,6 +73,7 @@ function openapi(d) {
       '/api/v1/leaderboard.json': get('Everything', 'Models, frameworks, SWE-bench boards, routing tables, sources and counts in one file.', json('Full leaderboard', ref('Leaderboard'))),
       '/api/v1/models.json': get('Models', 'Tracked frontier models with live pricing, context, modalities, tool calling and capability scores.',
         json('Models', { type: 'object', properties: { generated_at: { type: 'string', format: 'date-time' }, source: ref('Source'), models: { type: 'array', items: ref('Model') } } })),
+      '/api/v1/status.json': get('Data freshness', 'When each source was last fetched, whether it is stale, and its evidence class: independently verified, third-party measured or vendor reported.', json('Status', { type: 'object' })),
       '/api/v1/models.csv': get('Models as CSV', 'The same model table as CSV, one row per model.', csvResp('CSV with a header row')),
       '/api/v1/frameworks.json': get('Agent frameworks', 'Agent frameworks with GitHub adoption metrics. Stars measure adoption, not task success.', json('Frameworks', { type: 'object' })),
       '/api/v1/swebench.json': get('SWE-bench extracts', 'Top entries of the SWE-bench Verified, Lite, Multilingual and bash-only boards, with how stale each board is.', json('SWE-bench', { type: 'object' })),
@@ -136,11 +138,49 @@ function openapi(d) {
   };
 }
 
+// ---------- status ----------
+
+// Three evidence classes, so a reader always knows who measured a number.
+// Nothing on the site is independently_verified until our own gauntlet runs.
+const EVIDENCE = {
+  independently_verified: 'Tested or reproduced by AgentLeaderboards itself',
+  third_party_measured: 'Measured by a named outside source, which we fetch and link',
+  vendor_reported: 'Stated by the model maker, agent maker or seller, not measured by anyone else',
+};
+const SOURCE_EVIDENCE = {
+  openrouter: { class: 'vendor_reported', what: 'Prices, context windows and features as providers list them' },
+  lmarena: { class: 'third_party_measured', what: 'Capability scores from human pairwise votes' },
+  artificial_analysis: { class: 'third_party_measured', what: 'Benchmark-based capability indices' },
+  swebench: { class: 'mixed', what: 'Entries marked checked were re-run by the maintainers (third_party_measured); the rest are submitter-reported (vendor_reported)' },
+  github: { class: 'third_party_measured', what: 'Stars, forks and last push: adoption, not task success' },
+  or_categories: { class: 'third_party_measured', what: 'Usage share per category: popularity, not capability' },
+};
+
+function status(d) {
+  const now = Date.parse(d.generated_at);
+  const sources = Object.fromEntries(Object.entries(d.sources).map(([k, s]) => {
+    const age = s.retrieved_at ? Math.round((now - Date.parse(s.retrieved_at)) / 36e5) : null;
+    return [k, {
+      label: s.label, url: s.url, retrieved_at: s.retrieved_at ?? null, age_hours: age,
+      stale: age == null ? null : age > 48,
+      evidence_class: SOURCE_EVIDENCE[k]?.class ?? null, measures: SOURCE_EVIDENCE[k]?.what ?? null,
+      ...(s.board_last_updated ? { board_last_updated: s.board_last_updated, board_stale_days: s.board_stale_days } : {}),
+    }];
+  }));
+  return {
+    generated_at: d.generated_at, schema_version: SCHEMA_VERSION, update_frequency: 'daily',
+    healthy: Object.values(sources).every(s => s.stale !== true),
+    counts: d.counts, evidence_classes: EVIDENCE, sources,
+    note: 'stale means the source was last fetched more than 48 hours before this build. A source can be freshly fetched and still describe old results: see board_last_updated where present.',
+  };
+}
+
 /** Writes the machine surfaces; returns their paths for the API index. */
 function buildMachine(d, write) {
   write('api/v1/openapi.json', JSON.stringify(openapi(d), null, 2));
+  write('api/v1/status.json', JSON.stringify(status(d), null, 2));
   write('api/v1/models.csv', modelsCsv(d));
   for (const r of Object.values(d.routes || {})) write(`api/v1/route/${r.task}.csv`, routeCsv(d, r));
 }
 
-module.exports = { buildMachine, SCHEMA_VERSION };
+module.exports = { buildMachine, SCHEMA_VERSION, EVIDENCE };
