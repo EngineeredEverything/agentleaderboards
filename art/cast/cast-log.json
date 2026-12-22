@@ -1,0 +1,108 @@
+{
+  "model": "openai/gpt-5.4-image-2",
+  "cap_usd": 2,
+  "spent_usd": 0.4908,
+  "reference": "art/samples/cartographer-openai-1.png",
+  "calls": [
+    {
+      "id": "guide",
+      "status": 200,
+      "cost": 0.025424,
+      "files": [
+        "guide.png"
+      ],
+      "prompt": "A new character, \"The Guide\": slate-grey thread jacket with a tidy rope-team harness and a peaked guide's cap; it holds out the end of a coiled lead rope as if for others to follow; confident, open expression. Avoid any interlaced knot or rosette shapes. Match the attached reference image exactly in style, body and proportions: the same brass-and-enamel clockwork automaton frame, the same height, joints, round lens face with a few stitched lines for expression, and the same embroidered tapestry and engraved lithograph look on ivory linen, with navy thread linework, fine hatching, raised satin-stitch fills and visible woven texture. Full body, three-quarter view, centred, standing, generous empty margin all round. Plain flat ivory linen background only, no scenery, no ground, no shadow, no border. No text, no letters, no numbers, no logos, no emblems, no animals."
+    },
+    {
+      "id": "surveyor",
+      "status": 200,
+      "cost": 0.062102,
+      "files": [
+        "surveyor.png"
+      ],
+      "prompt": "A new character, \"The Surveyor\": cobalt-blue thread outfit, a wide-brimmed survey hat and a pack with many small pockets; it raises a brass telescope with one hand and holds a long rolled survey scroll in the other; attentive expression. Use one colour only for the outfit, no star or sparkle shapes. Match the attached reference image exactly in style, body and proportions: the same brass-and-enamel clockwork automaton frame, the same height, joints, round lens face with a few stitched lines for expression, and the same embroidered tapestry and engraved lithograph look on ivory linen, with navy thread linework, fine hatching, raised satin-stitch fills and visible woven texture. Full body, three-quarter view, centred, standing, generous empty margin all round. Plain flat ivory linen background only, no scenery, no ground, no shadow, no border. No text, no letters, no numbers, no logos, no emblems, no animals."
+    },
+    {
+      "id": "stargazer",
+      "status": 200,
+      "cost": 0.025416,
+      "files": [
+        "stargazer.png"
+      ],
+      "prompt": "A new character, \"The Stargazer\": charcoal thread outfit with a smooth hooded cowl and a sleeve stitched with a small star chart of dots; it carries the longest, heaviest coil of rope over its shoulder; calm, far-looking expression. No crossed lines or X shapes. Match the attached reference image exactly in style, body and proportions: the same brass-and-enamel clockwork automaton frame, the same height, joints, round lens face with a few stitched lines for expression, and the same embroidered tapestry and engraved lithograph look on ivory linen, with navy thread linework, fine hatching, raised satin-stitch fills and visible woven texture. Full body, three-quarter view, centred, standing, generous empty margin all round. Plain flat ivory linen background only, no scenery, no ground, no shadow, no border. No text, no letters, no numbers, no logos, no emblems, no animals."
+    },
+    {
+      "id": "prospector",
+      "status": 200,
+      "cost": 0.06199,
+      "files": [
+        "prospector.png"
+      ],
+      "prompt": "A new character, \"The Prospector\": deep teal thread outfit with visible stitched patches and mends, a miner's helmet with a small lamp; it holds an ice axe ready to self-arrest; steady, determined expression. Nothing from the sea. Match the attached reference image exactly in style, body and proportions: the same brass-and-enamel clockwork automaton frame, the same height, joints, round lens face with a few stitched lines for expression, and the same embroidered tapestry and engraved lithograph look on ivory linen, with navy thread linework, fine hatching, raised satin-stitch fills and visible woven texture. Full body, three-quarter view, centred, standing, generous empty margin all round. Plain flat ivory linen background only, no scenery, no ground, no shadow, no border. No text, no letters, no numbers, no logos, no emblems, no animals."
+    },
+    {
+      "id": "outfitter",
+      "status": 200,
+      "cost": 0.06203,
+      "files": [
+        "outfitter.png"
+      ],
+      "prompt": "A new character, \"The Outfitter\": violet thread outfit and a porter's frame pack holding four nested kit bags in four sizes, small to large; it offers a spare coil of rope with one hand; generous, friendly expression. No smile-shaped curves on the gear. Match the attached reference image exactly in style, body and proportions: the same brass-and-enamel clockwork automaton frame, the same height, joints, round lens face with a few stitched lines for expression, and the same embroidered tapestry and engraved lithograph look on ivory linen, with navy thread linework, fine hatching, raised satin-stitch fills and visible woven texture. Full body, three-quarter view, centred, standing, generous empty margin all round. Plain flat ivory linen background only, no scenery, no ground, no shadow, no border. No text, no letters, no numbers, no logos, no emblems, no animals."
+    },
+    {
+      "id": "night-climber",
+      "status": 200,
+      "cost": 0.034864,
+      "files": [
+        "night-climber.png"
+      ],
+      "prompt": "A new character, \"The Night Climber\": midnight-blue thread outfit, a close-fitting helmet with a crescent-shaped head lamp; a piton hammer in one hand and a neat rack of pitons on its harness; precise, quiet expression. No letter shapes. Match the attached reference image exactly in style, body and proportions: the same brass-and-enamel clockwork automaton frame, the same height, joints, round lens face with a few stitched lines for expression, and the same embroidered tapestry and engraved lithograph look on ivory linen, with navy thread linework, fine hatching, raised satin-stitch fills and visible woven texture. Full body, three-quarter view, centred, standing, generous empty margin all round. Plain flat ivory linen background only, no scenery, no ground, no shadow, no border. No text, no letters, no numbers, no logos, no emblems, no animals."
+    },
+    {
+      "id": "engineer",
+      "status": 200,
+      "cost": 0.0348,
+      "files": [
+        "engineer.png"
+      ],
+      "prompt": "A new character, \"The Engineer\": jade-green thread outfit with goggles and a tool apron; it holds a plumb line in one hand and a brass protractor in the other; thoughtful, measuring expression. No letter shapes. Match the attached reference image exactly in style, body and proportions: the same brass-and-enamel clockwork automaton frame, the same height, joints, round lens face with a few stitched lines for expression, and the same embroidered tapestry and engraved lithograph look on ivory linen, with navy thread linework, fine hatching, raised satin-stitch fills and visible woven texture. Full body, three-quarter view, centred, standing, generous empty margin all round. Plain flat ivory linen background only, no scenery, no ground, no shadow, no border. No text, no letters, no numbers, no logos, no emblems, no animals."
+    },
+    {
+      "id": "fast-packer",
+      "status": 200,
+      "cost": 0.06195,
+      "files": [
+        "fast-packer.png"
+      ],
+      "prompt": "A new character, \"The Fast-packer\": amber thread outfit, a light cap and a minimal vest with one tiny pack, and noticeably oversized sturdy boots; leaning forward, ready to move; eager expression. No waveform shapes. Match the attached reference image exactly in style, body and proportions: the same brass-and-enamel clockwork automaton frame, the same height, joints, round lens face with a few stitched lines for expression, and the same embroidered tapestry and engraved lithograph look on ivory linen, with navy thread linework, fine hatching, raised satin-stitch fills and visible woven texture. Full body, three-quarter view, centred, standing, generous empty margin all round. Plain flat ivory linen background only, no scenery, no ground, no shadow, no border. No text, no letters, no numbers, no logos, no emblems, no animals."
+    },
+    {
+      "id": "wind-runner",
+      "status": 200,
+      "cost": 0.061966,
+      "files": [
+        "wind-runner.png"
+      ],
+      "prompt": "A new character, \"The Wind-runner\": sky-blue thread hooded windbreaker with a long scarf streaming behind it; featherlight trekking poles in both hands; light, quick expression. No pixel or block shapes, no berets. Match the attached reference image exactly in style, body and proportions: the same brass-and-enamel clockwork automaton frame, the same height, joints, round lens face with a few stitched lines for expression, and the same embroidered tapestry and engraved lithograph look on ivory linen, with navy thread linework, fine hatching, raised satin-stitch fills and visible woven texture. Full body, three-quarter view, centred, standing, generous empty margin all round. Plain flat ivory linen background only, no scenery, no ground, no shadow, no border. No text, no letters, no numbers, no logos, no emblems, no animals."
+    },
+    {
+      "id": "belayer",
+      "status": 200,
+      "cost": 0.025432,
+      "files": [
+        "belayer.png"
+      ],
+      "prompt": "A new character, \"The Belayer\": moss-green thread outfit, a helmet with a rope-team band; it braces with a belay device on its harness, holding a taut rope that runs off the edge of the frame to an unseen teammate; steady, reliable expression. No overlapping blob shapes. Match the attached reference image exactly in style, body and proportions: the same brass-and-enamel clockwork automaton frame, the same height, joints, round lens face with a few stitched lines for expression, and the same embroidered tapestry and engraved lithograph look on ivory linen, with navy thread linework, fine hatching, raised satin-stitch fills and visible woven texture. Full body, three-quarter view, centred, standing, generous empty margin all round. Plain flat ivory linen background only, no scenery, no ground, no shadow, no border. No text, no letters, no numbers, no logos, no emblems, no animals."
+    },
+    {
+      "id": "scout",
+      "status": 200,
+      "cost": 0.034792,
+      "files": [
+        "scout.png"
+      ],
+      "prompt": "A new character, \"The Scout\": plain undyed ivory thread kit with a small blank pennant on its pack; it holds field glasses up to its lens; curious, alert expression. Deliberately unbranded. Match the attached reference image exactly in style, body and proportions: the same brass-and-enamel clockwork automaton frame, the same height, joints, round lens face with a few stitched lines for expression, and the same embroidered tapestry and engraved lithograph look on ivory linen, with navy thread linework, fine hatching, raised satin-stitch fills and visible woven texture. Full body, three-quarter view, centred, standing, generous empty margin all round. Plain flat ivory linen background only, no scenery, no ground, no shadow, no border. No text, no letters, no numbers, no logos, no emblems, no animals."
+    }
+  ],
+  "ran_at": "2026-12-22T11:15:21.596Z"
+}
