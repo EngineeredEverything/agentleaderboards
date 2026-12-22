@@ -1,0 +1,347 @@
+{
+  "model": "openai/gpt-5.4-image-2",
+  "cap_usd": 3,
+  "spent_usd": 0.9394,
+  "common_prompt": "Draw exactly the same character as the attached reference image: same body, proportions, outfit, colours, headgear, gear and face, in the same embroidered tapestry and engraved lithograph style on ivory linen. Only the pose changes. Full body, centred, generous empty margin all round. Plain flat ivory linen background only, no slope drawn, no scenery, no ground, no shadow, no border. No text, no letters, no numbers, no logos, no emblems, no animals.",
+  "poses": [
+    {
+      "id": "climbing",
+      "text": "Pose: climbing steadily up a slope that rises to the right, one foot raised as if on a higher step, body leaning gently forward, facing right. Calm, focused expression."
+    },
+    {
+      "id": "scrambling",
+      "text": "Pose: scrambling fast up a steep slope that rises to the right, body low and leaning hard forward, one hand reaching ahead, facing right. Set, determined expression."
+    },
+    {
+      "id": "celebrating",
+      "text": "Pose: celebrating, standing upright with TOOL raised high overhead in one hand, facing right. Bright, joyful expression."
+    }
+  ],
+  "calls": [
+    {
+      "id": "cartographer",
+      "pose": "climbing",
+      "status": 200,
+      "cost": 0.024984,
+      "files": [
+        "cartographer-climbing.png"
+      ]
+    },
+    {
+      "id": "cartographer",
+      "pose": "scrambling",
+      "status": 200,
+      "cost": 0.024968,
+      "files": [
+        "cartographer-scrambling.png"
+      ]
+    },
+    {
+      "id": "cartographer",
+      "pose": "celebrating",
+      "status": 200,
+      "cost": 0.024904,
+      "files": [
+        "cartographer-celebrating.png"
+      ]
+    },
+    {
+      "id": "guide",
+      "pose": "climbing",
+      "status": 200,
+      "cost": 0.024984,
+      "files": [
+        "guide-climbing.png"
+      ]
+    },
+    {
+      "id": "guide",
+      "pose": "scrambling",
+      "status": 200,
+      "cost": 0.024968,
+      "files": [
+        "guide-scrambling.png"
+      ]
+    },
+    {
+      "id": "guide",
+      "pose": "celebrating",
+      "status": 200,
+      "cost": 0.024912,
+      "files": [
+        "guide-celebrating.png"
+      ]
+    },
+    {
+      "id": "surveyor",
+      "pose": "climbing",
+      "status": 200,
+      "cost": 0.024984,
+      "files": [
+        "surveyor-climbing.png"
+      ]
+    },
+    {
+      "id": "surveyor",
+      "pose": "scrambling",
+      "status": 200,
+      "cost": 0.024968,
+      "files": [
+        "surveyor-scrambling.png"
+      ]
+    },
+    {
+      "id": "surveyor",
+      "pose": "celebrating",
+      "status": 200,
+      "cost": 0.034376,
+      "files": [
+        "surveyor-celebrating.png"
+      ]
+    },
+    {
+      "id": "stargazer",
+      "pose": "climbing",
+      "status": 200,
+      "cost": 0.024984,
+      "files": [
+        "stargazer-climbing.png"
+      ]
+    },
+    {
+      "id": "stargazer",
+      "pose": "scrambling",
+      "status": 200,
+      "cost": 0.024968,
+      "files": [
+        "stargazer-scrambling.png"
+      ]
+    },
+    {
+      "id": "stargazer",
+      "pose": "celebrating",
+      "status": 200,
+      "cost": 0.018094,
+      "files": [
+        "stargazer-celebrating.png"
+      ]
+    },
+    {
+      "id": "prospector",
+      "pose": "climbing",
+      "status": 200,
+      "cost": 0.024984,
+      "files": [
+        "prospector-climbing.png"
+      ]
+    },
+    {
+      "id": "prospector",
+      "pose": "scrambling",
+      "status": 200,
+      "cost": 0.061598,
+      "files": [
+        "prospector-scrambling.png"
+      ]
+    },
+    {
+      "id": "prospector",
+      "pose": "celebrating",
+      "status": 200,
+      "cost": 0.024896,
+      "files": [
+        "prospector-celebrating.png"
+      ]
+    },
+    {
+      "id": "outfitter",
+      "pose": "climbing",
+      "status": 200,
+      "cost": 0.024984,
+      "files": [
+        "outfitter-climbing.png"
+      ]
+    },
+    {
+      "id": "outfitter",
+      "pose": "scrambling",
+      "status": 200,
+      "cost": 0.018158,
+      "files": [
+        "outfitter-scrambling.png"
+      ]
+    },
+    {
+      "id": "outfitter",
+      "pose": "celebrating",
+      "status": 200,
+      "cost": 0.024912,
+      "files": [
+        "outfitter-celebrating.png"
+      ]
+    },
+    {
+      "id": "night-climber",
+      "pose": "climbing",
+      "status": 200,
+      "cost": 0.02512,
+      "files": [
+        "night-climber-climbing.png"
+      ]
+    },
+    {
+      "id": "night-climber",
+      "pose": "scrambling",
+      "status": 200,
+      "cost": 0.025104,
+      "files": [
+        "night-climber-scrambling.png"
+      ]
+    },
+    {
+      "id": "night-climber",
+      "pose": "celebrating",
+      "status": 200,
+      "cost": 0.02504,
+      "files": [
+        "night-climber-celebrating.png"
+      ]
+    },
+    {
+      "id": "engineer",
+      "pose": "climbing",
+      "status": 200,
+      "cost": 0.034464,
+      "files": [
+        "engineer-climbing.png"
+      ]
+    },
+    {
+      "id": "engineer",
+      "pose": "scrambling",
+      "status": 200,
+      "cost": 0.024968,
+      "files": [
+        "engineer-scrambling.png"
+      ]
+    },
+    {
+      "id": "engineer",
+      "pose": "celebrating",
+      "status": 200,
+      "cost": 0.024904,
+      "files": [
+        "engineer-celebrating.png"
+      ]
+    },
+    {
+      "id": "fast-packer",
+      "pose": "climbing",
+      "status": 200,
+      "cost": 0.018262,
+      "files": [
+        "fast-packer-climbing.png"
+      ]
+    },
+    {
+      "id": "fast-packer",
+      "pose": "scrambling",
+      "status": 200,
+      "cost": 0.025056,
+      "files": [
+        "fast-packer-scrambling.png"
+      ]
+    },
+    {
+      "id": "fast-packer",
+      "pose": "celebrating",
+      "status": 200,
+      "cost": 0.034456,
+      "files": [
+        "fast-packer-celebrating.png"
+      ]
+    },
+    {
+      "id": "wind-runner",
+      "pose": "climbing",
+      "status": 200,
+      "cost": 0.024984,
+      "files": [
+        "wind-runner-climbing.png"
+      ]
+    },
+    {
+      "id": "wind-runner",
+      "pose": "scrambling",
+      "status": 200,
+      "cost": 0.024968,
+      "files": [
+        "wind-runner-scrambling.png"
+      ]
+    },
+    {
+      "id": "wind-runner",
+      "pose": "celebrating",
+      "status": 200,
+      "cost": 0.024896,
+      "files": [
+        "wind-runner-celebrating.png"
+      ]
+    },
+    {
+      "id": "belayer",
+      "pose": "climbing",
+      "status": 200,
+      "cost": 0.018174,
+      "files": [
+        "belayer-climbing.png"
+      ]
+    },
+    {
+      "id": "belayer",
+      "pose": "scrambling",
+      "status": 200,
+      "cost": 0.024968,
+      "files": [
+        "belayer-scrambling.png"
+      ]
+    },
+    {
+      "id": "belayer",
+      "pose": "celebrating",
+      "status": 200,
+      "cost": 0.024904,
+      "files": [
+        "belayer-celebrating.png"
+      ]
+    },
+    {
+      "id": "scout",
+      "pose": "climbing",
+      "status": 200,
+      "cost": 0.034464,
+      "files": [
+        "scout-climbing.png"
+      ]
+    },
+    {
+      "id": "scout",
+      "pose": "scrambling",
+      "status": 200,
+      "cost": 0.018158,
+      "files": [
+        "scout-scrambling.png"
+      ]
+    },
+    {
+      "id": "scout",
+      "pose": "celebrating",
+      "status": 200,
+      "cost": 0.024896,
+      "files": [
+        "scout-celebrating.png"
+      ]
+    }
+  ],
+  "ran_at": "2026-12-22T11:32:59.613Z"
+}
