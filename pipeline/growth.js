@@ -376,4 +376,4 @@ function buildGrowth(d, write, root) {
   return ['changes.html', 'badges.html', 'embed.html', ...cmp.pages.map(p => p.path.replace(/index\.html$/, ''))];
 }
 
-module.exports = { buildGrowth, badgeSvg, slug };
+module.exports = { buildGrowth, badgeSvg, slug, loadHistory };
