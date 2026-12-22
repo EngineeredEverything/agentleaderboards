@@ -10,7 +10,6 @@ const templates = require('./templates');
 const matcher = require('./match');
 const router = require('./router');
 const growth = require('./growth');
-const machine = require('./machine');
 
 const ROOT = path.join(__dirname, '..');
 const SRC_DIR = path.join(ROOT, 'data', 'sources');
@@ -256,6 +255,7 @@ if (usage) write('api/v1/usage.json', JSON.stringify({
   categories: usage,
 }));
 // OpenAPI spec and CSV downloads (see machine.js).
+const machine = require('./machine');
 machine.buildMachine(data, write);
 write('api/v1/index.json', JSON.stringify({
   name: 'AgentLeaderboards API',
