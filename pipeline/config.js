@@ -20,8 +20,9 @@ module.exports = {
     'cohere': 'Cohere',
     'nousresearch': 'Nous Research',
   },
-  maxModelsPerProvider: 8,
-  maxModelsTotal: 72,
+  // null = no cap: every text model in the catalog, open-weight and closed (Clay, Dec 23: "All models").
+  maxModelsPerProvider: null,
+  maxModelsTotal: null,
   newReleaseWindowDays: 21,
 
   // Agent frameworks tracked via live GitHub stats.

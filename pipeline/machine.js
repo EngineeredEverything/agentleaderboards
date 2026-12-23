@@ -22,13 +22,13 @@ const csv = (header, rows) => [header, ...rows].map(r => r.map(csvCell).join(','
 
 function modelsCsv(d) {
   const header = ['id', 'name', 'provider', 'released', 'context_length', 'price_input_per_mtok', 'price_output_per_mtok',
-    'price_blended_per_mtok', 'price_varies_by_schedule', 'tool_calling', 'reasoning',
+    'price_blended_per_mtok', 'price_varies_by_schedule', 'tool_calling', 'reasoning', 'open_weight', 'weights_licence', 'weights_url',
     'arena_general_score', 'arena_general_rank', 'arena_coding_score', 'arena_coding_rank', 'arena_agent_score', 'arena_agent_rank',
     'aa_intelligence_index', 'aa_coding_index', 'aa_agentic_index', 'pricing_retrieved_at', 'generated_at'];
   const rows = d.models.map(m => {
     const c = m.capability || {}, aa = m.artificial_analysis || {};
     return [m.id, m.name, m.provider_name, m.released, m.context_length, m.price_input_per_mtok, m.price_output_per_mtok,
-      m.price_blended_per_mtok, m.price_varies_by_schedule, m.tool_calling, m.reasoning,
+      m.price_blended_per_mtok, m.price_varies_by_schedule, m.tool_calling, m.reasoning, m.open_weight === true, m.weights?.licence ?? null, m.weights?.url ?? null,
       c.general?.score, c.general?.rank, c.coding?.score, c.coding?.rank, c.agentic?.score, c.agentic?.rank,
       aa.intelligence_index, aa.coding_index, aa.agentic_index, d.sources.openrouter.retrieved_at, d.generated_at];
   });
@@ -76,7 +76,7 @@ function openapi(d) {
     paths: {
       '/api/v1/index.json': get('API index', 'Lists every endpoint.', json('Index', { type: 'object' })),
       '/api/v1/leaderboard.json': get('Everything', 'Models, frameworks, SWE-bench boards, routing tables, sources and counts in one file.', json('Full leaderboard', ref('Leaderboard'))),
-      '/api/v1/models.json': get('Models', 'Tracked frontier models with live pricing, context, modalities, tool calling and capability scores.',
+      '/api/v1/models.json': get('Models', 'Every tracked AI model, open-weight and API-only, with live pricing, context, modalities, tool calling, open_weight and licence, and capability scores.',
         json('Models', { type: 'object', properties: { generated_at: { type: 'string', format: 'date-time' }, source: ref('Source'), models: { type: 'array', items: ref('Model') } } })),
       '/api/v1/status.json': get('Data freshness', 'When each source was last fetched, whether it is stale, and its evidence class: independently verified, third-party measured or vendor reported.', json('Status', { type: 'object' })),
       '/api/v1/models.csv': get('Models as CSV', 'The same model table as CSV, one row per model.', csvResp('CSV with a header row')),
@@ -110,6 +110,11 @@ function openapi(d) {
             price_output_per_mtok: { type: ['number', 'null'], description: 'USD per million output tokens' },
             price_blended_per_mtok: { type: ['number', 'null'], description: '(input x 3 + output x 1) / 4, USD per million tokens' },
             price_varies_by_schedule: { type: 'boolean' }, tool_calling: { type: 'boolean' }, reasoning: { type: 'boolean' },
+            open_weight: { type: 'boolean', description: 'Weights are published (per the OpenRouter catalog) and can be self-hosted' },
+            weights: { type: ['object', 'null'], description: 'Open-weight models only', properties: {
+              hf_id: { type: 'string' }, url: { type: 'string', format: 'uri' },
+              licence: { type: ['string', 'null'], description: 'From the Hugging Face model card; null if not read yet' },
+              gated: { type: ['boolean', 'null'] }, licence_source: { type: ['string', 'null'] } } },
             capability: { type: ['object', 'null'], description: 'Arena scores keyed by board (general, coding, agentic); null where the model has no published score' },
             artificial_analysis: { type: ['object', 'null'] },
           },

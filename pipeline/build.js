@@ -24,7 +24,9 @@ function loadSnapshot(name, optional = false) {
   return JSON.parse(fs.readFileSync(file, 'utf8'));
 }
 
+const WRITTEN = new Set();
 function write(rel, content) {
+  WRITTEN.add(rel.replace(/\\/g, '/'));
   const file = path.join(ROOT, rel);
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, content);
@@ -32,12 +34,30 @@ function write(rel, content) {
 }
 
 // ---------- normalize models (OpenRouter) ----------
+// Licences of open-weight models, read from each model's Hugging Face card by
+// fetch.js (hf_licences.json). Missing or unreachable -> null, never guessed.
+function loadLicences() {
+  try { return JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'sources', 'hf_licences.json'), 'utf8')).payload || {}; }
+  catch { return {}; }
+}
+
+// Display name for a provider slug: our own name where we have one, otherwise
+// the catalog's own prefix ("NVIDIA: Nemotron ..." -> "NVIDIA"), otherwise the slug.
+function providerName(slug, m) {
+  if (config.providers[slug]) return config.providers[slug];
+  const pre = /^([^:]{2,40}):\s/.exec(m.name || '');
+  return pre ? pre[1].trim() : slug;
+}
+
 function buildModels(snap) {
   const seen = new Map(); // provider -> models
+  const licences = loadLicences();
   for (const m of snap.payload) {
     if (m.id.includes(':')) continue; // skip :free/:beta/:thinking variants
     const provider = m.id.split('/')[0];
-    if (!config.providers[provider]) continue;
+    // Every text model in the catalog is listed (open-weight and closed alike);
+    // config.providers only supplies nicer display names.
+    if (m.expiration_date && new Date(m.expiration_date) < new Date()) continue; // retired by its host
     const arch = m.architecture || {};
     if (!(arch.output_modalities || []).includes('text')) continue;
     const sp = m.supported_parameters || [];
@@ -52,12 +72,23 @@ function buildModels(snap) {
       id: m.id,
       name: m.name.replace(/^[^:]+:\s*/, ''), // "Qwen: Qwen3.8 Max" -> "Qwen3.8 Max"
       provider,
-      provider_name: config.providers[provider],
+      provider_name: providerName(provider, m),
       released: new Date(m.created * 1000).toISOString().slice(0, 10),
       context_length: m.context_length || null,
       input_modalities: arch.input_modalities || ['text'],
       price_input_per_mtok: m.pricing ? +(parseFloat(m.pricing.prompt) * 1e6).toFixed(2) : null,
       price_output_per_mtok: m.pricing ? +(parseFloat(m.pricing.completion) * 1e6).toFixed(2) : null,
+      // Open weights: the catalog's own flag plus the Hugging Face repo it names.
+      // The price below is still the hosted API price; self-hosting cost depends
+      // on your hardware, so we don't invent one.
+      open_weight: m.is_open_weight === true,
+      weights: m.is_open_weight === true && m.hugging_face_id ? {
+        hf_id: m.hugging_face_id,
+        url: `https://huggingface.co/${m.hugging_face_id}`,
+        licence: licences[m.hugging_face_id]?.license ?? null,
+        gated: licences[m.hugging_face_id]?.gated ?? null,
+        licence_source: licences[m.hugging_face_id] ? 'Hugging Face model card' : null,
+      } : null,
       tool_calling: sp.includes('tools'),
       reasoning: sp.includes('reasoning') || sp.includes('include_reasoning'),
       price_varies_by_schedule: !!(overrides && overrides.length),
@@ -77,10 +108,10 @@ function buildModels(snap) {
   let models = [];
   for (const list of seen.values()) {
     list.sort((a, b) => b.released.localeCompare(a.released));
-    models.push(...list.slice(0, config.maxModelsPerProvider));
+    models.push(...(config.maxModelsPerProvider ? list.slice(0, config.maxModelsPerProvider) : list));
   }
   models.sort((a, b) => b.released.localeCompare(a.released));
-  models = models.slice(0, config.maxModelsTotal);
+  if (config.maxModelsTotal) models = models.slice(0, config.maxModelsTotal);
 
   const cutoff = new Date(Date.now() - config.newReleaseWindowDays * 86400e3).toISOString().slice(0, 10);
   const newReleases = models.filter(m => m.released >= cutoff);
@@ -343,6 +374,7 @@ if (Object.keys(routes).length) {
 }
 write('frameworks.html', templates.frameworksPage(data));
 write('methodology.html', templates.methodologyPage(data));
+write('models.html', templates.modelsPage(data));
 write('conflicts.html', templates.conflictsPage(data));
 write('api.html', templates.apiPage(data));
 if (Object.keys(routes).length) {
@@ -357,6 +389,30 @@ if (Object.keys(routes).length) {
       write(`embed/${r.task}-${n}.html`, templates.embedWidget(data, r, n));
     }
   }
+}
+
+// Leftover pages: files in fully generated folders that this build didn't
+// write (badges are neutralised, not deleted; see below) (a model that left the catalog, a comparison no longer picked). They
+// would otherwise stay online, unlinked and out of date. Only these folders,
+// only .html and .svg, and never when the build wrote almost nothing there.
+for (const dir of ['model', 'compare', 'badge', 'embed']) {
+  const base = path.join(ROOT, dir);
+  if (!fs.existsSync(base)) continue;
+  const written = [...WRITTEN].filter(p => p.startsWith(dir + '/')).length;
+  if (written < 10) { console.log(`  sweep ${dir}/: skipped (only ${written} written)`); continue; }
+  let removed = 0;
+  const walk = d => { for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+    const f = path.join(d, e.name);
+    if (e.isDirectory()) { walk(f); continue; }
+    const rel = path.relative(ROOT, f).split(path.sep).join('/');
+    if (!/\.(html|svg)$/.test(e.name) || WRITTEN.has(rel)) continue;
+    // A badge may be embedded on someone else's site: never break it. Turn a
+    // badge whose model left the top 25 into a neutral "see current rank" one.
+    if (dir === 'badge') { fs.writeFileSync(f, growth.badgeSvg('AgentLeaderboards', 'see current rank', '#5a6170', 'This model is not in the top 25 on any AgentLeaderboards board today')); removed++; }
+    else { fs.unlinkSync(f); removed++; }
+  } };
+  walk(base);
+  console.log(`  sweep ${dir}/: ${dir === 'badge' ? 'neutralised' : 'removed'} ${removed} leftover file(s)`);
 }
 
 console.log(`\nBuild complete: ${models.length} models, ${frameworks.length} frameworks, SWE-bench Verified top ${swebench['Verified']?.top.length ?? 0}.`);
