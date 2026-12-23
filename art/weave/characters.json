@@ -1,0 +1,21 @@
+{
+  "placeholder": true,
+  "note": "PLACEHOLDER. The Woven Atlas expedition cast (art/climbers) stands in for the machine characters being designed separately. To slot the new characters in, point sprite_dir at their folder (with a manifest.json of w, h and foot_x like art/climbers/manifest.json) and change the sprite keys below; pipeline/weave.js reads nothing else. Keys are provider slugs from config.providers; by_model overrides one model.",
+  "sprite_dir": "climbers",
+  "default": "scout-climbing",
+  "by_provider": {
+    "anthropic": "cartographer-climbing",
+    "openai": "guide-climbing",
+    "google": "surveyor-climbing",
+    "x-ai": "stargazer-climbing",
+    "deepseek": "prospector-climbing",
+    "qwen": "outfitter-climbing",
+    "moonshotai": "night-climber-climbing",
+    "mistralai": "wind-runner-climbing",
+    "z-ai": "engineer-climbing",
+    "minimax": "fast-packer-climbing",
+    "cohere": "belayer-climbing"
+  },
+  "leader": { "anthropic": "cartographer-celebrating", "openai": "guide-celebrating", "google": "surveyor-celebrating", "x-ai": "stargazer-celebrating", "deepseek": "prospector-celebrating", "qwen": "outfitter-celebrating", "moonshotai": "night-climber-celebrating", "mistralai": "wind-runner-celebrating", "z-ai": "engineer-celebrating", "minimax": "fast-packer-celebrating", "cohere": "belayer-celebrating" },
+  "by_model": {}
+}
