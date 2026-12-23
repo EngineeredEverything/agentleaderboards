@@ -10,7 +10,7 @@
 //
 // Pure generation from the canonical data object. No network calls.
 
-const { layout, breadcrumbLd, esc, usd, day, ctx, modelSlug } = require('./templates');
+const { layout, breadcrumbLd, esc, usd, day, ctx, modelSlug, modelLink } = require('./templates');
 const standing = require('./standing');
 
 /** Every board a model appears on, best rank first. */
@@ -30,6 +30,22 @@ function modelPage(d, m, comparePaths) {
   const cmp = comparePaths.filter(p => p.includes(`/${s}-vs-`) || p.includes(`-vs-${s}.html`));
   const rows = boards.map(b => `<tr><td><a href="/best-model-for-${esc(b.task)}.html">${esc(b.label)}</a></td><td class="r">#${b.rank} <span class="rank">of ${b.of}</span></td><td class="r">${esc(b.vs)}</td><td>${b.pareto ? '<span class="tag yes">best for its price</span>' : ''}</td></tr>`).join('');
   const isNew = d.new_releases.some(x => x.id === m.id);
+  // On its best board: models ranked above it that cost less. Real value for a
+  // reader pricing this model, and honest when there are none.
+  let alt = '';
+  if (boards.length && boards[0].rank > 1) {
+    const r = d.routes[boards[0].task], i = boards[0].rank - 1, me = r.models[i];
+    const p = me.price.blended_per_mtok;
+    const list = r.models.slice(0, i).filter(x => x.price.blended_per_mtok < p)
+      .sort((a, b) => a.price.blended_per_mtok - b.price.blended_per_mtok).slice(0, 3);
+    alt = `<section><h2>Stronger and cheaper</h2><div class="card">${list.length
+      ? `<p class="sub" style="margin-top:0">On the ${esc(r.label.toLowerCase())} board, where ${esc(m.name)} places best (#${i + 1}), these rank higher and cost less per million tokens:</p><ul>${list.map(x => {
+          const j = r.models.indexOf(x);
+          const save = p > 0 ? Math.min(99, Math.round(100 * (1 - x.price.blended_per_mtok / p))) : null;
+          return `<li><b>${modelLink(x)}</b>: #${j + 1}, ${usd(x.price.blended_per_mtok)} per 1M blended${save ? ` (${save}% cheaper)` : ''}</li>`;
+        }).join('')}</ul>`
+      : `<p style="margin:0">Nothing ranked above ${esc(m.name)} on the ${esc(r.label.toLowerCase())} board costs less, so it is the strongest model you can get there at its price.</p>`}</div></section>`;
+  }
   const body = `
 <header class="hero"><div class="wrap">
 <p class="sub"><a href="/">Models</a> › ${esc(m.provider_name)}</p>
@@ -56,6 +72,7 @@ ${aa ? `<tr><td>Artificial Analysis indices</td><td>Intelligence ${aa.intelligen
 <section><h2>Where it ranks</h2>
 ${rows ? `<p class="sub">“vs leader” is the gap to the board's leader in that board's own terms (third-party measured by Arena): on agent boards, points of Arena's agent score behind the leader (“−5.3 pts”); on the other boards, the chance of winning a head-to-head human vote against the leader (“48% win”, where 50% is even odds). "Best for its price" means nothing tracked is both stronger and cheaper on that board.</p>
 <div class="tablewrap"><table><thead><tr><th>Task board</th><th class="r">Rank</th><th class="r">vs leader</th><th><span class="sr">Note</span></th></tr></thead><tbody>${rows}</tbody></table></div>` : '<div class="card">No Arena board has a published score for this model yet. We leave it blank rather than estimate.</div>'}</section>
+${alt}
 ${cmp.length ? `<section><h2>Compare</h2><div class="card"><ul style="columns:2;padding-left:18px">${cmp.map(p => `<li><a href="/${esc(p)}">${esc(p.replace('compare/', '').replace('.html', '').split('-vs-').join(' vs '))}</a></li>`).join('')}</ul></div></section>` : ''}
 <section><h2>Use this data</h2><div class="card">As JSON: <a href="/api/v1/models.json">/api/v1/models.json</a> (find <code>${esc(m.id)}</code>) · per-task boards under <a href="/api/v1/route/index.json">/api/v1/route/</a> · CSV: <a href="/api/v1/models.csv">/api/v1/models.csv</a>. ${boards.length ? `Rank badge: <a href="/badges.html">badges</a>.` : ''}</div></section>
 </div>`;
@@ -128,4 +145,4 @@ function modelPanel(d, ids = null) {
 <script>${PANEL_JS}</script>`;
 }
 
-module.exports = { buildModelPages, modelPanel, boardsFor };
+module.exports = { buildModelPages, modelPanel, boardsFor, modelPage };

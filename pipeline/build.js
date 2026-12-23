@@ -394,6 +394,7 @@ if (Object.keys(routes).length) {
 write('frameworks.html', templates.frameworksPage(data));
 write('methodology.html', templates.methodologyPage(data));
 write('models.html', templates.modelsPage(data));
+write('404.html', templates.notFoundPage(data));
 write('best-open-weight-models.html', templates.openWeightPage(data));
 write('conflicts.html', templates.conflictsPage(data));
 write('api.html', templates.apiPage(data));
@@ -415,6 +416,7 @@ if (Object.keys(routes).length) {
 // write (badges are neutralised, not deleted; see below) (a model that left the catalog, a comparison no longer picked). They
 // would otherwise stay online, unlinked and out of date. Only these folders,
 // only .html and .svg, and never when the build wrote almost nothing there.
+const NEUTRAL_BADGE = growth.badgeSvg('AgentLeaderboards', 'see current rank', '#5a6170', 'This model is not in the top 25 on any AgentLeaderboards board today');
 for (const dir of ['model', 'compare', 'badge', 'embed']) {
   const base = path.join(ROOT, dir);
   if (!fs.existsSync(base)) continue;
@@ -428,7 +430,8 @@ for (const dir of ['model', 'compare', 'badge', 'embed']) {
     if (!/\.(html|svg)$/.test(e.name) || WRITTEN.has(rel)) continue;
     // A badge may be embedded on someone else's site: never break it. Turn a
     // badge whose model left the top 25 into a neutral "see current rank" one.
-    if (dir === 'badge') { fs.writeFileSync(f, growth.badgeSvg('AgentLeaderboards', 'see current rank', '#5a6170', 'This model is not in the top 25 on any AgentLeaderboards board today')); removed++; }
+    // Already-neutral badges are left as they are, so the count only shows new ones.
+    if (dir === 'badge') { if (fs.readFileSync(f, 'utf8') !== NEUTRAL_BADGE) { fs.writeFileSync(f, NEUTRAL_BADGE); removed++; } }
     else { fs.unlinkSync(f); removed++; }
   } };
   walk(base);
