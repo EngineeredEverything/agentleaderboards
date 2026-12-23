@@ -49,6 +49,7 @@ body{overflow-wrap:break-word}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .skip{position:absolute;left:-999px;top:8px;z-index:50;padding:8px 14px;background:var(--panel);border:1px solid var(--accent);border-radius:6px;color:var(--text)}.skip:focus{left:12px}
 .tag.nc{border-color:var(--warn);color:var(--warn)}
+.stalebar{background:var(--panel2);border-bottom:1px solid var(--warn);color:var(--text);font-size:.88rem;padding:8px 0}
 .ow-table{min-width:0}.ow-table td,.ow-table th{white-space:normal}.ow-table td.r{white-space:nowrap}@media(max-width:600px){.ow-table .hide-sm{display:none}.ow-table td,.ow-table th{padding-left:8px;padding-right:8px}}
 .wrap{max-width:1150px;margin:0 auto;padding:0 20px}
 nav{position:sticky;top:0;background:var(--panel);border-bottom:1px solid var(--border);z-index:10}
@@ -203,6 +204,20 @@ var nx=parseFloat(x),ny=parseFloat(y);
 var c=(!isNaN(nx)&&!isNaN(ny))?nx-ny:String(x).localeCompare(String(y));
 return asc?c:-c;}).forEach(function(r){tb.appendChild(r);});});});`;
 
+// Methodology promises stale-but-labelled data: when a source hasn't answered for
+// more than 48 hours (the same rule as /api/v1/status.json), every page says so.
+function staleBar(d) {
+  if (!d?.sources || !d.generated_at) return '';
+  const g = Date.parse(d.generated_at);
+  const old = [['openrouter', 'Prices and the model list'], ['lmarena', 'Arena scores']].map(([k, label]) => {
+    const at = d.sources[k]?.retrieved_at;
+    if (!at) return null;
+    const h = (g - Date.parse(at)) / 36e5;
+    return h > 48 ? `${label} were last fetched on ${day(at)}, ${Math.floor(h / 24)} days ago` : null;
+  }).filter(Boolean);
+  return old.length ? `<div class="stalebar" role="status"><div class="wrap">${esc(old.join('. '))}. Until the source answers again, the site shows the last data it received.</div></div>` : '';
+}
+
 function layout(title, desc, active, body, data, canonicalPath, extraHead = '') {
   const nav = [
     ['index.html', 'Models', 'models'],
@@ -251,7 +266,7 @@ function layout(title, desc, active, body, data, canonicalPath, extraHead = '') 
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <nav><div class="wrap"><a class="logo" href="/"><img src="/icon-192.png" alt="" width="30" height="30"><b>Agent<span>Leaderboards</span></b></a>${nav}<a class="item" href="/llms.txt">llms.txt</a></div></nav>
-<main id="main">
+<main id="main">${staleBar(data)}
 ${body}
 </main>
 <footer><div class="wrap">
@@ -628,6 +643,23 @@ function openWeightPage(d) {
     `The best open-source (open-weight) AI model for coding, agents, writing, math and ${Math.max(0, Object.keys(d.routes ?? {}).length - 4)} more tasks, with licence and price. Updated daily from Arena scores.`,
     'models', body, d, 'best-open-weight-models.html',
     breadcrumbLd([['AgentLeaderboards', ''], ['All models', 'models.html'], ['Best open-weight models', 'best-open-weight-models.html']]));
+}
+
+/** The page served for a missing address (nginx error_page 404). Never indexed. */
+function notFoundPage(d) {
+  const boards = Object.values(d.routes ?? {}).slice(0, 6).map(r => `<li><a href="/best-model-for-${esc(r.task)}.html">Best model for ${esc(r.label.toLowerCase())}</a></li>`).join('');
+  const body = `
+<header class="hero"><div class="wrap">
+<h1>That page isn't here</h1>
+<p class="answer">The address may be old, or the model may have left the catalog. Everything we track is still one click away.</p>
+</div></header>
+<div class="wrap"><section><div class="grid">
+<div class="card"><h2 style="margin-top:0;font-size:1.1rem">Find a model</h2><ul><li><a href="/models.html">All ${d.models.length} models</a></li><li><a href="/best-open-weight-models.html">Best open-weight models</a></li><li><a href="/ask.html">Ask a question</a></li></ul></div>
+<div class="card"><h2 style="margin-top:0;font-size:1.1rem">Task boards</h2><ul>${boards}<li><a href="/router.html">All task boards</a></li></ul></div>
+<div class="card"><h2 style="margin-top:0;font-size:1.1rem">For agents and bots</h2><ul><li><a href="/llms.txt">llms.txt</a></li><li><a href="/api/v1/index.json">JSON API index</a></li><li><a href="/sitemap.xml">Sitemap</a></li></ul></div>
+</div></section></div>`;
+  return layout('Page not found — AgentLeaderboards', 'This page is not on AgentLeaderboards.', '', body, d, '404.html')
+    .replace(/<link rel="canonical"[^>]*>/, '<meta name="robots" content="noindex">');
 }
 
 function indexPage(d, heroHtml = '') {
@@ -1282,4 +1314,4 @@ ${urls}
 `;
 }
 
-module.exports = { breadcrumbLd, ldScript, layout, esc, num, usd, day, ctx, modelSlug, modelLink, indexPage, modelsPage, openWeightPage, routerPage, taskPage, conflictsPage, routerMd, embedWidget, embedIndexPage, frameworksPage, methodologyPage, apiPage, llmsTxt, leaderboardMd, agentManifest, robotsTxt, sitemap };
+module.exports = { breadcrumbLd, ldScript, layout, esc, num, usd, day, ctx, modelSlug, modelLink, indexPage, modelsPage, openWeightPage, notFoundPage, staleBar, routerPage, taskPage, conflictsPage, routerMd, embedWidget, embedIndexPage, frameworksPage, methodologyPage, apiPage, llmsTxt, leaderboardMd, agentManifest, robotsTxt, sitemap };

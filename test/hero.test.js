@@ -214,4 +214,20 @@ test('audit round 1: accessibility basics in the layout', () => {
   assert.ok(!/<pre>/.test(page.replace(/<script[\s\S]*?<\/script>/g, '')), 'pre blocks take focus');
 });
 
+test('audit round 2: 404 page, stale-data notice, stronger-and-cheaper, legacy MVP removed', () => {
+  const T = require('../pipeline/templates');
+  const nf = T.notFoundPage(d);
+  assert.match(nf, /That page isn't here/); assert.match(nf, /<meta name="robots" content="noindex">/); assert.ok(!/rel="canonical"/.test(nf));
+  const fresh = { ...d, sources: { openrouter: { retrieved_at: d.generated_at }, lmarena: { retrieved_at: d.generated_at } } };
+  assert.equal(T.staleBar(fresh), '');
+  const old = new Date(Date.parse(d.generated_at) - 3 * 864e5).toISOString();
+  assert.match(T.staleBar({ ...d, sources: { openrouter: { retrieved_at: old } } }), /3 days ago/);
+  const m = d.models.find(x => Object.values(d.routes).some(r => r.models.findIndex(y => y.id === x.id) > 3));
+  assert.match(require('../pipeline/models').modelPage(d, m, []), /Stronger and cheaper/);
+  const fs = require('fs'), path = require('path'), root = path.join(__dirname, '..');
+  for (const f of ['api/stripe-session.js', 'js/firebase-config.js', '.github/workflows/monitor-new-models.yml', 'data/real-agents.json']) assert.ok(!fs.existsSync(path.join(root, f)), f);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(root, 'api/v1/agents.json'), 'utf8')).deprecated, true);
+  assert.ok(!JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).dependencies, 'no runtime dependencies');
+});
+
 console.log(`\n${passed} hero checks passed.`);

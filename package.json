@@ -1,10 +1,10 @@
 {
-  "name": "repo",
+  "name": "agentleaderboards",
   "version": "1.0.0",
-  "description": "",
+  "description": "Static site build for agentleaderboards.com: no runtime dependencies",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "node test/hero.test.js && node test/ask.test.js && node test/weave.test.js",
     "test:weave": "node test/weave.test.js",
     "test:hero": "node test/hero.test.js",
     "test:ask": "node test/ask.test.js"
@@ -20,7 +20,5 @@
     "url": "https://github.com/EngineeredEverything/agentleaderboards/issues"
   },
   "homepage": "https://github.com/EngineeredEverything/agentleaderboards#readme",
-  "dependencies": {
-    "stripe": "^20.3.1"
-  }
+  "private": true
 }
