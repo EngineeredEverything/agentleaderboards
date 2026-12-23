@@ -2,7 +2,7 @@ import sys, json
 from PIL import Image, ImageDraw, ImageFilter, ImageStat
 S1=(255,0,255); S2=(0,255,0)
 def dist(a,b): return sum((x-y)**2 for x,y in zip(a,b))**0.5
-def cutout(src, dst_png, scale=0.2, thresh=38, hole_thresh=30, holes=True):
+def cutout(src, dst_png, scale=0.2, thresh=38, hole_thresh=30, holes=True, min_feature=11):
     im=Image.open(src).convert('RGB'); w,h=im.size
     # background colour from a border strip
     border=[im.getpixel((x,4)) for x in range(0,w,7)]+[im.getpixel((4,y)) for y in range(0,h,7)]
@@ -37,9 +37,10 @@ def cutout(src, dst_png, scale=0.2, thresh=38, hole_thresh=30, holes=True):
     a=a.filter(ImageFilter.MinFilter(5)).filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.MinFilter(3)).filter(ImageFilter.GaussianBlur(0.8))
     # Specks of linen texture can survive; drop anything thinner than ~11 px
     # before measuring, so the crop and the foot point follow the figure.
-    solid=a.point(lambda v:255 if v>128 else 0).filter(ImageFilter.MinFilter(11)).filter(ImageFilter.MaxFilter(11))
+    # (min_feature: odd filter size; smaller keeps thin parts such as a flag pole.)
+    solid=a.point(lambda v:255 if v>128 else 0).filter(ImageFilter.MinFilter(min_feature)).filter(ImageFilter.MaxFilter(min_feature))
     bbox=solid.getbbox()
-    a=Image.composite(a, Image.new('L',(w,h),0), solid.filter(ImageFilter.MaxFilter(21)))
+    a=Image.composite(a, Image.new('L',(w,h),0), solid.filter(ImageFilter.MaxFilter(2*min_feature-1)))
     rgba=im.copy(); rgba.putalpha(a); rgba=rgba.crop(bbox); solid=solid.crop(bbox)
     aw,ah=rgba.size; sl=solid.load()
     xs=sorted(x for y in range(int(ah*0.92),ah) for x in range(aw) if sl[x,y]>128)

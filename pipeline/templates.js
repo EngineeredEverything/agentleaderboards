@@ -108,7 +108,8 @@ section{margin-top:8px}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 /* ranking-driven hero scene (pipeline/hero.js) */
 .climb-fig{margin:22px 0 0}
-.climb{display:block;width:100%;height:auto;border:1px solid var(--border);border-radius:12px}
+.climb{display:block;width:100%;height:auto;border:1px solid var(--border);border-radius:4px;filter:brightness(.94)}
+@media (prefers-color-scheme: light){.climb{filter:none}}
 .climb-narrow{display:none}
 .climb-fig figcaption{max-width:80ch}
 /* The wide poster is 1200 units across: below ~900 px its text drops under 9 px,
