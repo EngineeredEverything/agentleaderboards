@@ -10,6 +10,7 @@ const templates = require('./templates');
 const matcher = require('./match');
 const router = require('./router');
 const growth = require('./growth');
+const tutorials = require('./tutorials');
 const hero = require('./hero');
 const modelPages = require('./models');
 const askIndex = require('./ask-index');
@@ -367,9 +368,11 @@ write('robots.txt', templates.robotsTxt());
 if (/^[A-Za-z0-9-]{8,128}$/.test(process.env.INDEXNOW_KEY || '')) write(`${process.env.INDEXNOW_KEY}.txt`, process.env.INDEXNOW_KEY);
 // Badges, comparison pages and the "what moved" page: built for sharing and links.
 const growthPaths = Object.keys(routes).length ? growth.buildGrowth(data, write, ROOT) : [];
+// Hands-on tutorials that use the free API (each ships an import file).
+const tutorialPaths = tutorials.buildTutorials(data, write);
 // One page per model, linked from every model name on the homepage.
 const modelPaths = modelPages.buildModelPages(data, write, growthPaths.filter(p => p.startsWith('compare/') && p.endsWith('.html')));
-write('sitemap.xml', templates.sitemap(data, [...growthPaths, ...modelPaths, ...(Object.keys(routes).length ? ['ask.html'] : [])]));
+write('sitemap.xml', templates.sitemap(data, [...growthPaths, ...tutorialPaths, ...modelPaths, ...(Object.keys(routes).length ? ['ask.html'] : [])]));
 // The climb: homepage hero drawn from today's agent board, plus a standalone
 // SVG per board. Rank arrows compare with the newest daily snapshot that is at
 // least 7 days old, when the server's history archive has one.
