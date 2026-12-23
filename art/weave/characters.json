@@ -7,5 +7,8 @@
     "google": { "family": "refractor", "name": "the Refractor" }
   },
   "variant_colors": ["brass", "cornflower", "glacier", "copper", "snow"],
-  "by_model": {}
+  "by_model": {
+    "google/gemini-4-hydrogen": { "color": "brass" },
+    "openai/gpt-6.2-sol": { "color": "cornflower" }
+  }
 }

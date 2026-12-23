@@ -24,8 +24,12 @@
 //   heroData(d, task)        the same headline, answers and standings as JSON
 //   buildHeroFiles(d, write) standalone /hero/<task>.svg for every board
 
+const fs = require('fs');
+const path = require('path');
 const { esc, modelSlug } = require('./templates');
 const standing = require('./standing');
+const weave = require('./weave');
+const PROVIDERS = require('./config').providers || {};
 
 // ---------- company characters (original; no marks) ----------
 
@@ -72,12 +76,6 @@ function spriteFor(c, i) {
   return null;
 }
 
-/** Last week's pose for the ghost: always climbing. */
-function ghostSprite(c) {
-  const key = `${charFor(c.provider).cast || DEFAULT_CHAR.cast}-climbing`;
-  return SPRITES && SPRITES[key] ? { key, ...SPRITES[key] } : null;
-}
-
 // Content hash of each art file, appended as ?v= so /art/ can be cached as
 // immutable: a redrawn sprite or layer gets a new URL the day it ships. Missing
 // files get no version (the URL still works, it just isn't cache-busted).
@@ -94,9 +92,79 @@ function artVersion(dir, key) {
 }
 const artHref = (dir, key) => { const v = artVersion(dir, key); return `/art/${dir}/${key}.webp${v ? `?v=${v}` : ''}`; };
 
-function spriteImage(sp, extra = '') {
+// ---------- machine explorers ----------
+//
+// The homepage hero's characters are the machine explorers of the living
+// tapestry (art/machines, cut by art/build_machines.py): one original machine
+// per company, chosen in art/weave/characters.json (Anthropic: the Alidade,
+// OpenAI: the Epicycle, Google: the Refractor). Models of one family share the
+// machine and are told apart by a stitched variant band on their rank badge
+// and table row (colour = model line, dashes = version), fixed by the model id
+// in weave.explorerFor, never by rank. Providers without a machine yet keep
+// their Woven Atlas cast sprite as a fallback until a later art run draws
+// their explorer.
+const readArt = (...rel) => { try { return JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'art', ...rel), 'utf8')); } catch { return null; } };
+const MACHINES = readArt('machines', 'manifest.json');
+const EXPLORERS = readArt('weave', 'characters.json');
+const PROVIDER_SLUG = Object.fromEntries(Object.entries(PROVIDERS).map(([slug, name]) => [name, slug]));
+const MACHINE_H = 64; // scene units per unit_px of machine sprite, before the layout scale
+
+/**
+ * Explorer (family, name, variant) for every listed model that has a machine.
+ * If two shown models of one family would get the same band (a hash clash of
+ * their model lines), the one later by id takes the next free colour, so
+ * versions in one family always stay distinguishable on the page.
+ */
+function explorerMap(list) {
+  const out = new Map();
+  if (!MACHINES || !EXPLORERS) return out;
+  const fams = {};
+  for (const c of list) {
+    const ex = weave.explorerFor(EXPLORERS, { id: c.id, provider: PROVIDER_SLUG[c.provider] || String(c.id).split('/')[0] });
+    if (!ex || !MACHINES[`${ex.family}-standing`]) continue;
+    out.set(c.id, ex);
+    (fams[ex.family] ||= []).push(c.id);
+  }
+  const colors = EXPLORERS.variant_colors || Object.keys(weave.VARIANT_HEX);
+  for (const ids of Object.values(fams)) {
+    const used = new Set();
+    for (const id of [...ids].sort()) {
+      const ex = out.get(id), v = ex.variant;
+      let k = Math.max(0, colors.indexOf(v.color));
+      for (let n = 0; n < colors.length && used.has(`${colors[k]}|${v.dashes}`); n++) k = (k + 1) % colors.length;
+      if (colors[k] !== v.color) out.set(id, { ...ex, variant: { ...v, color: colors[k], hex: weave.VARIANT_HEX[colors[k]] || colors[k] } });
+      used.add(`${colors[k]}|${v.dashes}`);
+    }
+  }
+  return out;
+}
+
+/**
+ * The figure drawn for a model, in scene units at scale 1, feet at (0, 0):
+ * its machine in the pose its week earned (leader summit, up 2+ places
+ * scrambling, up 1 climbing, else standing), or the cast sprite fallback.
+ */
+function figureFor(c, i, ex) {
+  if (ex) {
+    const pose = weave.poseFor({ rank: i + 1, move: c.oldRank == null ? null : c.move });
+    const key = MACHINES[`${ex.family}-${pose}`] ? `${ex.family}-${pose}` : `${ex.family}-standing`;
+    const sp = MACHINES[key], k = MACHINE_H / (MACHINES._?.unit_px || 240), w = sp.w * k, h = sp.h * k;
+    // Every pose is drawn facing right (up the slope); one drawn facing left is mirrored.
+    const mirrored = !!sp.mirrored || sp.facing === 'left';
+    return { kind: 'machine', dir: 'machines', key, pose, ex, w, h, fx: mirrored ? 1 - sp.foot_x : sp.foot_x, fy: sp.foot_y ?? 1, footW: (sp.foot_w ?? 0.6) * w, mirrored };
+  }
+  // Fallback: no machine explorer for this provider yet (more are a later art run).
+  const sp = spriteFor(c, i);
+  if (!sp) return null;
   const h = SPRITE_H * sp.h / 240, w = h * sp.w / sp.h;
-  return `<image href="${artHref('climbers', sp.key)}" x="${f1(-sp.foot_x * w)}" y="${f1(-h)}" width="${f1(w)}" height="${f1(h)}" preserveAspectRatio="xMidYMax meet" decoding="async"${extra}/>`;
+  return { kind: 'cast', dir: 'climbers', key: sp.key, pose: poseFor(c, i), w, h, fx: sp.foot_x, fy: 1, footW: w * 0.4, mirrored: false };
+}
+
+/** A figure's sprite with its feet at (0, 0). */
+function figureImage(fg, extra = '') {
+  const ix = -fg.fx * fg.w, iy = -fg.fy * fg.h;
+  const flip = fg.mirrored ? ` transform="matrix(-1 0 0 1 ${f1(2 * ix + fg.w)} 0)"` : '';
+  return `<image href="${artHref(fg.dir, fg.key)}" x="${f1(ix)}" y="${f1(iy)}" width="${f1(fg.w)}" height="${f1(fg.h)}" preserveAspectRatio="none" decoding="async"${flip}${extra}/>`;
 }
 
 // Woven Atlas scene layers (art/scene/<layer>.webp, made by art/build_scene.py):
@@ -156,10 +224,9 @@ const STYLE = `
 .ah-ridge-hi{stroke:${P.snow};stroke-width:1;fill:none;stroke-linecap:round}
 .ah-ink{stroke:${P.ink};stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;fill:none}
 .ah-halo{stroke:${P.paper};stroke-width:5;stroke-linecap:round;stroke-linejoin:round;fill:none}
-.ah-ci-h{fill:none;stroke:${P.paper};stroke-width:3.4;stroke-linecap:round;opacity:.45}
-.ah-ci{fill:none;stroke:${P.brass};stroke-width:1.5;stroke-linecap:round;opacity:.9}
-.ah-ci-st{stroke-dasharray:3 2}
-.ah-trail{fill:none;stroke:${P.vermilion};stroke-width:1.6;stroke-dasharray:4 3;stroke-linecap:round;opacity:.9}
+.ah-ci-h{fill:none;stroke:${P.paper};stroke-width:2.8;stroke-linecap:round;opacity:.5}
+.ah-ci{fill:none;stroke:${P.navy};stroke-width:1;stroke-linecap:round;opacity:.55}
+.ah-trail{fill:none;stroke:${P.vermilionInk};stroke-width:2.2;stroke-dasharray:.1 5;stroke-linecap:round;opacity:.85}
 .ah-cross{fill:none;stroke:${P.vermilion};stroke-width:1.4;stroke-linecap:round}
 .ah-ghost{fill:none;stroke:${P.snow};stroke-width:1.3;stroke-dasharray:2 2;opacity:.75}
 a.ah-hit{cursor:pointer}a.ah-hit:focus{outline:none}a.ah-hit:hover .ah-focus{stroke:${P.vermilion};stroke-width:2.5}a.ah-hit:focus-visible .ah-focus{stroke:${P.vermilion};stroke-width:2.5}
@@ -281,15 +348,20 @@ function story(list, r, prev, d) {
       ['GAP TO 2ND', second ? (overlap ? `${gap === 0 ? (isEloBoard(r) ? '<1' : '<0.1') : gap} pts, intervals overlap` : `${gap} pts to ${second.name}`) : '—'],
       ['GAINING', gainer ? `${gainer.name} +${pts(r, gainer.score - gainer.oldScore)} pts this week` : (hasHist ? 'No gains this week' : 'Tracking starts soon')],
       ['BIGGEST MOVE', mover ? `${mover.name} ▲${mover.move}` : (hasHist ? 'No rank changes' : 'Tracking starts soon')],
-      ['MEASURED', `Arena data ${shortDate(r.capability_metric.published)}, built ${shortDate(d.generated_at)}`],
+      ['MEASURED', `Arena data ${shortDate(r.capability_metric.published)} · built ${shortDate(d.generated_at)}`],
     ],
   };
 }
 
 // ---------- the scene ----------
 
-const WIDE = { w: 1200, h: 660, n: 10, yTop: 196, yBot: 520, xBase: 120, xSummit: 590, scale: 1.05, listX: 820, listW: 356, rowH: 36, listTop: 150 };
-const NARROW = { w: 600, n: 6, yTop: 250, yBot: 500, xBase: 92, xSummit: 430, scale: 1.25 };
+// Standalone /hero/*.svg posters (vector, self-contained, list and answers inside).
+const WIDE = { kind: 'wide', w: 1200, h: 660, n: 10, yTop: 196, yBot: 520, xBase: 120, xSummit: 590, scale: 1.05, listX: 820, listW: 356, rowH: 36, listTop: 150 };
+const NARROW = { kind: 'narrow', w: 600, n: 6, yTop: 250, yBot: 500, xBase: 92, xSummit: 430, scale: 1.25 };
+// Homepage art: the illustration alone; the standings table and the answers
+// are HTML beside it (desktop) or below it (phone).
+const ART_WIDE = { kind: 'wide', w: 720, h: 620, n: 10, yTop: 236, yBot: 560, xBase: 104, xSummit: 478, scale: 1.25, headroom: 132, sceneBottom: 620, tickFs: 14, xMax: 690, edgeR: 720 };
+const ART_NARROW = { kind: 'narrow', w: 600, n: 6, yTop: 262, yBot: 520, xBase: 80, xSummit: 400, scale: 1.55, sceneBottom: 560, tickFs: 16, xMax: 566, edgeR: 600 };
 
 function axisFloor(list) {
   const min = Math.min(...list.map(c => c.strength));
@@ -298,27 +370,28 @@ function axisFloor(list) {
 
 // Contour labels. Altitude 100 is the leader. Elo: altitude = 2 x win chance,
 // so label the win chance. Agent: altitude = 100 - points behind the leader.
-const tickLabel = (r, p) => standing.isElo(r) ? `${p / 2}%` : (p >= 100 ? 'lead' : `−${100 - p}`);
+// The scale's unit is written once above it ("pts behind #1" / "win % vs #1"),
+// so the ticks are plain numbers: 0 at the leader, then 10, 20, ... behind.
+const tickLabel = (r, p) => standing.isElo(r) ? `${p / 2}%` : `${100 - p}`;
 
-function scene(list, L, uid, H, opts) {
+// The vector scene: the standalone /hero/*.svg files (self-contained, no
+// <image>) and the fallback when the painted layers are missing.
+function vectorScene(list, L, uid, H) {
   const floor = axisFloor(list);
-  const wide = L.w === 1200;
+  const wide = L.kind === 'wide';
   const yOf = st => L.yBot - (Math.max(floor, Math.min(100, st)) - floor) / (100 - floor) * (L.yBot - L.yTop);
   const xOf = y => L.xBase + (L.yBot - y) / (L.yBot - L.yTop) * (L.xSummit - L.xBase);
   const slope = (L.xSummit - L.xBase) / (L.yBot - L.yTop);
+  const route = L.route;
 
-  const useSprites = !opts.standalone && !!SPRITES;
-  // The painted Woven Atlas layers, inline only: the standalone /hero/*.svg
-  // files stay self-contained vector drawings.
-  const art = !opts.standalone && !!SCENE;
   // Climbers at nearly the same altitude step sideways: right across the face
   // first, then (once the next step would leave the scene) left of the slope.
   const spots = [];
-  const xMax = wide ? L.listX - 54 : L.w - 34;
+  const xMax = L.xMax ?? (wide ? L.listX - 54 : L.w - 34);
   list.forEach((c, i) => {
     const y = i === 0 ? L.yTop : yOf(c.strength);
     const x0 = i === 0 ? L.xSummit : xOf(y) + 5 * L.scale;
-    const gap = (useSprites ? 40 : 24) * L.scale, tall = (useSprites ? 66 : 44) * L.scale;
+    const gap = 24 * L.scale, tall = 44 * L.scale;
     const free = x => !spots.some(p => Math.abs(p.y - y) < tall && Math.abs(p.x - x) < gap);
     let x = x0;
     for (let k = 1; !free(x) && x0 + k * gap <= xMax; k++) x = x0 + k * gap;
@@ -327,28 +400,24 @@ function scene(list, L, uid, H, opts) {
   });
 
   const peakX = L.xSummit + 4, peakY = L.yTop - 2;
-  const sceneBottom = wide ? H - 110 : L.yBot + 60;
+  const sceneBottom = L.sceneBottom ?? (wide ? H - 110 : L.yBot + 60);
   const ext = 90, baseX = L.xBase - ext * slope, baseY = L.yBot + ext;
-  const edgeR = wide ? L.listX - 30 : L.w;
+  const edgeR = L.edgeR ?? (wide ? L.listX - 30 : L.w);
   const rightFlank = `L${peakX + 46},${peakY + 40} L${peakX + 70},${peakY + 34} L${peakX + 120},${peakY + 110} L${Math.min(edgeR, peakX + 190)},${peakY + 150} L${edgeR},${peakY + 210} L${edgeR},${sceneBottom}`;
   const mountain = `M0,${sceneBottom} L0,${f1(Math.min(baseY + 10, sceneBottom))} L${f1(baseX)},${f1(baseY)} L${peakX},${peakY} ${rightFlank} Z`;
 
-  // Contours: straight, level couched thread on the painted face (its own
-  // stitch lines curve), snow-coloured lines on the vector face.
   const contours = [], ticks = [];
   for (let p = floor; p <= 100; p += 10) {
     const y = yOf(p);
-    contours.push(`<line class="${art ? 'ah-contour-st' : 'ah-contour'}" x1="0" x2="${L.w}" y1="${f1(y)}" y2="${f1(y)}"/>`);
-    ticks.push(`<text class="ah-mono" x="24" y="${f1(y + 4)}" font-size="${wide ? 11 : 13}">${tickLabel(opts.route, p)}</text><line class="ah-guide" x1="${wide ? 66 : 68}" x2="${f1(xOf(y) - 4)}" y1="${f1(y)}" y2="${f1(y)}"/>`);
+    contours.push(`<line class="ah-contour" x1="0" x2="${L.w}" y1="${f1(y)}" y2="${f1(y)}"/>`);
+    ticks.push(`<text class="ah-mono" x="24" y="${f1(y + 4)}" font-size="${wide ? 11 : 13}">${tickLabel(route, p)}</text><line class="ah-guide" x1="${wide ? 66 : 68}" x2="${f1(xOf(y) - 4)}" y1="${f1(y)}" y2="${f1(y)}"/>`);
   }
-  // Altitude gauge: a linen-shade ribbon with running-stitch edges behind the labels.
   const gTop = yOf(100) - 14, gBot = yOf(floor) + 12;
-  const gauge = `<rect x="14" y="${f1(gTop)}" width="48" height="${f1(gBot - gTop)}" fill="${P.rule}" fill-opacity=".85"/><path d="M14,${f1(gTop)} V${f1(gBot)} M62,${f1(gTop)} V${f1(gBot)}" stroke="${P.navy}" stroke-width="1" stroke-dasharray="3 2" fill="none"/>`;
+  const gauge = `<rect x="14" y="${f1(gTop)}" width="48" height="${f1(gBot - gTop)}" fill="${P.rule}" fill-opacity=".85"/><path d="M14,${f1(gTop)} V${f1(gBot)} M62,${f1(gTop)} V${f1(gBot)}" stroke="${P.navy}" stroke-width="1" stroke-dasharray="3 2" fill="none"/>`
+    + `<text class="ah-sans ah-muted" x="14" y="${f1(gTop - 7)}" font-size="${wide ? 11 : 13}">${esc(standing.tableText(route).axis)}</text>`;
 
-  // Uncertainty, shown directly: a stitched bar beside each climber spans its
-  // 95% interval on the same altitude scale as the climber (yOf without the
-  // clamp), with short caps at the ends. Where it would run off the scene it
-  // stops at the edge with no cap. No interval published: no bar.
+  // Uncertainty: a bar beside each climber spans its 95% interval on the same
+  // altitude scale, with short caps at the ends; it stops at the scene's edge.
   const yRaw = st => L.yBot - (st - floor) / (100 - floor) * (L.yBot - L.yTop);
   const yMin = L.yTop - (wide ? 60 : 70), yMax = L.yBot + (wide ? 40 : 30);
   const whiskers = list.map((c, i) => {
@@ -358,124 +427,48 @@ function scene(list, L, uid, H, opts) {
     const y1 = Math.max(yMin, hiRaw), y2 = Math.min(yMax, loRaw);
     if (!(y2 > y1)) return '';
     const caps = (hiRaw >= yMin ? ` M${f1(x - cap)},${f1(y1)} H${f1(x + cap)}` : '') + (loRaw <= yMax ? ` M${f1(x - cap)},${f1(y2)} H${f1(x + cap)}` : '');
-    const mid = ` M${f1(x - cap * 0.6)},${f1(s.y)} H${f1(x + cap * 0.6)}`;
-    const bar = `M${f1(x)},${f1(y1)} V${f1(y2)}`;
-    return `<path class="ah-ci-h" d="${bar}${caps}"/><path class="ah-ci ah-ci-st" d="${bar}"/><path class="ah-ci" d="${caps}${mid}"/>`;
+    return `<path class="ah-ci" d="M${f1(x)},${f1(y1)} V${f1(y2)}${caps} M${f1(x - cap * 0.6)},${f1(s.y)} H${f1(x + cap * 0.6)}"/>`;
   });
 
-  // Ghost at last week's altitude, with a stitched trail to today's position:
-  // the climber's own sprite faded to sepia when there is one, else an outline.
   const ghosts = list.map((c, i) => {
     if (c.oldStrength == null || Math.abs(c.oldStrength - c.strength) < 3) return '';
     const y = yOf(c.oldStrength), x = xOf(y) - 20 * L.scale;
-    const sp = useSprites ? ghostSprite(c) : null;
-    const k = 3 * L.scale;
-    const cross = `<path class="ah-cross" d="M${f1(x - k)},${f1(y - k + 2)} L${f1(x + k)},${f1(y + k + 2)} M${f1(x + k)},${f1(y - k + 2)} L${f1(x - k)},${f1(y + k + 2)}"/>`;
-    const fig = sp ? `<g opacity=".3" filter="url(#${uid}-sepia)">${spriteImage(sp)}</g>` : ghostFigure();
-    return `<path class="ah-trail" d="M${f1(x)},${f1(y - 4)} L${f1(spots[i].x - 6)},${f1(spots[i].y - 4)}"/>${cross}<g transform="translate(${f1(x)},${f1(y)}) scale(${L.scale})">${fig}</g>`;
+    return `<path class="ah-trail" d="M${f1(x)},${f1(y - 4)} L${f1(spots[i].x - 6)},${f1(spots[i].y - 4)}"/><g transform="translate(${f1(x)},${f1(y)}) scale(${L.scale})">${ghostFigure()}</g>`;
   }).join('');
 
-  // Rank badges go in one layer above every climber, so a neighbour never hides one.
   const badges = [];
   const figures = list.map((c, i) => {
     const s = spots[i];
-    const sp = useSprites ? spriteFor(c, i) : null;
-    const sh = sp ? SPRITE_H * sp.h / 240 : 0;
-    // Wide: a tall leader pose (arms raised) is scaled down just enough to stay
-    // under the deck line (y 112).
-    const sc = wide && i === 0 && sp ? Math.min(1, (L.yTop - 120) / (sh * L.scale)) * L.scale : L.scale;
-    const body = sp ? `${spriteImage(sp, art ? ` filter="url(#${uid}-appl)"` : '')}<rect class="ah-focus" x="-22" y="${f1(-sh - 4)}" width="44" height="${f1(sh + 8)}" rx="6"/>`
-      : `${climber(charFor(c.provider))}<rect class="ah-focus" x="-14" y="-66" width="30" height="70" rx="6"/>`;
-    const top = sp ? sh + 8 : 56;
-    // Inline, every climber repeats a standings row that is already a link, so
-    // climbers stay clickable but leave the tab order and the accessibility tree:
-    // keyboard and screen-reader users get each model once, in rank order.
-    const a11y = opts.standalone ? `aria-label="${esc(`${c.name}, rank ${i + 1}: open details`)}"` : 'tabindex="-1" aria-hidden="true"';
-    badges.push(sp && i === 0 ? { lead: true, sh: sh * sc / L.scale, s } : { x: s.x + 1, y: s.y - top * sc, n: i + 1 });
-    return `<a class="ah-hit" href="${href(c, opts.standalone)}" data-model="${esc(c.id)}" ${a11y}><g transform="translate(${f1(s.x)},${f1(s.y)}) scale(${Math.round(sc * 1000) / 1000})">${body}</g></a>`;
+    const body = `${climber(charFor(c.provider))}<rect class="ah-focus" x="-14" y="-66" width="30" height="70" rx="6"/>`;
+    badges.push({ x: s.x + 1, y: s.y - 56 * L.scale, n: i + 1 });
+    return `<a class="ah-hit" href="${href(c, true)}" data-model="${esc(c.id)}" aria-label="${esc(`${c.name}, rank ${i + 1}: open details`)}"><g transform="translate(${f1(s.x)},${f1(s.y)}) scale(${L.scale})">${body}</g></a>`;
   }).reverse().join('\n');
 
-  // Flag beside the leader. Wide: at most 72 units tall, so its top stays
-  // clear of the deck line (y 112).
-  // Sprites: clear of the leader's own drawing (a wide pose reaches past 22 units).
-  const lead = useSprites ? spriteFor(list[0], 0) : null;
-  const reach = lead ? (1 - lead.foot_x) * (SPRITE_H * lead.h / 240) * lead.w / lead.h + 4 : 0;
-  const fx = spots[0].x + (useSprites ? Math.max(22, reach) : 14) * L.scale;
-  let fy = spots[0].y, summit = '';
-  if (art) {
-    // The summit's platform carries the leader; the flag stands in the snow
-    // of its right shoulder, at the art's own surface height.
-    const sw = wide ? 150 : 130, sh = sw * SCENE.summit.h / SCENE.summit.w;
-    const ax = spots[0].x + 2, ay = spots[0].y - 1;
-    const sx0 = ax - SCENE.summit.ax * sw, sy0 = ay - SCENE.summit.ay * sh;
-    summit = layer('summit', ax, ay, sw);
-    fy = sy0 + summitSurface((fx - sx0) / sw) * sh + 3;
+  const fx = spots[0].x + 14 * L.scale, fy = spots[0].y;
+  const flagH = Math.min(64 * L.scale, wide ? 72 : Infinity);
+  const flag = `<line x1="${f1(fx)}" y1="${f1(fy)}" x2="${f1(fx)}" y2="${f1(fy - flagH)}" stroke="${P.navy}" stroke-width="2.2"/><path d="M${f1(fx + 1)},${f1(fy - flagH)} L${f1(fx + 38 * L.scale)},${f1(fy - flagH * 56 / 64)} L${f1(fx + 1)},${f1(fy - flagH * 46 / 64)} Z" fill="${P.vermilion}"/>`;
+
+  const facets = [];
+  for (let k = 1; k <= 6; k++) {
+    const t = k / 7, x = baseX + t * (peakX - baseX), y = baseY + t * (peakY - baseY);
+    facets.push(`M${f1(x + 6)},${f1(y + 4)} L${f1(x + 60 + k * 6)},${f1(y + 40)} L${f1(x + 26)},${f1(y + 70)} Z`);
   }
-  const flagH = art ? (wide ? 70 : 84) : Math.min(64 * (useSprites ? 1.3 : 1) * L.scale, wide ? 72 : Infinity);
-  const flag = art ? layer('flag', fx, fy, flagH * SCENE.flag.w / SCENE.flag.h)
-    : `<line x1="${f1(fx)}" y1="${f1(fy)}" x2="${f1(fx)}" y2="${f1(fy - flagH)}" stroke="${P.navy}" stroke-width="2.2"/><path d="M${f1(fx + 1)},${f1(fy - flagH)} L${f1(fx + 38 * L.scale)},${f1(fy - flagH * 56 / 64)} L${f1(fx + 1)},${f1(fy - flagH * 46 / 64)} Z" fill="${P.vermilion}"/>`;
-
-  const clipDefs = `<clipPath id="${uid}-rock"><path d="${mountain}"/></clipPath>
-<clipPath id="${uid}-scene"><rect width="${L.w}" height="${sceneBottom}"/></clipPath>`;
-
-  let back;
-  if (art) {
-    // Far ranges (mirrored, so their high peak shows left of the face), fading
-    // into the linen before the standings on the wide layout.
-    const fr = wide ? { x: 0, w: 820, base: 505 } : { x: -60, w: 720, base: 520 };
-    const farImg = `<g transform="translate(${2 * fr.x + fr.w},0) scale(-1,1)">${layer('far-ranges', fr.x + fr.w / 2, fr.base, fr.w)}</g>`;
-    // Wide: the far ranges, the rock and the foreground fade into the linen
-    // before the standings instead of ending in a cut edge.
-    const fade = inner => wide ? `<g mask="url(#${uid}-fade)">${inner}</g>` : inner;
-    // Mountain texture over the mountain's bounding box, clipped to its outline.
-    const mx = Math.min(0, baseX);
-    const rock = `<image href="${artHref('scene', 'mountain')}" x="${f1(mx)}" y="${peakY}" width="${f1(edgeR - mx)}" height="${f1(sceneBottom - peakY)}" preserveAspectRatio="xMidYMid slice" decoding="async"/>`;
-    const shade = `<path d="M${peakX},${peakY} ${rightFlank} L${f1(peakX + (sceneBottom - peakY) * 0.25)},${sceneBottom} Z" fill="${P.navy}" fill-opacity=".25" style="mix-blend-mode:multiply"/>`;
-    // Foreground band of rocks and grass along the bottom, tiled (mirrored on
-    // alternate tiles) at its own proportions; its lower edge sits below the clip.
-    const fgH = wide ? 64 : 56, fgW = fgH * SCENE.foreground.w / SCENE.foreground.h, step = fgW * 0.9, fgY = sceneBottom + 10 - fgH;
-    const fg = [];
-    for (let x = -fgW * 0.15, k = 0; x < edgeR; x += step, k++) {
-      const img = `<image href="${artHref('scene', 'foreground')}" x="0" y="${f1(fgY)}" width="${f1(fgW)}" height="${f1(fgH)}" decoding="async"/>`;
-      fg.push(k % 2 ? `<g transform="translate(${f1(x + fgW)},0) scale(-1,1)">${img}</g>` : `<g transform="translate(${f1(x)},0)">${img}</g>`);
-    }
-    // Ledges under every climber below the summit, variant by rank, mirrored on odd ranks.
-    const ledges = list.map((c, i) => {
-      if (!i) return '';
-      const s = spots[i], key = SCENE.ledges[i % SCENE.ledges.length], w = 46 * L.scale;
-      const img = layer(key, 0, 0, w);
-      return (i + 1) % 2 ? `<g transform="translate(${f1(s.x)},${f1(s.y + 1)}) scale(-1,1)">${img}</g>` : `<g transform="translate(${f1(s.x)},${f1(s.y + 1)})">${img}</g>`;
-    }).join('');
-    // A running-stitch hem finishes the scene's straight lower edge.
-    const hem = `<path d="M12,${sceneBottom - 1} H${wide ? edgeR + 20 : L.w - 12}" stroke="${P.navy}" stroke-width="1.2" stroke-dasharray="5 3" fill="none"/>`;
-    back = `${fade(`${farImg}
-<g clip-path="url(#${uid}-rock)">${rock}${shade}${contours.join('')}</g>`)}
-<path d="M${f1(baseX)},${f1(baseY)} L${peakX},${peakY}" class="ah-ridge"/><path d="M${f1(baseX)},${f1(baseY - 1.5)} L${peakX},${f1(peakY - 1.5)}" class="ah-ridge-hi"/>
-${fade(fg.join('') + hem)}
-${summit}
-${gauge}${ticks.join('')}
-${ghosts}
-${ledges}
-${whiskers.join('')}
-${flag}`;
-  } else {
-    // Vector scene: the fallback without art/scene, and the standalone files.
-    const facets = [];
-    for (let k = 1; k <= 6; k++) {
-      const t = k / 7, x = baseX + t * (peakX - baseX), y = baseY + t * (peakY - baseY);
-      facets.push(`M${f1(x + 6)},${f1(y + 4)} L${f1(x + 60 + k * 6)},${f1(y + 40)} L${f1(x + 26)},${f1(y + 70)} Z`);
-    }
-    const snow = `M${peakX - 22},${peakY + 34} L${peakX},${peakY} L${peakX + 46},${peakY + 40} L${peakX + 30},${peakY + 38} L${peakX + 18},${peakY + 26} L${peakX + 8},${peakY + 40} L${peakX - 6},${peakY + 30} Z`;
-    const far = wide
-      ? `M0,${sceneBottom} L0,330 L90,280 L170,300 L260,232 L330,262 L420,200 L500,250 L560,226 L640,180 L720,240 L790,222 L790,${sceneBottom} Z`
-      : `M0,${sceneBottom} L0,330 L90,280 L170,300 L260,240 L350,268 L470,210 L600,260 L600,${sceneBottom} Z`;
-    const farSnow = wide
-      ? `M235,250 L260,232 L285,248 L270,246 L260,256 Z M398,214 L420,200 L446,218 L430,216 L418,226 Z M618,194 L640,180 L668,200 L650,198 L640,208 Z`
-      : `M240,254 L260,240 L282,256 L262,252 Z M450,222 L470,210 L492,226 L472,222 Z`;
-    const clouds = wide
-      ? `<ellipse cx="150" cy="300" rx="90" ry="10" fill="${P.snow}" opacity=".7"/><ellipse cx="520" cy="262" rx="110" ry="9" fill="${P.snow}" opacity=".6"/>`
-      : `<ellipse cx="120" cy="300" rx="80" ry="9" fill="${P.snow}" opacity=".7"/>`;
-    back = `<path d="${far}" fill="${P.glacier2}"/><path d="${farSnow}" fill="${P.snow}"/>${clouds}
+  const snow = `M${peakX - 22},${peakY + 34} L${peakX},${peakY} L${peakX + 46},${peakY + 40} L${peakX + 30},${peakY + 38} L${peakX + 18},${peakY + 26} L${peakX + 8},${peakY + 40} L${peakX - 6},${peakY + 30} Z`;
+  const far = wide
+    ? `M0,${sceneBottom} L0,330 L90,280 L170,300 L260,232 L330,262 L420,200 L500,250 L560,226 L640,180 L720,240 L790,222 L790,${sceneBottom} Z`
+    : `M0,${sceneBottom} L0,330 L90,280 L170,300 L260,240 L350,268 L470,210 L600,260 L600,${sceneBottom} Z`;
+  const farSnow = wide
+    ? `M235,250 L260,232 L285,248 L270,246 L260,256 Z M398,214 L420,200 L446,218 L430,216 L418,226 Z M618,194 L640,180 L668,200 L650,198 L640,208 Z`
+    : `M240,254 L260,240 L282,256 L262,252 Z M450,222 L470,210 L492,226 L472,222 Z`;
+  const clouds = wide
+    ? `<ellipse cx="150" cy="300" rx="90" ry="10" fill="${P.snow}" opacity=".7"/><ellipse cx="520" cy="262" rx="110" ry="9" fill="${P.snow}" opacity=".6"/>`
+    : `<ellipse cx="120" cy="300" rx="80" ry="9" fill="${P.snow}" opacity=".7"/>`;
+  const defs = `<defs>
+<clipPath id="${uid}-rock"><path d="${mountain}"/></clipPath>
+<clipPath id="${uid}-scene"><rect width="${L.w}" height="${sceneBottom}"/></clipPath>
+<pattern id="${uid}-hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(32)"><line x1="0" y1="0" x2="0" y2="7" stroke="${P.snow}" stroke-opacity=".07" stroke-width="2.2"/></pattern>
+</defs>`;
+  const back = `<path d="${far}" fill="${P.glacier2}"/><path d="${farSnow}" fill="${P.snow}"/>${clouds}
 <path d="${mountain}" fill="${P.navy}"/>
 <g clip-path="url(#${uid}-rock)"><path d="${facets.join(' ')}" fill="${P.navy2}" opacity=".55"/><rect width="${L.w}" height="${H}" fill="url(#${uid}-hatch)"/>${contours.join('')}</g>
 <path d="M${f1(baseX)},${f1(baseY)} L${peakX},${peakY}" stroke="${P.snow}" stroke-opacity=".35" stroke-width="1.5"/>
@@ -484,44 +477,262 @@ ${gauge}${ticks.join('')}
 ${ghosts}
 ${whiskers.join('')}
 ${flag}`;
-  }
-
-  // Last week's ghost: the climber's own sprite in faded sepia-grey.
-  const sepia = `<filter id="${uid}-sepia" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values=".33 .4 .1 0 .08  .3 .37 .09 0 .06  .24 .3 .07 0 .04  0 0 0 1 0"/></filter>`;
-  const defs = art ? `<defs>
-${clipDefs}
-<linearGradient id="${uid}-fadeg" gradientUnits="userSpaceOnUse" x1="725" x2="812" y1="0" y2="0"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#000"/></linearGradient>
-<mask id="${uid}-fade" maskUnits="userSpaceOnUse" x="0" y="0" width="${L.w}" height="${H}"><rect width="${L.w}" height="${H}" fill="url(#${uid}-fadeg)"/></mask>
-<filter id="${uid}-appl" x="-15%" y="-10%" width="130%" height="120%" color-interpolation-filters="sRGB"><feMorphology in="SourceAlpha" operator="dilate" radius="1.5" result="d"/><feFlood flood-color="${P.paper}"/><feComposite in2="d" operator="in"/><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-${sepia}
-</defs>` : `<defs>
-${clipDefs}
-<pattern id="${uid}-hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(32)"><line x1="0" y1="0" x2="0" y2="7" stroke="${P.snow}" stroke-opacity=".07" stroke-width="2.2"/></pattern>
-${useSprites ? sepia : ''}
-</defs>`;
-
-  // The leader's badge sits left of the figure (the flag is on its right), at
-  // the first height where it clears every other badge and climber.
   const br = 8 * L.scale;
-  const badgeLayer = badges.map(b => {
-    if (!b.lead) return badge(b.x, b.y, b.n, br);
-    const { s, sh } = b;
-    const tries = [[-30, 0.55], [-30, 0.9], [-30, 0.25], [-44, 0.55]].map(([dx, k]) => ({ x: s.x + dx * L.scale, y: s.y - sh * k * L.scale }));
-    const clear = q => badges.every(o => o.lead || Math.hypot(o.x - q.x, o.y - q.y) > br * 2.4)
-      && spots.slice(1).every(p => Math.abs(p.x - q.x) > 22 * L.scale || q.y < p.y - 72 * L.scale - br || q.y > p.y + br);
-    const q = tries.find(clear) || tries[0];
-    return badge(q.x, q.y, 1, br);
-  }).join('');
-
-  // Everything decorative is clipped at the scene's foot, so nothing (the
-  // mountain's lower-left corner included) reaches the legend or the facts.
-  const svg = `${defs}
+  return `${defs}
 <g aria-hidden="true" clip-path="url(#${uid}-scene)">
 ${back}
 </g>
 ${figures}
-<g aria-hidden="true" pointer-events="none">${badgeLayer}</g>`;
-  return { svg, spots, art };
+<g aria-hidden="true" pointer-events="none">${badges.map(b => badge(b.x, b.y, b.n, br)).join('')}</g>`;
+}
+
+/** x where a polyline [[x, y], ...] crosses height y (first crossing), or null. */
+function xAtY(pts, y) {
+  for (let k = 1; k < pts.length; k++) {
+    const [x0, y0] = pts[k - 1], [x1, y1] = pts[k];
+    if ((y - y0) * (y - y1) <= 0 && y0 !== y1) return x0 + (y - y0) / (y1 - y0) * (x1 - x0);
+  }
+  return null;
+}
+
+/**
+ * The painted scene (homepage): Woven Atlas layers, the machine explorers
+ * standing at their exact altitude on the mountain, interval bars, rank badges.
+ * Feet are anchored by the sprite manifest's foot point. An explorer stands on
+ * a level step cut into the ridge at exactly its altitude; if that would
+ * crowd a neighbour, it stands further across the face, at the same altitude,
+ * on a foothold cut flush into the slope. No floating ledges, no outlines:
+ * a soft contact shadow below and to the right (light from the upper left).
+ * Returns the SVG and the placement (for the tests).
+ */
+function artScene(list, L, uid) {
+  const floor = axisFloor(list);
+  const wide = L.kind === 'wide', S = L.scale;
+  const yOf = st => L.yBot - (Math.max(floor, Math.min(100, st)) - floor) / (100 - floor) * (L.yBot - L.yTop);
+  const yRaw = st => L.yBot - (st - floor) / (100 - floor) * (L.yBot - L.yTop);
+  const slope = (L.xSummit - L.xBase) / (L.yBot - L.yTop);
+  const peakX = L.xSummit + 4, peakY = L.yTop - 2;
+  const sceneBottom = L.sceneBottom, edgeR = L.w;
+  const ext = 90, baseX = L.xBase - ext * slope, baseY = L.yBot + ext;
+  const ridgeX = y => baseX + (baseY - y) / (baseY - peakY) * (peakX - baseX);
+  const ridgeY = x => baseY - (x - baseX) / (peakX - baseX) * (baseY - peakY);
+  const flankPts = [[peakX, peakY], [peakX + 46, peakY + 40], [peakX + 70, peakY + 34], [peakX + 120, peakY + 110], [Math.min(edgeR, peakX + 190), peakY + 150], [edgeR, peakY + 210], [edgeR, sceneBottom]];
+  // Right edge of the rock at a height (generous hull of the flank).
+  const hull = [[peakX, peakY], [peakX + 120, peakY + 110], [Math.min(edgeR, peakX + 190), peakY + 150], [edgeR, peakY + 210], [edgeR, sceneBottom + 50]];
+  const rockRight = y => y >= peakY + 210 ? edgeR : (xAtY(hull, y) ?? edgeR);
+
+  // The summit's snowcap is drawn over the rock; near the top its left slope is
+  // the ground, so an explorer up there stands on the snow at its altitude.
+  const sw = wide ? 170 : 130, shh = sw * SCENE.summit.h / SCENE.summit.w;
+  const ax = L.xSummit + 2, ay = L.yTop - 1;
+  const sx0 = ax - SCENE.summit.ax * sw, sy0 = ay - SCENE.summit.ay * shh;
+  const snowX = (y) => {
+    if (y > sy0 + shh * 0.97) return null;
+    for (let f = SCENE.summit.ax; f >= 0; f -= 0.005) if (sy0 + summitSurface(f) * shh >= y) return sx0 + f * sw;
+    return null;
+  };
+  const snowRightX = (y) => {
+    if (y > sy0 + shh * 0.97) return null;
+    for (let f = SCENE.summit.ax; f <= 1; f += 0.005) if (sy0 + summitSurface(f) * shh >= y) return sx0 + f * sw;
+    return sx0 + sw; // the snowcap's right side runs on into the rock
+  };
+
+  // ----- placement -----
+  const exMap = explorerMap(list);
+  const ciPad = 6 * S;
+  const items = [], steps = [];
+  list.forEach((c, i) => {
+    const fg = figureFor(c, i, exMap.get(c.id));
+    if (!fg) return;
+    // Wide: the leader is scaled down just enough to stay under the deck line.
+    const sc = i === 0 && wide ? Math.min(1, (L.yTop - L.headroom) / (fg.h * S)) * S : S;
+    const w = fg.w * sc, h = fg.h * sc, footW = fg.footW * sc, fx = fg.fx;
+    const it = { c, i, fg, sc, w, h, footW, fx };
+    if (i === 0) {
+      Object.assign(it, { x: L.xSummit, y: L.yTop, on: 'summit' });
+    } else {
+      const y = yOf(c.strength), tw = footW + 5 * S;
+      const sx = snowX(y), onSnow = sx != null && sx < ridgeX(y) + tw;
+      const rx = onSnow ? sx : ridgeX(y);
+      // A step's riser leans back a little (rock, not masonry). On the snowcap
+      // there is no step to cut: the feet take a foothold on the snow's slope.
+      const mkStep = () => { if (onSnow) return null; const x1 = rx + tw, xr = x1 + 0.3 * (y - ridgeY(x1)); return { y, x0: rx, x1, xr, yr: ridgeY(xr) }; };
+      let x = rx + tw / 2 + 0.5 * S, step = mkStep(), pushed = false;
+      for (let tries = 0; tries < 10; tries++) {
+        const a0 = x - fx * w - ciPad, a1 = x + (1 - fx) * w;
+        const hit = items.find(o => {
+          const hx = Math.min(a1, o.x + (1 - o.fx) * o.w) - Math.max(a0, o.x - o.fx * o.w - ciPad);
+          const hy = Math.min(y, o.y) - Math.max(y - h, o.y - o.h);
+          return hx > 1 && hy > 2;
+        });
+        const clash = step && steps.some(o => o.xr > step.x0 - 3 && o.x0 < step.xr + 3);
+        if (!hit && !clash) break;
+        x = (hit ? hit.x + (1 - hit.fx) * hit.w : x + footW) + fx * w + ciPad + 2 * S;
+        step = null; pushed = true; // too close to a neighbour: a foothold cut flush into the face instead
+      }
+      let farSide = false;
+      if (x + footW / 2 > rockRight(y) - 6) {
+        // No room across the face at this height (a near-tie at the top): the
+        // summit's far snow slope at the same altitude, else share the ridge.
+        const sr = snowRightX(y), x2 = sr == null ? null : sr - footW * 0.1;
+        const free = x2 != null && !items.some(o => Math.min(x2 + (1 - fx) * w, o.x + (1 - o.fx) * o.w) - Math.max(x2 - fx * w - ciPad, o.x - o.fx * o.w - ciPad) > 1 && Math.min(y, o.y) - Math.max(y - h, o.y - o.h) > 2);
+        // The first spot still wins when it only grazes a neighbour (bodies overlap < 20%).
+        const x1 = rx + tw / 2 + 0.5 * S;
+        const graze = items.reduce((m, o) => Math.max(m, Math.min(x1 + (1 - fx) * w, o.x + (1 - o.fx) * o.w) - Math.max(x1 - fx * w, o.x - o.fx * o.w)) * (Math.min(y, o.y) - Math.max(y - h, o.y - o.h) > 2 ? 1 : 0), 0);
+        if (free && graze > 0.2 * w) { x = x2; step = null; pushed = false; farSide = true; } else { x = x1; step = mkStep(); pushed = false; }
+      }
+      if (step && !steps.some(o => o.xr > step.x0 - 3 && o.x0 < step.xr + 3)) steps.push(step); else step = null;
+      // On the snowcap (still beside the ridge line) the foothold is cut into the snow.
+      const snow = !step && ((onSnow && !pushed) || farSide);
+      Object.assign(it, { x, y, on: step ? 'step' : snow ? 'snow' : 'foothold', step });
+      if (!step) it.foothold = { y, x0: x - footW / 2 - 3 * S, x1: x + footW / 2 + 3 * S, snow };
+    }
+    items.push(it);
+  });
+  const boxOf = o => ({ x0: o.x - o.fx * o.w, x1: o.x + (1 - o.fx) * o.w, y0: o.y - o.h, y1: o.y });
+
+  // ----- the rock, with the steps cut into its ridge -----
+  const ridgePts = [[baseX, baseY]];
+  for (const st of [...steps].sort((a, b) => b.y - a.y)) ridgePts.push([st.x0, st.y], [st.x1, st.y], [st.xr, st.yr]);
+  ridgePts.push([peakX, peakY]);
+  const ridgeD = ridgePts.map(([x, y], k) => `${k ? 'L' : 'M'}${f1(x)},${f1(y)}`).join(' ');
+  const rightFlank = flankPts.slice(1).map(([x, y]) => `L${f1(x)},${f1(y)}`).join(' ');
+  const mountain = `M0,${sceneBottom} L0,${f1(Math.min(baseY + 10, sceneBottom))} L${ridgeD.slice(1)} ${rightFlank} Z`;
+
+  const contours = [], ticks = [];
+  for (let p = floor; p <= 100; p += 10) {
+    const y = yOf(p);
+    contours.push(`<line class="ah-contour-st" x1="0" x2="${L.w}" y1="${f1(y)}" y2="${f1(y)}"/>`);
+    ticks.push(`<text class="ah-mono" x="22" y="${f1(y + 4)}" font-size="${L.tickFs}">${tickLabel(L.route, p)}</text><line class="ah-guide" x1="${f1(14 + 48)}" x2="${f1(ridgeX(y) - 6)}" y1="${f1(y)}" y2="${f1(y)}"/>`);
+  }
+  const gTop = yOf(100) - 14, gBot = yOf(floor) + 12;
+  const gauge = `<rect x="14" y="${f1(gTop)}" width="48" height="${f1(gBot - gTop)}" fill="${P.rule}" fill-opacity=".85"/><path d="M14,${f1(gTop)} V${f1(gBot)} M62,${f1(gTop)} V${f1(gBot)}" stroke="${P.navy}" stroke-width="1" stroke-dasharray="3 2" fill="none"/>`
+    + `<text class="ah-sans ah-muted" x="14" y="${f1(gTop - 8)}" font-size="${L.tickFs}" font-weight="600">${esc(standing.tableText(L.route).axis)}</text>`;
+
+  // Interval bars: thin, solid, beside each explorer (left of the body, or
+  // right where the left would cross a neighbour), never across a face.
+  const yMin = L.yTop - 50 * S, yMax = sceneBottom - 8;
+  const whiskers = items.map(it => {
+    const c = it.c;
+    if (c.strengthLo == null || c.strengthHi == null) return '';
+    const hiRaw = yRaw(c.strengthHi), loRaw = yRaw(c.strengthLo);
+    const y1 = Math.max(yMin, hiRaw), y2 = Math.min(yMax, loRaw);
+    if (!(y2 > y1)) return '';
+    const b = boxOf(it);
+    const crosses = x => items.some(o => o !== it && (() => { const q = boxOf(o); return x > q.x0 + 2 && x < q.x1 - 2 && Math.min(y2, q.y1) - Math.max(y1, q.y0) > 2; })());
+    // The leader's bar stays on its left: its right is the flag's.
+    const cands = it.i === 0 ? [b.x0 - 3 * S] : [b.x0 - 3 * S, b.x1 + 3 * S];
+    const x = cands.find(v => !crosses(v)) ?? cands[0];
+    it.ciX = x;
+    const cap = 2.4 * S;
+    const caps = (hiRaw >= yMin ? ` M${f1(x - cap)},${f1(y1)} H${f1(x + cap)}` : '') + (loRaw <= yMax ? ` M${f1(x - cap)},${f1(y2)} H${f1(x + cap)}` : '');
+    return `<path class="ah-ci-h" d="M${f1(x)},${f1(y1)} V${f1(y2)}"/><path class="ah-ci" d="M${f1(x)},${f1(y1)} V${f1(y2)}${caps} M${f1(x - cap)},${f1(it.y)} H${f1(x + cap)}"/>`;
+  });
+
+  // Footholds cut flush into the face: a shadowed lower lip and a lit upper edge.
+  const cut = (fh) =>
+    `<path d="M${f1(fh.x0)},${f1(fh.y + 0.9)} H${f1(fh.x1)}" stroke="${P.navy}" stroke-width="${f1(1.8 * S)}" stroke-linecap="round" stroke-opacity=".85"/><path d="M${f1(fh.x0 + 1)},${f1(fh.y - 0.4)} H${f1(fh.x1 - 1)}" stroke="${P.snow}" stroke-width=".9" stroke-opacity=".75"/>`;
+  const footholds = items.filter(it => it.foothold && !it.foothold.snow).map(it => cut(it.foothold)).join('');
+  const snowHolds = items.filter(it => it.foothold?.snow).map(it => cut(it.foothold)).join('');
+  // Step treads catch the light; their risers sit in shade.
+  const treads = steps.map(st => `<path d="M${f1(st.x0)},${f1(st.y + 1.2)} H${f1(st.x1)}" stroke="${P.snow}" stroke-width=".9" stroke-opacity=".6"/><path d="M${f1(st.x1)},${f1(st.y)} L${f1(st.xr)},${f1(st.yr)} L${f1(st.xr + 4 * S)},${f1(st.yr + 4 * S)} L${f1(st.x1 + 3 * S)},${f1(st.y + 2)} Z" fill="${P.navy}" fill-opacity=".35"/>`).join('');
+
+  // Last week: where a model that moved 3+ points stood, a stitched survey ring
+  // on the ridge and a dotted line of footfalls to where it stands now.
+  const trails = items.map(it => {
+    const c = it.c;
+    if (c.oldStrength == null || Math.abs(c.oldStrength - c.strength) < 3 || !it.i) return '';
+    const oy = yOf(c.oldStrength), ox = ridgeX(oy) + 2 * S;
+    const r = 3.2 * S;
+    return `<path class="ah-trail" d="M${f1(ox)},${f1(oy)} L${f1(ridgeX(it.y) + 2 * S)},${f1(it.y)}"/><circle cx="${f1(ox)}" cy="${f1(oy)}" r="${f1(r)}" fill="${P.paper}" stroke="${P.vermilionInk}" stroke-width="1.2"/><circle cx="${f1(ox)}" cy="${f1(oy)}" r="${f1(r * 0.35)}" fill="${P.vermilionInk}"/>`;
+  }).join('');
+
+  // ----- figures, shadows, badges -----
+  const figures = items.map(it => {
+    const { c, i, fg, sc } = it;
+    const fw = fg.footW;
+    const shadow = `<ellipse cx="${f1(0.18 * fw)}" cy="${f1(1.2)}" rx="${f1(0.62 * fw)}" ry="${f1(Math.max(1.1, 0.17 * fw))}" fill="${P.navy}" fill-opacity=".3" filter="url(#${uid}-soft)"/><ellipse cx="${f1(0.08 * fw)}" cy=".5" rx="${f1(0.36 * fw)}" ry="${f1(Math.max(0.6, 0.08 * fw))}" fill="${P.navy}" fill-opacity=".38"/>`;
+    const focus = `<rect class="ah-focus" x="${f1(-fg.fx * fg.w - 3)}" y="${f1(-fg.h - 3)}" width="${f1(fg.w + 6)}" height="${f1(fg.h + 6)}" rx="6"/>`;
+    // Inline, every explorer repeats a table row that is already a link, so it
+    // stays clickable but leaves the tab order and the accessibility tree.
+    return `<a class="ah-hit" href="${href(c, false)}" data-model="${esc(c.id)}" data-explorer="${esc(fg.ex ? fg.ex.family : 'cast')}" data-pose="${fg.pose}" data-on="${it.on}" tabindex="-1" aria-hidden="true"><g transform="translate(${f1(it.x)},${f1(it.y)}) scale(${Math.round(sc * 1000) / 1000})">${shadow}${figureImage(fg)}${focus}</g></a>`;
+  }).reverse().join('\n');
+
+  // Flag on the summit, clear of the leader's own drawing.
+  const lead = items.find(it => it.i === 0);
+  const flagH = wide ? 66 : 84, flagW = flagH * SCENE.flag.w / SCENE.flag.h;
+  // Right of the leader, or left of it when an explorer stands there.
+  const flagAt = (side) => lead ? lead.x + side * Math.max(20 * S, (side > 0 ? 1 - lead.fx : lead.fx) * lead.w + 6 * S) - (side > 0 ? 0 : flagW * 0.15) : L.xSummit + 20 * S;
+  const flagHits = (x) => items.some(o => o !== lead && Math.min(x + flagW, o.x + (1 - o.fx) * o.w) - Math.max(x - 4, o.x - o.fx * o.w) > 0 && o.y - o.h < L.yTop + 8);
+  const fxF = flagHits(flagAt(1)) && !flagHits(flagAt(-1) - flagW) ? flagAt(-1) - flagW * 0.85 : flagAt(1);
+  const summit = layer('summit', ax, ay, sw);
+  const fyF = sy0 + summitSurface((fxF - sx0) / sw) * shh + 3;
+  const flag = layer('flag', fxF, fyF, flagW);
+
+  // Rank badges (with the variant band for machines), one layer above every
+  // figure, placed at the first spot clear of every figure and badge.
+  const br = 7.5 * S, bandH = 4.2 * S, bandW = 2.3 * br;
+  const placed = [];
+  const obstacles = items.map(boxOf).concat([{ x0: fxF - 4, x1: fxF + flagH * SCENE.flag.w / SCENE.flag.h, y0: fyF - flagH, y1: fyF }]);
+  const badgeSvg = items.map(it => {
+    const b = boxOf(it), ex = it.fg.ex, tall = br * 2 + (ex ? bandH + 3 * S : 0);
+    const cx = (b.x0 + b.x1) / 2;
+    const tries = it.i === 0
+      ? [[b.x0 - br - 9 * S, it.y - it.h * 0.7], [b.x0 - br - 9 * S, it.y - it.h * 0.95], [b.x0 - br - 18 * S, it.y - it.h * 0.55]]
+      : [[cx, b.y0 - tall + br - 3 * S], [b.x0 - br - 2 * S, b.y0 + br], [b.x1 + br + 2 * S, b.y0 + br], [cx, b.y0 - tall + br - 16 * S]];
+    const clear = ([x, y]) => {
+      const q = { x0: x - br - 1, x1: x + br + 1, y0: y - br - 1, y1: y - br + tall + 1 };
+      const hit = (o) => Math.min(q.x1, o.x1) - Math.max(q.x0, o.x0) > 0 && Math.min(q.y1, o.y1) - Math.max(q.y0, o.y0) > 0;
+      return !placed.some(hit) && !obstacles.some((o, k) => k !== items.indexOf(it) && hit(o)) && q.y0 > 4;
+    };
+    const [x, y] = tries.find(clear) || tries[0];
+    placed.push({ x0: x - br - 1, x1: x + br + 1, y0: y - br - 1, y1: y - br + tall + 1 });
+    it.badge = { x, y };
+    let band = '';
+    if (ex) {
+      const v = ex.variant, by = y + br + 2.4 * S;
+      const dashes = Array.from({ length: v.dashes }, (_, k) => `<path d="M${f1(x - bandW / 2 + 3 * S + k * 3.6 * S)},${f1(by + bandH / 2)} h${f1(2 * S)}" stroke="${P.navy}" stroke-width="${f1(1.1 * S)}"/>`).join('');
+      band = `<rect x="${f1(x - bandW / 2)}" y="${f1(by)}" width="${f1(bandW)}" height="${f1(bandH)}" rx="1" fill="${v.hex}" stroke="${P.navy}" stroke-width=".7"/>${dashes}`;
+    }
+    return badge(x, y, it.i + 1, br) + band;
+  }).join('');
+
+  // ----- layers -----
+  const fr = wide ? { x: -20, w: L.w + 40, base: L.yBot - 15 } : { x: -60, w: 720, base: 520 };
+  const farImg = `<g transform="translate(${f1(2 * fr.x + fr.w)},0) scale(-1,1)">${layer('far-ranges', fr.x + fr.w / 2, fr.base, fr.w)}</g>`;
+  const fade = inner => wide ? `<g mask="url(#${uid}-fade)">${inner}</g>` : inner;
+  const mx = Math.min(0, baseX);
+  const rock = `<image href="${artHref('scene', 'mountain')}" x="${f1(mx)}" y="${peakY}" width="${f1(edgeR - mx)}" height="${f1(sceneBottom - peakY)}" preserveAspectRatio="xMidYMid slice" decoding="async"/>`;
+  const shade = `<path d="M${peakX},${peakY} ${rightFlank} L${f1(peakX + (sceneBottom - peakY) * 0.25)},${sceneBottom} Z" fill="${P.navy}" fill-opacity=".25" style="mix-blend-mode:multiply"/>`;
+  const fgH = wide ? 60 : 56, fgW = fgH * SCENE.foreground.w / SCENE.foreground.h, stepX = fgW * 0.9, fgY = sceneBottom + 10 - fgH;
+  const fgTiles = [];
+  for (let x = -fgW * 0.15, k = 0; x < edgeR; x += stepX, k++) {
+    const img = `<image href="${artHref('scene', 'foreground')}" x="0" y="${f1(fgY)}" width="${f1(fgW)}" height="${f1(fgH)}" decoding="async"/>`;
+    fgTiles.push(k % 2 ? `<g transform="translate(${f1(x + fgW)},0) scale(-1,1)">${img}</g>` : `<g transform="translate(${f1(x)},0)">${img}</g>`);
+  }
+  const hem = `<path d="M12,${sceneBottom - 1} H${L.w - 12}" stroke="${P.navy}" stroke-width="1.2" stroke-dasharray="5 3" fill="none"/>`;
+  const defs = `<defs>
+<clipPath id="${uid}-rock"><path d="${mountain}"/></clipPath>
+<clipPath id="${uid}-scene"><rect width="${L.w}" height="${sceneBottom}"/></clipPath>
+${wide ? `<linearGradient id="${uid}-fadeg" gradientUnits="userSpaceOnUse" x1="${L.w - 90}" x2="${L.w - 6}" y1="0" y2="0"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#000"/></linearGradient>
+<mask id="${uid}-fade" maskUnits="userSpaceOnUse" x="0" y="0" width="${L.w}" height="${L.h}"><rect width="${L.w}" height="${L.h}" fill="url(#${uid}-fadeg)"/></mask>` : ''}
+<filter id="${uid}-soft" x="-50%" y="-200%" width="200%" height="500%"><feGaussianBlur stdDeviation="1.3"/></filter>
+</defs>`;
+  const svg = `${defs}
+<g aria-hidden="true" clip-path="url(#${uid}-scene)">
+${fade(`${farImg}
+<g clip-path="url(#${uid}-rock)">${rock}${shade}${contours.join('')}${footholds}</g>`)}
+<path d="${ridgeD}" class="ah-ridge"/>${treads}
+${fade(fgTiles.join('') + hem)}
+${summit}${snowHolds}
+${gauge}${ticks.join('')}
+${trails}
+${whiskers.join('')}
+${flag}
+</g>
+${figures}
+<g aria-hidden="true" pointer-events="none">${badgeSvg}</g>`;
+  return { svg, items, steps, ridgePts, sceneBottom, ridgeX, snowX, snowRightX, rockRight, yTop: L.yTop };
 }
 
 /** The ground cloth: plain paper, with the linen tile over it when the scene art is in. */
@@ -541,13 +752,13 @@ const frame = (w, h) => `<g aria-hidden="true" fill="none" stroke="${P.navy}" po
 const EM = { serif: 0.52, sans: 0.5 };
 const fitSize = (text, fs, maxW, em) => Math.min(fs, Math.floor(maxW / (text.length * em) * 10) / 10);
 
-function header(r, st, wide) {
+function header(r, st, wide, w = wide ? WIDE.w : NARROW.w) {
   if (wide) {
     const kick = `<text class="ah-kick" x="24" y="40" font-size="12">THE ASCENT · ${esc(r.label.toUpperCase())}</text>`;
     // One line each; a long headline (two long model names) shrinks to fit the width.
     return { bottom: 118, svg: `${kick}
-<text class="ah-serif" x="24" y="84" font-size="${fitSize(st.headline, 34, WIDE.w - 48, EM.serif)}" font-weight="600">${esc(st.headline)}</text>
-<text class="ah-sans ah-muted" x="24" y="112" font-size="${fitSize(st.deck, 15, WIDE.w - 48, EM.sans)}">${esc(st.deck)}</text>` };
+<text class="ah-serif" x="24" y="84" font-size="${fitSize(st.headline, 34, w - 48, EM.serif)}" font-weight="600">${esc(st.headline)}</text>
+<text class="ah-sans ah-muted" x="24" y="112" font-size="${fitSize(st.deck, w < WIDE.w ? 16 : 15, w - 48, EM.sans)}">${esc(st.deck)}</text>` };
   }
   // Narrow: sized for a 360-412 px phone, where one scene unit is ~0.53-0.62 px.
   const kick = `<text class="ah-kick" x="24" y="40" font-size="${f1(fitSize(`THE ASCENT · ${r.label}`, 17, NARROW.w - 48, 0.72))}">THE ASCENT · ${esc(r.label.toUpperCase())}</text>`;
@@ -566,10 +777,13 @@ function factsStrip(facts, x, y, w, cols, fs) {
   const cw = w / cols, out = [];
   facts.forEach(([k, v], i) => {
     const cx = x + (i % cols) * cw, cy = y + Math.floor(i / cols) * (fs * 3.6);
+    // A value too long for its column wraps to a second line (never cut short).
     const maxChars = Math.floor((cw - 12) / (fs * 0.62));
+    const lines = v.length > maxChars ? balanced(v, maxChars).slice(0, 2) : [v];
+    const fsv = lines.length > 1 ? fs * 0.92 : fs;
     out.push(`<line class="ah-rule" x1="${f1(cx)}" x2="${f1(cx + cw - 12)}" y1="${f1(cy)}" y2="${f1(cy)}"/>
 <text class="ah-kick" x="${f1(cx)}" y="${f1(cy + fs + 4)}" font-size="${f1(fs * 0.78)}" style="fill:${P.muted}">${k}</text>
-<text class="ah-mono" x="${f1(cx)}" y="${f1(cy + fs * 2.35 + 4)}" font-size="${fs}">${esc(clip(v, maxChars))}</text>`);
+${lines.map((l, j) => `<text class="ah-mono" x="${f1(cx)}" y="${f1(cy + fs * 2.35 + 4 + j * fsv * 1.2)}" font-size="${f1(fsv)}">${esc(l)}</text>`).join('')}`);
   });
   return out.join('\n');
 }
@@ -593,8 +807,8 @@ function standingsRow(c, i, x, y, w, rowH, fs, nameMax, opts) {
 
 /** Wide: scene left, standings right, the five answers along the bottom. */
 function renderWide(list, opts) {
-  const L = WIDE, H = L.h, uid = opts.id, st = opts.story;
-  const { svg } = scene(list, L, uid, H, opts);
+  const L = { ...WIDE, route: opts.route }, H = L.h, uid = opts.id, st = opts.story;
+  const svg = vectorScene(list, L, uid, H);
   const x = L.listX, w = L.listW;
   const rows = list.map((c, i) => standingsRow(c, i, x, L.listTop + 26 + i * L.rowH, w, L.rowH, 14, 20, opts)).join('\n');
   const listHead = `<text class="ah-kick" x="${x}" y="${L.listTop}" font-size="11" style="fill:${P.muted}">STANDINGS · ${standing.isElo(opts.route) ? 'WIN CHANCE VS #1' : 'PTS BEHIND #1'} · $ PER 1M</text>`;
@@ -606,7 +820,7 @@ function renderWide(list, opts) {
     const out = `<circle cx="${f1(kx + 5)}" cy="${ky - 4}" r="4.5" fill="${charFor(p).jacket}"/><text class="ah-sans ah-muted" x="${f1(kx + 13)}" y="${ky}" font-size="11.5">${esc(lab)}</text>`;
     kx += wdt; return out;
   }).join('');
-  const legend = `<text class="ah-sans ah-muted" x="24" y="${H - 92}" font-size="11">${standing.isElo(opts.route) ? 'Altitude = win chance vs the leader (50% = even odds)' : 'Altitude = agent score points behind the leader'} · bar = 95% interval · stitched trail = move since last week · click any climber or row for details</text>`;
+  const legend = `<text class="ah-sans ah-muted" x="24" y="${H - 92}" font-size="11">${standing.isElo(opts.route) ? 'Altitude = win chance vs the leader (50% = even odds)' : 'Altitude = agent score points behind the leader'} · bar = 95% interval · $ = blended price per 1M tokens (3 input : 1 output) · click any climber or row for details</text>`;
   return wrap(L.w, H, uid, opts, `${backdrop(uid, L.w, H, opts)}
 ${svg}
 ${header(opts.route, st, true).svg}
@@ -620,7 +834,7 @@ ${frame(L.w, H)}`);
 
 /** Narrow: headline, scene, the answers as a list, then the standings. */
 function renderNarrow(list, opts) {
-  const L = NARROW, uid = opts.id, st = opts.story;
+  const L = { ...NARROW, route: opts.route }, uid = opts.id, st = opts.story;
   const head = header(opts.route, st, false);
   // Push the scene down when the headline block reaches the summit band
   // (flag and leader's head start ~114 units above L.yTop).
@@ -629,7 +843,7 @@ function renderNarrow(list, opts) {
   const measuredY = factsBottom + 40, rowH = 88, pad = (rowH - 36) / 2;
   const rowsTop = measuredY + 14 + 24 + pad;
   const H = Math.ceil(rowsTop + (list.length - 1) * rowH + 12 + pad + 24);
-  const { svg } = scene(list, L, uid, H, opts);
+  const svg = vectorScene(list, L, uid, H);
   // Rows 88 units tall: 44-52 CSS px at 360-412 px wide, the size of a thumb.
   const rows = list.map((c, i) => standingsRow(c, i, 24, rowsTop + i * rowH, L.w - 48, rowH, 22, 17, opts)).join('\n');
   return wrap(L.w, H, uid, opts, `${backdrop(uid, L.w, H, opts)}
@@ -655,6 +869,24 @@ function wrap(w, h, uid, opts, inner) {
 ${inner}
 ${grain}
 </svg>`;
+}
+
+/**
+ * Homepage art: kicker, headline and deck over the painted scene, nothing else
+ * (the standings and the answers are HTML). Wide sits beside the table; narrow
+ * sits above it. Transparent: the poster's linen shows through.
+ */
+function renderArt(list, opts) {
+  const wide = opts.layout !== 'narrow';
+  const base = wide ? ART_WIDE : ART_NARROW, uid = opts.id, st = opts.story;
+  const head = header(opts.route, st, wide, base.w);
+  // Narrow: push the scene down when the headline block reaches the summit band.
+  const dy = wide ? 0 : Math.max(0, Math.ceil(head.bottom + 14 - (base.yTop - 114)));
+  const H = wide ? base.h : dy + base.sceneBottom;
+  const L = { ...base, route: opts.route, h: base.sceneBottom };
+  const sc = SCENE ? artScene(list.slice(0, base.n), L, uid) : { svg: vectorScene(list.slice(0, base.n), L, uid, base.sceneBottom) };
+  return { placement: sc, svg: wrap(base.w, H, uid, opts, `${dy ? `<g transform="translate(0,${dy})">${sc.svg}</g>` : sc.svg}
+${head.svg}`) };
 }
 
 function renderClimb(climbers, opts) {
@@ -696,7 +928,7 @@ function boardClimbers(d, task, previous) {
         oldStrength: elo
           ? (om?.capability?.retention_vs_leader != null ? (om.capability.retention_vs_leader / oldParity) * 100 : null)
           : (om?.capability?.points_behind_leader != null ? 100 - om.capability.points_behind_leader * 100 : null),
-        vs: standing.short(m, r, i === 0), vsText: standing.phrase(m, r, i === 0),
+        vs: standing.short(m, r, i === 0), vsText: standing.phrase(m, r, i === 0), behind: standing.tableCell(m, r, i === 0),
         price: m.price?.blended_per_mtok ?? null,
         move: j >= 0 ? j - i : 0, oldRank: j >= 0 ? j + 1 : null, isNew: !!isNew, isValue: m.id === valueId && i > 0,
       };
@@ -716,23 +948,83 @@ function sceneOpts(d, r, climbers, previous, extra) {
   return {
     route: r, date, story: st,
     title: `The Ascent, ${r.label}, ${date}: ${st.headline}`,
-    desc: `${st.deck} Illustrated chart of the ${r.capability_metric.name} board: altitude is ${altitudeMeaning(r)}. A stitched bar beside each climber spans its 95% interval on the same scale; where bars overlap, this data can't separate those models. Altitude shows today's standings, not progress over time. Standings: ${climbers.slice(0, n).map((c, i) => `${i + 1}. ${standingText(c, i)}`).join('; ')}.`,
+    desc: `${st.deck} Illustrated chart of the ${r.capability_metric.name} board: altitude is ${altitudeMeaning(r)}. A bar beside each figure spans its 95% interval on the same scale; where bars overlap, this data can't separate those models. Altitude shows today's standings, not progress over time. Standings: ${climbers.slice(0, n).map((c, i) => `${i + 1}. ${standingText(c, i)}`).join('; ')}.`,
     ...extra,
   };
 }
+
+/** The stitched variant band (colour = model line, dashes = version), as a small inline SVG. */
+function variantSwatch(v) {
+  const dashes = Array.from({ length: v.dashes }, (_, k) => `<path d="M${f1(3 + k * 3.6)},4 h2" stroke="${P.navy}" stroke-width="1.1"/>`).join('');
+  return `<svg class="ah-sw" viewBox="0 0 18 8" width="16" height="7" aria-hidden="true"><rect x=".4" y="1.8" width="17.2" height="4.4" rx="1" fill="${v.hex}" stroke="${P.navy}" stroke-width=".7"/>${dashes}</svg>`;
+}
+
+/**
+ * The standings as an HTML table: rank, model (provider colour mark, variant
+ * band, NEW / VALUE), the gap to #1 in the board's own units, the week's
+ * move and the blended price, each column with its unit in the header. Every
+ * model name is a link that opens the model panel; the whole row is its target.
+ */
+function standingsTable(list, r, previous) {
+  const T = standing.tableText(r);
+  const exMap = explorerMap(list);
+  const since = previous?.generated_at ? shortDate(previous.generated_at) : null;
+  const move = (c) => {
+    if (!previous) return '<span class="ah-mv" aria-label="not tracked yet">—</span>';
+    if (c.oldRank == null) return '<span class="ah-mv">new</span>';
+    if (c.move > 0) return `<span class="ah-up"><span aria-hidden="true">▲${c.move}</span><span class="sr-only">up ${c.move}</span></span>`;
+    if (c.move < 0) return `<span class="ah-dn"><span aria-hidden="true">▼${-c.move}</span><span class="sr-only">down ${-c.move}</span></span>`;
+    return '<span class="ah-mv"><span aria-hidden="true">–</span><span class="sr-only">no change</span></span>';
+  };
+  const rows = list.map((c, i) => {
+    const ex = exMap.get(c.id);
+    const tag = c.isNew ? ' <span class="ah-tag">NEW</span>' : c.isValue ? ' <span class="ah-tag ah-val">VALUE</span>' : '';
+    return `<tr><td class="ah-rk">${i + 1}</td><th scope="row"><span class="ah-mark" style="background:${charFor(c.provider).jacket}" aria-hidden="true"></span>${ex ? variantSwatch(ex.variant) : '<span class="ah-sw" aria-hidden="true"></span>'}<a href="${href(c, false)}" data-model="${esc(c.id)}">${esc(c.name)}</a>${tag}</th><td class="n">${esc(c.behind)}</td><td class="n">${move(c)}</td><td class="n">${esc(usdShort(c.price))}</td></tr>`;
+  }).join('\n');
+  const providers = [...new Set(list.map(c => c.provider))];
+  const key = providers.map(p => {
+    const ex = exMap.get(list.find(c => c.provider === p && exMap.has(c.id))?.id);
+    return `<span><i style="background:${charFor(p).jacket}" aria-hidden="true"></i>${esc(p.replace(/ \(.*\)$/, ''))}${ex ? ` · ${esc(ex.name)}` : ''}</span>`;
+  }).join('');
+  return `<table class="ah-table">
+<caption>Standings · top ${list.length}</caption>
+<colgroup><col class="c-rk"><col><col class="c-gap"><col class="c-mv"><col class="c-pr"></colgroup>
+<thead><tr><th scope="col" class="ah-rk"><abbr title="Rank">#</abbr></th><th scope="col">Model</th><th scope="col" class="n">${esc(T.head)}<span class="ah-u">${esc(T.unit)}</span></th><th scope="col" class="n">7-day<span class="ah-u">places</span></th><th scope="col" class="n">Price<span class="ah-u">$ per 1M tokens, blended<span class="ah-u2"> (3 input : 1 output)</span></span></th></tr></thead>
+<tbody>
+${rows}
+</tbody>
+</table>
+<p class="ah-key">${key}</p>
+<p class="ah-explain">${esc(T.explainer)}${since ? ` 7-day = places gained (▲) or lost (▼) since ${esc(since)}.` : ''}</p>`;
+}
+
+/** The five answers as HTML: label over value, values wrap instead of being cut. */
+const factsHtml = (facts) => `<dl class="ah-facts">${facts.map(([k, v]) => `<div><dt>${esc(k.charAt(0) + k.slice(1).toLowerCase())}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`;
 
 function heroInline(d, task = 'agentic', previous = null) {
   const r = d.routes?.[task];
   const climbers = boardClimbers(d, task, previous);
   if (!r || !climbers || climbers.length < 3) return '';
-  const wide = renderClimb(climbers, sceneOpts(d, r, climbers, previous, { layout: 'wide', id: 'ah-w', className: 'climb climb-wide' }));
-  const narrow = renderClimb(climbers, sceneOpts(d, r, climbers, previous, { layout: 'narrow', id: 'ah-n', className: 'climb climb-narrow' }));
-  const items = climbers.slice(0, 10).map((c, i) => `<li><a href="/model/${modelSlug(c.id)}.html" data-model="${esc(c.id)}" tabindex="-1">${esc(c.name)}</a>: ${esc(standingText(c, i).slice(c.name.length + 1))}</li>`).join('');
+  const optsW = sceneOpts(d, r, climbers, previous, { layout: 'wide', id: 'ah-w', className: 'climb climb-wide' });
+  const optsN = sceneOpts(d, r, climbers, previous, { layout: 'narrow', id: 'ah-n', className: 'climb climb-narrow' });
+  const wide = renderArt(climbers, optsW), narrow = renderArt(climbers, optsN);
+  const exMap = explorerMap(climbers.slice(0, ART_WIDE.n));
+  const fams = [...new Set([...exMap.values()].map(e => e.name))];
+  const linen = SCENE ? ` style="background-image:url(${artHref('scene', 'linen')})"` : '';
   return `<figure class="climb-fig">
-${wide}
-${narrow}
-<figcaption class="src">Drawn from today's <a href="/best-model-for-${esc(task)}.html">${esc(r.label)}</a> board. Altitude is ${standing.isElo(r) ? "each model's chance of beating the leader head-to-head" : "each model's gap to the leader in Arena agent score points"}. The stitched bar beside each climber is its 95% interval; where two bars overlap, the gap is within the measurement uncertainty, which is not proof the models are equal. Altitude shows today's standings only: the leader is always at the summit, so it can't show progress over time. Each company's climbers share a jacket colour and helmet shape, and the names are the only identifiers. Click or tap any climber or row for details. Redrawn daily. <a href="/hero/${esc(task)}.svg">Image file</a>.</figcaption>
-<ol class="sr-only" aria-label="${esc(r.label)} standings">${items}</ol>
+<div class="ah-poster"${linen}>
+<div class="ah-grid">
+<div class="ah-art">
+${wide.svg}
+${narrow.svg}
+</div>
+<div class="ah-side">
+${standingsTable(climbers.slice(0, ART_WIDE.n), r, previous?.routes?.[task] ? previous : null)}
+</div>
+</div>
+${factsHtml(optsW.story.facts)}
+</div>
+<figcaption class="src">Drawn from today's <a href="/best-model-for-${esc(task)}.html">${esc(r.label)}</a> board. Height on the mountain is ${standing.isElo(r) ? "each model's chance of beating the leader head-to-head" : "each model's gap to the leader in Arena agent score points"}; the thin bar beside each explorer is its 95% interval on the same scale. Where two bars overlap, the gap is within the measurement uncertainty, which is not proof the models are equal. Height shows today's standings only: the leader is always at the summit, so it can't show progress over time. ${fams.length ? `Each company has its own original machine explorer (${fams.join(', ')}); the stitched band under a rank badge, also beside the name in the table, tells one company's models apart (colour = model line, dashes = version). Other companies keep a climber until their machine is drawn. ` : ''}A red ring marks where a model stood a week ago when it moved 3 or more points. Click or tap any explorer or row for details. Redrawn daily. <a href="/hero/${esc(task)}.svg">Image file</a>.</figcaption>
 </figure>`;
 }
 
@@ -775,4 +1067,12 @@ function buildHeroFiles(d, write, previous = null) {
   return paths;
 }
 
-module.exports = { heroInline, heroData, buildHeroFiles, renderClimb, boardClimbers, story, CHARACTERS, poseFor };
+/** The homepage art's placement (for test/hero.test.js). */
+function heroPlacement(d, task = 'agentic', previous = null, layout = 'wide') {
+  const r = d.routes?.[task];
+  const climbers = boardClimbers(d, task, previous);
+  if (!r || !climbers || climbers.length < 3) return null;
+  return renderArt(climbers, sceneOpts(d, r, climbers, previous, { layout, id: 'ah-t', className: 'climb' })).placement;
+}
+
+module.exports = { heroPlacement, explorerMap, heroInline, heroData, buildHeroFiles, renderClimb, boardClimbers, story, CHARACTERS, poseFor };

@@ -118,4 +118,30 @@ const LABELS = {
 // What tier_vs_leader does and doesn't say, for the API and the methodology.
 const TIER_MEANING = "tier_vs_leader groups models by the rule written under near_parity and budget_tier. On agent boards near_parity only says the model's 95% interval overlaps the leader's: the gap is within the measurement uncertainty, not shown to be zero. It is not a claim that the two models are equal.";
 
-module.exports = { LABELS, TIER_MEANING, isElo, pointsBehind, winChance, short, phrase, closeness, tierOf, atLeast, fmtPts, fmtElo, TIERS, MEANING, RULES, ELO_NEAR, ELO_BUDGET };
+// The homepage standings table: one column header, its unit, the cell text and
+// a one-line plain explainer, worded per board type. Agent cells are the gap as
+// a positive number of points ("5.4 pts"); the header already says "behind".
+const TABLE = {
+  agent: {
+    head: 'Behind #1', unit: 'agent-score pts', axis: 'pts behind #1',
+    explainer: "Points = how far a model's Arena agent score is below the #1 model's, × 100 (a higher score is better; the leader is 0). Price = blended cost per million tokens from OpenRouter (3 input : 1 output).",
+  },
+  elo: {
+    head: 'Win chance vs #1', unit: 'head-to-head', axis: 'win % vs #1',
+    explainer: "Win chance = how often a model would win a head-to-head vote against the #1 model, from Arena's Elo ratings (50% = even odds). Price = blended cost per million tokens from OpenRouter (3 input : 1 output).",
+  },
+};
+const tableText = (r) => TABLE[isElo(r) ? 'elo' : 'agent'];
+
+/** Cell for the homepage table: "leads", "5.4 pts" or "48%". */
+function tableCell(m, r, isLeader) {
+  if (isLeader) return 'leads';
+  if (isElo(r)) {
+    const w = winChance(m, r);
+    return w == null ? '—' : `${Math.round(w * 100)}%`;
+  }
+  const p = pointsBehind(m, r);
+  return p == null ? '—' : isZero(p) ? '<0.1 pts' : `${fmtPts(p)} pts`;
+}
+
+module.exports = { TABLE, tableText, tableCell, LABELS, TIER_MEANING, isElo, pointsBehind, winChance, short, phrase, closeness, tierOf, atLeast, fmtPts, fmtElo, TIERS, MEANING, RULES, ELO_NEAR, ELO_BUDGET };
