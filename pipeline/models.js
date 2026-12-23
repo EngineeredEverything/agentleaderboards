@@ -44,6 +44,9 @@ function modelPage(d, m, comparePaths) {
 <tr><td>Released</td><td>${esc(m.released)}</td></tr>
 <tr><td>Context window</td><td>${ctx(m.context_length)} tokens</td></tr>
 <tr><td>Price, input / output / blended</td><td>${usd(m.price_input_per_mtok)} / ${usd(m.price_output_per_mtok)} / ${usd(m.price_blended_per_mtok)} per 1M tokens${m.price_varies_by_schedule ? ' <span class="tag">varies by time</span>' : ''}</td></tr>
+<tr><td>Weights</td><td class="wide">${m.open_weight
+  ? `Open: published on <a href="${esc(m.weights?.url ?? '#')}">Hugging Face</a>${m.weights?.licence ? ` under the ${esc(m.weights.licence)} licence` : ' (licence on the model card)'}${m.weights?.gated ? ', access gated' : ''}. You can run it yourself; the price above is the hosted API price, and self-hosting costs depend on your hardware.`
+  : 'API only: the weights are not published.'}</td></tr>
 <tr><td>Tool calling</td><td>${m.tool_calling ? 'yes' : 'no'}</td></tr>
 <tr><td>Reasoning mode</td><td>${m.reasoning ? 'yes' : 'no'}</td></tr>
 <tr><td>Inputs</td><td>${esc((m.input_modalities || []).join(', '))}</td></tr>

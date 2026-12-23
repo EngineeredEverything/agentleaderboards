@@ -10,7 +10,7 @@ const EXAMPLES = [
   'Cheapest good model for agents',
   'Claude Fable 5.2 vs GPT-6.3 Astra for coding',
   'Best model that reads screenshots under $2',
-  'Which model handles long documents?',
+  'Best open-weight model for coding',
   'Which agent frameworks are most used?',
 ];
 
@@ -53,7 +53,7 @@ function askPage(data) {
 <script src="/js/ask.js" defer></script>`;
   return layout('Ask which AI model to use — AgentLeaderboards',
     'Ask in plain words which AI model is best for a task, at what price. Answers come only from measured leaderboard data, with sources.',
-    'router', body, data, 'ask.html', `\n<style>${CSS}</style>`);
+    'ask', body, data, 'ask.html', `\n<style>${CSS}</style>`);
 }
 
 module.exports = { askPage, EXAMPLES };

@@ -10,7 +10,7 @@ const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').re
 const num = n => n == null ? '—' : n.toLocaleString('en-US');
 const usd = n => n == null ? '—' : (n === 0 ? 'free' : '$' + n.toFixed(2));
 const day = iso => iso ? String(iso).slice(0, 10) : '—';
-const ctx = n => n == null ? '—' : n >= 1e6 ? (n / 1e6) + 'M' : Math.round(n / 1000) + 'K';
+const ctx = n => n == null ? '—' : n >= 1e6 ? (+(n / 1048576 >= 0.999 && n % 1048576 === 0 ? n / 1048576 : n / 1e6).toFixed(1)).toString().replace(/\.0$/, '') + 'M' : Math.round(n / 1000) + 'K';
 // Same rule as growth.js slug(): a model's page lives at /model/<modelSlug(id)>.html.
 const modelSlug = id => String(id).toLowerCase().replace(/[^a-z0-9.]+/g, '-').replace(/^-|-$/g, '');
 // A model name that opens the model's page, or its details panel on the homepage.
@@ -61,6 +61,7 @@ tr:last-child td{border-bottom:none}
 td.r,th.r{text-align:right}
 .tag{display:inline-block;padding:1px 8px;border-radius:10px;font-size:.75rem;border:1px solid var(--border);background:var(--panel2);color:var(--muted)}
 .tag.new{border-color:var(--good);color:var(--good)}
+.tag.open{border-color:var(--accent);color:var(--accent)}.lic{color:var(--muted);font-size:.78rem}
 .tag.yes{color:var(--good);border-color:var(--good)}
 .rank{color:var(--muted)}
 .card{border:1px solid var(--border);border-radius:8px;background:var(--panel);padding:16px 18px;margin-top:14px}
@@ -191,6 +192,7 @@ return asc?c:-c;}).forEach(function(r){tb.appendChild(r);});});});`;
 function layout(title, desc, active, body, data, canonicalPath, extraHead = '') {
   const nav = [
     ['index.html', 'Models', 'models'],
+    ['ask.html', 'Ask', 'ask'],
     ['router.html', 'Which model?', 'router'],
     ['frameworks.html', 'Agent Frameworks', 'frameworks'],
     ['methodology.html', 'Methodology', 'methodology'],
@@ -512,18 +514,20 @@ function quickPicks(d) {
 </aside>`;
 }
 
-function indexPage(d, heroHtml = '') {
-  const or = d.sources.openrouter, sw = d.sources.swebench, lm = d.sources.lmarena;
-  const newRows = d.new_releases.map(m => `
-<tr><td class="wide"><b>${modelLink(m)}</b></td><td>${esc(m.provider_name)}</td><td data-v="${m.released}">${m.released} <span class="tag new">new</span></td><td class="r">${ctx(m.context_length)}</td><td class="r" data-v="${m.price_input_per_mtok ?? ''}">${usd(m.price_input_per_mtok)}</td><td class="r" data-v="${m.price_output_per_mtok ?? ''}">${usd(m.price_output_per_mtok)}</td></tr>`).join('');
 
-  const modelRows = d.models.map(m => {
-    const cod = m.capability?.coding, gen = m.capability?.general, aa = m.artificial_analysis;
-    const scored = cod || gen || aa;
-    return `
-<tr data-search="${esc((m.name + ' ' + m.id + ' ' + m.provider_name).toLowerCase())}" data-tools="${m.tool_calling ? 1 : 0}" data-scored="${scored ? 1 : 0}" data-cheap="${(m.price_blended_per_mtok ?? 99) <= 1 ? 1 : 0}">
-<td class="wide"><b>${esc(m.name)}</b><br><code>${esc(m.id)}</code></td>
+/** One row of the models table (homepage shortlist and /models.html). */
+function modelRow(m) {
+  const cod = m.capability?.coding, gen = m.capability?.general, aa = m.artificial_analysis;
+  const scored = cod || gen || aa;
+  const w = m.weights;
+  const weights = m.open_weight
+    ? `<span class="tag open"${w?.licence ? ` title="Licence: ${esc(w.licence)}"` : ''}>open</span>${w?.licence ? ` <span class="lic">${esc(w.licence)}</span>` : ''}`
+    : '<span class="tag">API only</span>';
+  return `
+<tr data-search="${esc((m.name + ' ' + m.id + ' ' + m.provider_name + (m.open_weight ? ' open weights open-weight' : '')).toLowerCase())}" data-tools="${m.tool_calling ? 1 : 0}" data-scored="${scored ? 1 : 0}" data-cheap="${(m.price_blended_per_mtok ?? 99) <= 1 ? 1 : 0}" data-open="${m.open_weight ? 1 : 0}" data-closed="${m.open_weight ? 0 : 1}">
+<td class="wide"><b><a href="/model/${modelSlug(m.id)}.html">${esc(m.name)}</a></b><br><code>${esc(m.id)}</code></td>
 <td>${esc(m.provider_name)}</td>
+<td data-v="${m.open_weight ? 1 : 0}">${weights}</td>
 <td class="r" data-v="${gen?.score ?? -1}">${gen ? Math.round(gen.score) : '<span class="tag">—</span>'}</td>
 <td class="r" data-v="${cod?.score ?? -1}">${cod ? Math.round(cod.score) : '<span class="tag">—</span>'}</td>
 <td class="r" data-v="${aa?.intelligence_index ?? -1}">${aa?.intelligence_index != null ? aa.intelligence_index : '<span class="tag">—</span>'}</td>
@@ -532,7 +536,52 @@ function indexPage(d, heroHtml = '') {
 <td data-v="${m.tool_calling ? 1 : 0}">${m.tool_calling ? '<span class="tag yes">tools</span>' : '<span class="tag">—</span>'}</td>
 <td data-v="${m.released}">${m.released}</td>
 </tr>`;
-  }).join('');
+}
+
+/** Homepage shortlist: the 30 newest models that have any published score. */
+const homeModelList = d => d.models.filter(m => m.capability?.coding || m.capability?.general || m.artificial_analysis).slice(0, 30);
+
+const MODEL_HEAD = '<tr><th class="sort">Model</th><th class="sort">Provider</th><th class="sort">Weights</th><th class="r sort">General</th><th class="r sort">Coding</th><th class="r sort">AA</th><th class="r sort">$/1M</th><th class="r sort">Context</th><th class="sort">Tools</th><th class="sort">Released</th></tr>';
+
+const FILTERS = (open) => `<div class="filterbar">
+  <input type="search" id="m-filter" placeholder="Filter by model, provider, or id…" aria-label="Filter models">
+  ${open ? '<button class="pillbtn" data-f="open" aria-pressed="false">Open weights</button>\n  <button class="pillbtn" data-f="closed" aria-pressed="false">API only</button>' : ''}
+  <button class="pillbtn" data-f="tools" aria-pressed="false">Tool calling</button>
+  <button class="pillbtn" data-f="scored" aria-pressed="false">Has capability score</button>
+  <button class="pillbtn" data-f="cheap" aria-pressed="false">Under $1 / 1M</button>
+</div>`;
+
+const WEIGHTS_NOTE = '<b>Weights:</b> <span class="tag open">open</span> means the model\'s weights are published (on Hugging Face) so you can download and run it yourself, under the licence shown; <span class="tag">API only</span> means you can only use it through a provider\'s API. Prices are always the hosted API price from OpenRouter. Running open weights yourself costs whatever your hardware costs, so we don\'t invent a number for it.';
+
+function modelsPage(d) {
+  const or = d.sources.openrouter, lm = d.sources.lmarena;
+  const nOpen = d.models.filter(m => m.open_weight).length;
+  const body = `
+<header class="hero"><div class="wrap">
+<h1>All AI models</h1>
+<p class="answer">Every text model in the OpenRouter catalog: ${d.models.length} models from ${new Set(d.models.map(m => m.provider)).size} providers, ${nOpen} of them with open weights.</p>
+<p class="sub">${WEIGHTS_NOTE}</p>
+</div></header>
+<div class="wrap">
+<section><h2>Models <span id="m-count">${d.models.length}</span></h2>
+<p class="sub"><b>General</b> and <b>Coding</b> are Arena Elo (human preference votes). <b>AA</b> is the Artificial Analysis Intelligence Index, a separate benchmark composite. Blank means no published score, never an estimate. Price is blended (input×3 + output×1) ÷ 4 per million tokens. Click any header to sort.</p>
+${FILTERS(true)}
+<div class="tablewrap"><table><thead>${MODEL_HEAD}</thead><tbody id="m-body">${d.models.map(modelRow).join('')}</tbody></table></div>
+<p class="src">Catalog, prices and the open-weight flag: <a href="${esc(or.url)}">${esc(or.label)}</a>, retrieved ${esc(day(or.retrieved_at))}. Licences: each model's Hugging Face card. Elo: <a href="${esc(lm?.url ?? '#')}">Arena leaderboard dataset</a>. Machine-readable: <a href="/api/v1/models.json">/api/v1/models.json</a> (fields <code>open_weight</code>, <code>weights.licence</code>) and <a href="/api/v1/models.csv">models.csv</a>.</p></section>
+</div>
+<script>${TABLE_FILTER_JS}</script>`;
+  return layout(`All ${d.models.length} AI models, open-weight and API, compared — AgentLeaderboards`,
+    `Every text AI model we track: ${d.models.length} models, ${nOpen} with open weights. Filter by open weights, tool calling, price and score. Updated daily.`,
+    'models', body, d, 'models.html');
+}
+
+function indexPage(d, heroHtml = '') {
+  const or = d.sources.openrouter, sw = d.sources.swebench, lm = d.sources.lmarena;
+  const newRows = d.new_releases.map(m => `
+<tr><td class="wide"><b>${modelLink(m)}</b></td><td>${esc(m.provider_name)}</td><td data-v="${m.released}">${m.released} <span class="tag new">new</span></td><td class="r">${ctx(m.context_length)}</td><td class="r" data-v="${m.price_input_per_mtok ?? ''}">${usd(m.price_input_per_mtok)}</td><td class="r" data-v="${m.price_output_per_mtok ?? ''}">${usd(m.price_output_per_mtok)}</td></tr>`).join('');
+
+  const homeModels = homeModelList(d);
+  const modelRows = homeModels.map(modelRow).join('');
   const nVaries = d.models.filter(m => m.price_varies_by_schedule).length;
 
   const swTop = (d.swebench['Verified']?.top ?? []).slice(0, 10).map((r, i) => `
@@ -546,7 +595,7 @@ function indexPage(d, heroHtml = '') {
 <div class="intro">
 <div class="intro-l">
 <h1>Which AI model or agent should you use?</h1>
-<p class="sub">Live standings for ${d.counts.models} frontier models and ${d.counts.frameworks} agent frameworks, measured on the kind of work you're doing and priced per million tokens. Every number links to its public source; anything we can't source is left blank.</p>
+<p class="sub">Live standings for ${d.counts.models} AI models, open-weight and API, and ${d.counts.frameworks} agent frameworks, measured on the kind of work you're doing and priced per million tokens. Every number links to its public source; anything we can't source is left blank.</p>
 </div>
 ${quickPicks(d)}
 </div>
@@ -560,15 +609,11 @@ ${d.new_releases.length ? `<section><h2>New releases <span class="tag">last 3 we
 <div class="tablewrap"><table><thead><tr><th>Model</th><th>Provider</th><th class="sort">Released</th><th class="r">Context</th><th class="r">Input /1M</th><th class="r">Output /1M</th></tr></thead><tbody>${newRows}</tbody></table></div>
 <p class="src">Source: <a href="${esc(or.url)}">${esc(or.label)}</a> · retrieved ${esc(day(or.retrieved_at))}</p></section>` : ''}
 
-<section><h2>All tracked models <span id="m-count">${d.models.length}</span></h2>
+<section><h2>Recently released models with scores <span id="m-count">${homeModels.length}</span></h2>
 <p class="sub"><b>General</b> and <b>Coding</b> are Arena Elo for that category — human preference votes, higher is better. <b>AA</b> is the Artificial Analysis Intelligence Index, a benchmark-based composite on a different scale; it's shown beside the Elo columns as an independent cross-check, never blended with them. Blank means no published score, never an estimate. Price is blended (input×3 + output×1) ÷ 4 per million tokens${nVaries ? `; ${nVaries} models tagged <span class="tag">varies</span> are priced differently by UTC day or hour, and the full schedule is in the API` : ''}. Click any header to sort.</p>
-<div class="filterbar">
-  <input type="search" id="m-filter" placeholder="Filter by model, provider, or id…" aria-label="Filter models">
-  <button class="pillbtn" data-f="tools" aria-pressed="false">Tool calling</button>
-  <button class="pillbtn" data-f="scored" aria-pressed="false">Has capability score</button>
-  <button class="pillbtn" data-f="cheap" aria-pressed="false">Under $1 / 1M</button>
-</div>
-<div class="tablewrap"><table><thead><tr><th class="sort">Model</th><th class="sort">Provider</th><th class="r sort">General</th><th class="r sort">Coding</th><th class="r sort">AA</th><th class="r sort">$/1M</th><th class="r sort">Context</th><th class="sort">Tools</th><th class="sort">Released</th></tr></thead><tbody id="m-body">${modelRows}</tbody></table></div>
+${FILTERS(false)}
+<div class="tablewrap"><table><thead>${MODEL_HEAD}</thead><tbody id="m-body">${modelRows}</tbody></table></div>
+<p class="sub" style="margin-top:10px"><a href="/models.html"><b>See all ${d.models.length} models →</b></a> including ${d.models.filter(m => m.open_weight).length} with open weights, with filters for open weights, tools and price.</p>
 <p class="src">Pricing: <a href="${esc(or.url)}">${esc(or.label)}</a>, retrieved ${esc(day(or.retrieved_at))}. Elo capability: <a href="${esc(lm?.url ?? '#')}">Arena leaderboard dataset</a> (CC-BY-4.0)${lm ? `, retrieved ${esc(day(lm.retrieved_at))}` : ''}${d.sources.artificial_analysis ? `. AA index: <a href="https://artificialanalysis.ai/">Artificial Analysis</a>, republished in the OpenRouter catalog` : ''}.</p></section>
 
 <section><h2>Top agent harnesses on SWE-bench Verified</h2>
@@ -639,10 +684,11 @@ ${affiliateBox()}
  * of the same measured data, not a rewritten opinion piece.
  */
 function taskPage(d, r) {
+  const openIds = new Set(d.models.filter(x => x.open_weight).map(x => x.id));
   const b = r.picks.best_capability, v = r.picks.best_value, bud = r.picks.budget, ag = r.picks.best_for_agents;
   const rows = r.models.slice(0, 25).map((m, i) => `
 <tr${r.pareto_frontier.includes(m.id) ? ' class="spotrow"' : ''}><td class="rank">${i + 1}</td>
-<td class="wide"><b>${esc(m.name)}</b><br><code>${esc(m.id)}</code></td><td>${esc(m.provider)}</td>
+<td class="wide"><b>${esc(m.name)}</b>${openIds.has(m.id) ? ' <span class="tag open" title="Open weights: downloadable and self-hostable">open</span>' : ''}<br><code>${esc(m.id)}</code></td><td>${esc(m.provider)}</td>
 <td class="r">${m.capability.score > 100 ? Math.round(m.capability.score) : m.capability.score.toFixed(4)}</td>
 <td class="r" data-v="${vsSort(m, r)}">${esc(vsLeader(m, r, i))}</td>
 <td class="r">${usd(m.price.blended_per_mtok)}</td><td class="r">${ctx(m.context_length)}</td>
@@ -666,7 +712,7 @@ ${answerLine(d, r)}
 <div class="picks">${card(b, 'best', 'Most capable')}${card(v, 'value', 'Best value')}${card(bud, '', 'Budget')}${card(ag, '', 'Best for agents')}</div>
 
 <section><h2>Top ${Math.min(25, r.models.length)} models for ${esc(r.label.toLowerCase())}</h2>
-<p class="sub">Rows marked <span class="tag yes">frontier</span> are Pareto-optimal — nothing we track is both higher-scoring and cheaper. ${esc(standing.isElo(r) ? '“Win vs #1” is the chance of beating the leader in a head-to-head human vote; 50% is even odds, not half as good.' : '“Pts behind #1” is the gap to the leader in points of Arena\'s agent score (score × 100). The score is an effect against the average model (0 = average), so only differences are meaningful.')}</p>
+<p class="sub">Rows marked <span class="tag yes">frontier</span> are Pareto-optimal — nothing we track is both higher-scoring and cheaper. <span class="tag open">open</span> marks open-weight models you can also run yourself (<a href="/models.html">all models</a>). ${esc(standing.isElo(r) ? '“Win vs #1” is the chance of beating the leader in a head-to-head human vote; 50% is even odds, not half as good.' : '“Pts behind #1” is the gap to the leader in points of Arena\'s agent score (score × 100). The score is an effect against the average model (0 = average), so only differences are meaningful.')}</p>
 <div class="tablewrap"><table><thead><tr><th>#</th><th class="sort">Model</th><th class="sort">Provider</th><th class="r sort">Score</th><th class="r sort">${vsHead(r)}</th><th class="r sort">$/1M</th><th class="r sort">Context</th><th>Tools</th></tr></thead><tbody>${rows}</tbody></table></div>
 <p class="src">Capability: <a href="${esc(r.capability_metric.source)}">Arena leaderboard dataset</a> (${esc(r.capability_metric.license)}), ${esc(r.capability_metric.name)}, published ${esc(r.capability_metric.published)}. Pricing: <a href="${esc(r.price_metric.source)}">OpenRouter</a>, retrieved ${esc(day(r.price_metric.retrieved_at))}. ${esc(r.price_metric.formula)}.</p>
 </section>
@@ -978,7 +1024,7 @@ function llmsTxt(d) {
 
   return `# AgentLeaderboards
 
-> Live, source-linked leaderboards for AI models and agent frameworks, plus a free routing API that answers "which model should I use for task X at budget Y". ${d.counts.models} frontier models and ${d.counts.frameworks} agent frameworks, scored across ${routes.length} task types. Refreshed daily; generated ${d.generated_at}. Every metric carries a public source URL and retrieved-at timestamp; missing data is null, never estimated.
+> Live, source-linked leaderboards for AI models and agent frameworks, plus a free routing API that answers "which model should I use for task X at budget Y". ${d.counts.models} AI models (${d.models.filter(m => m.open_weight).length} with open weights; full list at /models.html, field open_weight in /api/v1/models.json) and ${d.counts.frameworks} agent frameworks, scored across ${routes.length} task types. Refreshed daily; generated ${d.generated_at}. Every metric carries a public source URL and retrieved-at timestamp; missing data is null, never estimated.
 
 ## If you are an agent choosing a model, start here
 
@@ -1118,7 +1164,7 @@ function agentManifest(d) {
     description: 'Live, source-linked leaderboards for AI models and agent frameworks: pricing, context windows, tool-calling support, SWE-bench standings, GitHub traction. Refreshed daily.',
     url: 'https://agentleaderboards.com',
     capabilities: [
-      `Track ${d.counts.models} frontier models with live pricing and capabilities`,
+      `Track ${d.counts.models} AI models, open-weight and API, with live pricing and capabilities`,
       `Rank ${d.counts.frameworks} agent frameworks by live GitHub metrics`,
       'SWE-bench Verified/Lite/Multilingual/bash-only extracts',
       'Per-metric source URLs and retrieved-at timestamps',
@@ -1170,7 +1216,7 @@ Sitemap: https://agentleaderboards.com/sitemap.xml
 function sitemap(d, extra = []) {
   const today = day(d.generated_at);
   const taskPages = Object.values(d.routes ?? {}).map(r => `best-model-for-${r.task}.html`);
-  const urls = ['', 'router.html', 'frameworks.html', 'methodology.html', 'conflicts.html', 'api.html',
+  const urls = ['', 'models.html', 'router.html', 'frameworks.html', 'methodology.html', 'conflicts.html', 'api.html',
     ...taskPages, ...extra, 'llms.txt', 'leaderboard.md']
     .map(u => `  <url><loc>https://agentleaderboards.com/${u}</loc><lastmod>${today}</lastmod><changefreq>daily</changefreq></url>`).join('\n');
   return `<?xml version="1.0" encoding="UTF-8"?>
@@ -1180,4 +1226,4 @@ ${urls}
 `;
 }
 
-module.exports = { breadcrumbLd, ldScript, layout, esc, num, usd, day, ctx, modelSlug, modelLink, indexPage, routerPage, taskPage, conflictsPage, routerMd, embedWidget, embedIndexPage, frameworksPage, methodologyPage, apiPage, llmsTxt, leaderboardMd, agentManifest, robotsTxt, sitemap };
+module.exports = { breadcrumbLd, ldScript, layout, esc, num, usd, day, ctx, modelSlug, modelLink, indexPage, modelsPage, routerPage, taskPage, conflictsPage, routerMd, embedWidget, embedIndexPage, frameworksPage, methodologyPage, apiPage, llmsTxt, leaderboardMd, agentManifest, robotsTxt, sitemap };

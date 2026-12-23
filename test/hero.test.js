@@ -172,4 +172,15 @@ test('each named explorer in the legend opens a short note (no script needed)', 
   assert.ok(!/<p class="ah-key">/.test(html), 'legend is a div, so block notes are valid HTML');
 });
 
+test('every catalog text model is listed, open-weight flagged with its weights', () => {
+  const ms = d.models;
+  assert.ok(ms.length > 72, `models listed: ${ms.length}`);
+  const open = ms.filter(m => m.open_weight);
+  assert.ok(open.length > 0 && open.every(m => m.weights && /^https:\/\/huggingface\.co\//.test(m.weights.url)));
+  assert.ok(ms.filter(m => !m.open_weight).every(m => m.weights === null));
+  const page = require('../pipeline/templates').modelsPage(d);
+  assert.match(page, /data-f="open"/); assert.match(page, /data-open="1"/);
+  assert.match(page, /we don't invent a number/);
+});
+
 console.log(`\n${passed} hero checks passed.`);
