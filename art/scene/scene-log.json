@@ -1,0 +1,267 @@
+{
+  "model": "openai/gpt-5.4-image-2",
+  "cap_usd": 1.5,
+  "max_calls": 12,
+  "spent_usd": 0.1839,
+  "style": "Style: exactly the embroidered tapestry and engraved lithograph look of the attached reference images: plain ivory linen ground with visible woven texture, navy and indigo thread linework, fine engraved hatching, raised satin-stitch fills and a restrained palette of ivory, navy, indigo, cornflower blue and pale glacier blue, with only small touches of brass gold.",
+  "rules": "Use the attached images only as a reference for style, thread, stitching, palette and linen. Do not draw any character, person, figure, robot, automaton, animal or bird, and no rope, flag or tool unless this prompt asks for one. No text, no letters, no numbers, no logos, no emblems, no symbols, no border, no frame, no signature.",
+  "cutout": "Plain flat ivory linen background all round with a generous empty margin on every side, nothing touching the edges of the image, no shadow.",
+  "scene_ref": "art/scene-ref.png",
+  "layers": [
+    {
+      "id": "linen",
+      "aspect": "1:1",
+      "kind": "opaque tile",
+      "refs": "style"
+    },
+    {
+      "id": "far-ranges",
+      "aspect": "16:9",
+      "kind": "cutout",
+      "refs": "scene"
+    },
+    {
+      "id": "mountain",
+      "aspect": "16:9",
+      "kind": "opaque texture",
+      "refs": "scene"
+    },
+    {
+      "id": "summit",
+      "aspect": "4:3",
+      "kind": "cutout",
+      "refs": "scene"
+    },
+    {
+      "id": "flag",
+      "aspect": "3:4",
+      "kind": "cutout",
+      "refs": "style"
+    },
+    {
+      "id": "ledges",
+      "aspect": "16:9",
+      "kind": "cutout sheet (split into 4)",
+      "refs": "scene"
+    },
+    {
+      "id": "foreground",
+      "aspect": "16:9",
+      "kind": "cutout",
+      "refs": "scene"
+    }
+  ],
+  "calls": [
+    {
+      "id": "linen",
+      "aspect": "1:1",
+      "kind": "opaque tile",
+      "status": 200,
+      "cost": 0.037014,
+      "files": [
+        "linen.png"
+      ],
+      "prompt": "A flat, evenly lit, straight-on close-up swatch of plain undyed ivory linen cloth filling the entire image edge to edge, matching the linen background of the reference character image: a fine, even plain weave with gentle natural slubs and very subtle tonal variation in warm ivory. Completely uniform from edge to edge with no folds, no creases, no vignette, no lighting gradient, no stitching, no pattern and no objects. Style: exactly the embroidered tapestry and engraved lithograph look of the attached reference images: plain ivory linen ground with visible woven texture, navy and indigo thread linework, fine engraved hatching, raised satin-stitch fills and a restrained palette of ivory, navy, indigo, cornflower blue and pale glacier blue, with only small touches of brass gold. Use the attached images only as a reference for style, thread, stitching, palette and linen. Do not draw any character, person, figure, robot, automaton, animal or bird, and no rope, flag or tool unless this prompt asks for one. No text, no letters, no numbers, no logos, no emblems, no symbols, no border, no frame, no signature.",
+      "usage": {
+        "prompt_tokens": 1698,
+        "completion_tokens": 781,
+        "total_tokens": 2479,
+        "cost": 0.037014,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.037014,
+          "upstream_inference_prompt_cost": 0.013584,
+          "upstream_inference_completions_cost": 0.02343
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 781
+        }
+      }
+    },
+    {
+      "id": "far-ranges",
+      "aspect": "16:9",
+      "kind": "cutout",
+      "status": 200,
+      "cost": 0.025776,
+      "files": [
+        "far-ranges.png"
+      ],
+      "prompt": "A wide, low band of distant mountain ranges for the far background of a scene, floating across the middle of the image from the left edge of the margin to the right edge of the margin. Two or three overlapping layers of ridges recede into the distance, embroidered in pale glacier-blue and cornflower-blue thread with light engraved hatching, the furthest layer palest. Every ridge silhouette is edged with a continuous fine navy outline stitch. A few small snowy peaks are picked out in pale blue-white satin stitch, each outlined in navy. Three or four long, thin wisps of cloud in pale blue running stitch drift between the layers. The ranges are lower at the left and right ends and highest just right of the middle. The base of the band is a soft, gently uneven line where the lowest layer fades into pale blue valley mist. Empty ivory linen above and below the band. Style: exactly the embroidered tapestry and engraved lithograph look of the attached reference images: plain ivory linen ground with visible woven texture, navy and indigo thread linework, fine engraved hatching, raised satin-stitch fills and a restrained palette of ivory, navy, indigo, cornflower blue and pale glacier blue, with only small touches of brass gold. Use the attached images only as a reference for style, thread, stitching, palette and linen. Do not draw any character, person, figure, robot, automaton, animal or bird, and no rope, flag or tool unless this prompt asks for one. No text, no letters, no numbers, no logos, no emblems, no symbols, no border, no frame, no signature.",
+      "usage": {
+        "prompt_tokens": 2172,
+        "completion_tokens": 280,
+        "total_tokens": 2452,
+        "cost": 0.025776,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.025776,
+          "upstream_inference_prompt_cost": 0.017376,
+          "upstream_inference_completions_cost": 0.0084
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 280
+        }
+      }
+    },
+    {
+      "id": "mountain",
+      "aspect": "16:9",
+      "kind": "opaque texture",
+      "status": 200,
+      "cost": 0.020936,
+      "files": [
+        "mountain.png"
+      ],
+      "prompt": "A rectangular close-up of a steep rocky mountain face that fills the entire image edge to edge, with no sky, no outline and no margin. Ivory linen ground worked with dense, flowing navy and indigo thread lines that follow the shapes of the rock like engraved hatching, broken by jagged rock buttresses and crags filled in deep indigo satin stitch with fine engraved highlights, and a few small patches of snow in pale blue-white satin stitch. Overall a mid tone, roughly half navy and indigo thread and half ivory linen, clearly darker than pale distant mountains. Light falls from the upper left. The tone and detail are even across the whole image with no focal point, no horizon, no summit and no edge, so that it can be cropped anywhere. The flowing lines curve and run diagonally along the rock; never straight, level horizontal bands. Style: exactly the embroidered tapestry and engraved lithograph look of the attached reference images: plain ivory linen ground with visible woven texture, navy and indigo thread linework, fine engraved hatching, raised satin-stitch fills and a restrained palette of ivory, navy, indigo, cornflower blue and pale glacier blue, with only small touches of brass gold. Use the attached images only as a reference for style, thread, stitching, palette and linen. Do not draw any character, person, figure, robot, automaton, animal or bird, and no rope, flag or tool unless this prompt asks for one. No text, no letters, no numbers, no logos, no emblems, no symbols, no border, no frame, no signature.",
+      "usage": {
+        "prompt_tokens": 2167,
+        "completion_tokens": 120,
+        "total_tokens": 2287,
+        "cost": 0.020936,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.020936,
+          "upstream_inference_prompt_cost": 0.017336,
+          "upstream_inference_completions_cost": 0.0036
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 120
+        }
+      }
+    },
+    {
+      "id": "summit",
+      "aspect": "4:3",
+      "kind": "cutout",
+      "status": 200,
+      "cost": 0.022774,
+      "files": [
+        "summit.png"
+      ],
+      "prompt": "A single snow-capped mountain summit seen from the side, as an isolated cutout. At the very top, just right of centre, is a small flat rocky platform, level and wide enough for one climber to stand on. Below it the rock falls away to the lower left at about 35 degrees and more steeply to the lower right. The top third is heavy snow and ice in pale blue-white satin stitch with pale glacier-blue shading, all of it outlined with fine navy outline stitch; below the snow is deep indigo rock with engraved hatching. The lower part of the summit ends in a ragged, irregular edge as if the embroidery simply stops. No sky, no clouds, no flag, no figures. Plain flat ivory linen background all round with a generous empty margin on every side, nothing touching the edges of the image, no shadow. Style: exactly the embroidered tapestry and engraved lithograph look of the attached reference images: plain ivory linen ground with visible woven texture, navy and indigo thread linework, fine engraved hatching, raised satin-stitch fills and a restrained palette of ivory, navy, indigo, cornflower blue and pale glacier blue, with only small touches of brass gold. Use the attached images only as a reference for style, thread, stitching, palette and linen. Do not draw any character, person, figure, robot, automaton, animal or bird, and no rope, flag or tool unless this prompt asks for one. No text, no letters, no numbers, no logos, no emblems, no symbols, no border, no frame, no signature.",
+      "usage": {
+        "prompt_tokens": 2168,
+        "completion_tokens": 181,
+        "total_tokens": 2349,
+        "cost": 0.022774,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.022774,
+          "upstream_inference_prompt_cost": 0.017344,
+          "upstream_inference_completions_cost": 0.00543
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 181
+        }
+      }
+    },
+    {
+      "id": "flag",
+      "aspect": "3:4",
+      "kind": "cutout",
+      "status": 200,
+      "cost": 0.026352,
+      "files": [
+        "flag.png"
+      ],
+      "prompt": "A single summit pennant on a slim wooden pole, as an isolated cutout. A straight vertical pole worked in brown and navy thread stands centred-left in the image, with a small brass-gold ball finial on top and a plain pointed foot at the bottom. From the top of the pole a long triangular pennant flies to the right in a light wind with one soft ripple: raised vermilion-red satin stitch with a fine navy outline and a thin brass-gold edge stitch. The pennant is completely plain, with no device, stripe, star, symbol or pattern of any kind. No ground, no figures. Plain flat ivory linen background all round with a generous empty margin on every side, nothing touching the edges of the image, no shadow. Style: exactly the embroidered tapestry and engraved lithograph look of the attached reference images: plain ivory linen ground with visible woven texture, navy and indigo thread linework, fine engraved hatching, raised satin-stitch fills and a restrained palette of ivory, navy, indigo, cornflower blue and pale glacier blue, with only small touches of brass gold. Use the attached images only as a reference for style, thread, stitching, palette and linen. Do not draw any character, person, figure, robot, automaton, animal or bird, and no rope, flag or tool unless this prompt asks for one. No text, no letters, no numbers, no logos, no emblems, no symbols, no border, no frame, no signature.",
+      "usage": {
+        "prompt_tokens": 1764,
+        "completion_tokens": 408,
+        "total_tokens": 2172,
+        "cost": 0.026352,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.026352,
+          "upstream_inference_prompt_cost": 0.014112,
+          "upstream_inference_completions_cost": 0.01224
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 408
+        }
+      }
+    },
+    {
+      "id": "ledges",
+      "aspect": "16:9",
+      "kind": "cutout sheet (split into 4)",
+      "status": 200,
+      "cost": 0.025576,
+      "files": [
+        "ledges.png"
+      ],
+      "prompt": "Four separate small rock ledges in a single horizontal row, evenly spaced with wide empty ivory linen gaps between them, each a different shape. Each is a rocky step jutting from a mountainside, seen from the side, about three times as wide as it is tall, with a level, flat top surface lightly dusted with pale blue-white satin-stitch snow; below the top is deep indigo and navy rock in engraved hatching, the whole ledge outlined with fine navy outline stitch, and its lower edge is ragged as if the embroidery simply stops. Nothing touches anything else. No figures, no ground line. Plain flat ivory linen background all round with a generous empty margin on every side, nothing touching the edges of the image, no shadow. Style: exactly the embroidered tapestry and engraved lithograph look of the attached reference images: plain ivory linen ground with visible woven texture, navy and indigo thread linework, fine engraved hatching, raised satin-stitch fills and a restrained palette of ivory, navy, indigo, cornflower blue and pale glacier blue, with only small touches of brass gold. Use the attached images only as a reference for style, thread, stitching, palette and linen. Do not draw any character, person, figure, robot, automaton, animal or bird, and no rope, flag or tool unless this prompt asks for one. No text, no letters, no numbers, no logos, no emblems, no symbols, no border, no frame, no signature.",
+      "usage": {
+        "prompt_tokens": 2147,
+        "completion_tokens": 280,
+        "total_tokens": 2427,
+        "cost": 0.025576,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.025576,
+          "upstream_inference_prompt_cost": 0.017176,
+          "upstream_inference_completions_cost": 0.0084
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 280
+        }
+      }
+    },
+    {
+      "id": "foreground",
+      "aspect": "16:9",
+      "kind": "cutout",
+      "status": 200,
+      "cost": 0.025512,
+      "files": [
+        "foreground.png"
+      ],
+      "prompt": "A long, low foreground band running across the full width of the image inside the margin, filling about the lower third of it: rounded boulders, scree, small stones and tufts of alpine grass and low shrubs, embroidered in deep navy, indigo, moss green and muted ochre thread with engraved hatching and satin-stitch highlights, everything outlined with fine navy outline stitch. Its top edge is an irregular, gently rolling line of rocks and grass tufts; its bottom edge is ragged as if the embroidery simply stops. No flowers, no path, no figures. Plain flat ivory linen background all round with a generous empty margin on every side, nothing touching the edges of the image, no shadow. Style: exactly the embroidered tapestry and engraved lithograph look of the attached reference images: plain ivory linen ground with visible woven texture, navy and indigo thread linework, fine engraved hatching, raised satin-stitch fills and a restrained palette of ivory, navy, indigo, cornflower blue and pale glacier blue, with only small touches of brass gold. Use the attached images only as a reference for style, thread, stitching, palette and linen. Do not draw any character, person, figure, robot, automaton, animal or bird, and no rope, flag or tool unless this prompt asks for one. No text, no letters, no numbers, no logos, no emblems, no symbols, no border, no frame, no signature.",
+      "usage": {
+        "prompt_tokens": 2139,
+        "completion_tokens": 280,
+        "total_tokens": 2419,
+        "cost": 0.025512,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.025512,
+          "upstream_inference_prompt_cost": 0.017112,
+          "upstream_inference_completions_cost": 0.0084
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 280
+        }
+      }
+    }
+  ],
+  "ran_at": "2026-12-23T00:26:47.336Z"
+}
