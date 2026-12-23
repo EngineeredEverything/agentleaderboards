@@ -386,6 +386,7 @@ function routerPage(d, routes) {
 <header class="hero"><div class="wrap">
 <h1>Which model should I use?</h1>
 <p class="sub">Pick the job, set what you're willing to pay, and see what the measured data says. Capability comes from human preference votes on that specific kind of work; price is live API pricing. Nothing here is a blended "intelligence score" we invented.</p>
+<p class="sub" style="margin-top:8px">Rather ask in plain words? <a href="/ask.html">Ask which model to use</a>.</p>
 </div></header>
 <div class="wrap">
 

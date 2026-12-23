@@ -12,6 +12,8 @@ const router = require('./router');
 const growth = require('./growth');
 const hero = require('./hero');
 const modelPages = require('./models');
+const askIndex = require('./ask-index');
+const askPage = require('./ask-page');
 
 const ROOT = path.join(__dirname, '..');
 const SRC_DIR = path.join(ROOT, 'data', 'sources');
@@ -291,6 +293,7 @@ write('api/v1/index.json', JSON.stringify({
     '/api/v1/openapi.json': 'OpenAPI 3.1 description of this API',
     '/api/v1/status.json': 'Freshness of every source and its evidence class (verified, third-party measured, vendor reported)',
     '/api/v1/hero.json': 'The homepage headline, its five answers and the top 10 standings it is drawn from',
+    '/api/v1/ask-index.json': 'Everything the Ask box (/ask.html) may say: per-board rows with rank, 95% interval, tier and price, plus models and frameworks. Answer engine: /js/ask-engine.js',
   },
   downloads: {
     '/api/v1/models.csv': 'All tracked models as CSV',
@@ -316,7 +319,7 @@ if (/^[A-Za-z0-9-]{8,128}$/.test(process.env.INDEXNOW_KEY || '')) write(`${proce
 const growthPaths = Object.keys(routes).length ? growth.buildGrowth(data, write, ROOT) : [];
 // One page per model, linked from every model name on the homepage.
 const modelPaths = modelPages.buildModelPages(data, write, growthPaths.filter(p => p.startsWith('compare/') && p.endsWith('.html')));
-write('sitemap.xml', templates.sitemap(data, [...growthPaths, ...modelPaths]));
+write('sitemap.xml', templates.sitemap(data, [...growthPaths, ...modelPaths, ...(Object.keys(routes).length ? ['ask.html'] : [])]));
 // The climb: homepage hero drawn from today's agent board, plus a standalone
 // SVG per board. Rank arrows compare with the newest daily snapshot that is at
 // least 7 days old, when the server's history archive has one.
@@ -332,6 +335,12 @@ write('index.html', templates.indexPage(data, heroHtml + modelPages.modelPanel(d
 require('./weave').buildWeave(write, ROOT);
 const heroJson = hero.heroData(data, 'agentic', weekAgo);
 if (heroJson) write('api/v1/hero.json', JSON.stringify(heroJson, null, 2));
+// Ask box: one compact file the answer engine (js/ask-engine.js) reads, in the
+// browser and in server/ask-server.js. Answers can only cite what is in it.
+if (Object.keys(routes).length) {
+  write('api/v1/ask-index.json', JSON.stringify(askIndex.buildAskIndex(data)));
+  write('ask.html', askPage.askPage(data));
+}
 write('frameworks.html', templates.frameworksPage(data));
 write('methodology.html', templates.methodologyPage(data));
 write('conflicts.html', templates.conflictsPage(data));
