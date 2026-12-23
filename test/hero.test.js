@@ -149,4 +149,12 @@ test('ivory explorers get the firmer rim; the right flank has no long ruled edge
   assert.ok(longest < 12, `longest straight piece of the flank is ${longest.toFixed(1)}`);
 });
 
+test('every explorer carries its name label (data-tip and a no-JS <title>)', () => {
+  const html = hero.heroInline(d, 'agentic', null);
+  const hits = [...html.matchAll(/<a class="ah-hit"[^>]*data-tip="([^"]+)"[^>]*><title>([^<]+)<\/title>/g)];
+  assert.ok(hits.length >= 10, `labelled explorers: ${hits.length}`);
+  for (const [, tip, title] of hits) { assert.match(tip, /^#\d+ \S/); assert.strictEqual(tip, title); }
+  assert.match(html, /class="ah-tip"/);
+});
+
 console.log(`\n${passed} hero checks passed.`);
