@@ -106,26 +106,37 @@ footer{margin-top:56px;padding:26px 0 40px;border-top:1px solid var(--border);co
 ul{padding-left:22px}li{margin:4px 0}
 section{margin-top:8px}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.hero.home{padding:28px 0 30px}
+.hero.home>.wrap{max-width:1320px}
+.intro{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:10px 40px;align-items:end}
+.intro h1{margin-bottom:8px}.intro .sub{margin:0}
+.intro-r{border:1px solid var(--border);border-radius:10px;background:var(--panel);padding:12px 16px 12px}
+.qp-h{margin:0 0 4px;font-size:.75rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.qp{list-style:none;padding:0;margin:0}.qp li{display:flex;align-items:baseline;gap:10px;margin:3px 0;font-size:.95rem}
+.qp-k{width:72px;flex:none;color:var(--muted);font-size:.85rem}.qp a{flex:1;min-width:0;font-weight:600;color:var(--text)}.qp-p{color:var(--muted);font-size:.85rem;font-variant-numeric:tabular-nums}
+.intro-r .stamp{margin-top:8px;padding:0;border:0;background:none;font-size:.78rem}
+@media (max-width:900px){.intro{grid-template-columns:minmax(0,1fr)}.intro-r{max-width:560px}}
+@media (max-width:600px){.hero.home{padding:18px 0 22px}.intro-r{border:0;background:none;padding:0}.qp-h,.qp{display:none}.intro-r .stamp{margin-top:0}}
 /* ranking-driven hero (pipeline/hero.js): a printed poster in a fixed palette
    (paper #f2e8d5, ink #1c2940, muted #4f5666 at 6.0:1) in both themes. The
    illustration is SVG; the standings and the answers are HTML beside / below. */
 .climb-fig{margin:22px 0 0}
-.ah-poster{position:relative;background-color:#f2e8d5;background-size:256px 256px;color:#1c2940;border:1.6px solid #1c2940;border-radius:5px;padding:12px 16px 10px;filter:brightness(.94)}
-@media (prefers-color-scheme: light){.ah-poster{filter:none}}
+.ah-poster{position:relative;background-color:#f2e8d5;background-size:256px 256px;color:#1c2940;border:1.6px solid #1c2940;border-radius:5px;padding:12px 16px 10px}
 .ah-poster::before{content:"";position:absolute;inset:4px;border:.8px dashed #1c2940;border-radius:3px;pointer-events:none}
-.ah-grid{display:grid;grid-template-columns:minmax(0,1fr) 404px;gap:4px 18px;align-items:center}
+.ah-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(360px,440px);gap:4px 22px;align-items:start}
 .climb{display:block;width:100%;height:auto}
 .climb-narrow{display:none}
-.ah-side{padding:6px 2px 4px;min-width:0}
-.ah-table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:14px;line-height:1.3;color:#1c2940}
-.ah-table caption{text-align:left;font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#4f5666;padding:0 0 4px}
-.ah-table th,.ah-table td{padding:6px 5px;border:0;border-bottom:1px solid #cdbf9f;background:none;position:static;color:#1c2940;font-size:inherit;letter-spacing:0;text-transform:none;white-space:nowrap;text-align:left;vertical-align:middle}
-.ah-table thead th{font-size:12px;font-weight:700;color:#4f5666;vertical-align:bottom;white-space:normal;line-height:1.2;border-bottom:1.5px solid #1c2940}
-.ah-table .ah-u{display:block;font-weight:400;font-size:10.5px;line-height:1.25;margin-top:2px}
+.ah-side{padding:10px 2px 4px;min-width:0}
+.ah-table{width:100%;min-width:0;border-collapse:collapse;table-layout:fixed;font-size:15.5px;line-height:1.3;color:#141e30}
+.ah-table caption{text-align:left;font-size:12.5px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#1c2940;padding:0 0 6px}
+.ah-table th,.ah-table td{padding:6px 5px;border:0;border-bottom:1px solid #c4b48f;background:none;position:static;color:#141e30;font-size:inherit;letter-spacing:0;text-transform:none;white-space:nowrap;text-align:left;vertical-align:middle}
+.ah-table thead th{font-size:13px;font-weight:800;color:#1c2940;vertical-align:bottom;white-space:normal;line-height:1.2;border-bottom:1.5px solid #1c2940}
+.ah-table .ah-u{display:block;font-weight:500;font-size:11.5px;line-height:1.25;margin-top:2px;color:#3d4556}
 .ah-table abbr{text-decoration:none}
 .ah-table .n{text-align:right;font-variant-numeric:tabular-nums}
-.ah-table .ah-rk{color:#4f5666;font-variant-numeric:tabular-nums;padding-left:2px}
-.ah-table .c-rk{width:20px}.ah-table .c-gap{width:80px}.ah-table .c-mv{width:46px}.ah-table .c-pr{width:90px}
+.ah-table .ah-rk{color:#3d4556;font-variant-numeric:tabular-nums;padding-left:2px}
+.ah-table .c-rk{width:24px}.ah-table .c-gap{width:84px}.ah-table .c-mv{width:54px}.ah-table .c-pr{width:76px}
+.ah-table td.n{font-weight:600}
 .ah-table tbody th{font-weight:600;white-space:normal}
 .ah-table tbody tr{position:relative}
 .ah-table tbody tr:hover{background:rgba(28,41,64,.06)}
@@ -135,22 +146,22 @@ section{margin-top:8px}
 .ah-table tbody a:focus-visible::after{outline:2.5px solid #d4442b;outline-offset:-2px;border-radius:3px}
 .ah-mark{display:inline-block;width:3px;height:14px;border-radius:2px;vertical-align:-2px;margin-right:5px}
 .ah-sw{display:inline-block;width:16px;height:7px;vertical-align:1px;margin-right:6px}
-.ah-tag{font-size:10.5px;font-weight:800;letter-spacing:.06em;color:#b3371f;margin-left:4px;white-space:nowrap}
+.ah-tag{font-size:11px;font-weight:800;letter-spacing:.06em;color:#b3371f;margin-left:4px;white-space:nowrap}
 .ah-tag.ah-val{color:#276b3f}
-.ah-up{color:#276b3f;font-weight:700}.ah-dn{color:#b3371f;font-weight:700}.ah-mv{color:#4f5666}
-.ah-key{display:flex;flex-wrap:wrap;gap:2px 14px;margin:8px 0 0;font-size:12px;color:#4f5666}
+.ah-up{color:#1f5c34;font-weight:800}.ah-dn{color:#9e2f1a;font-weight:800}.ah-mv{color:#3d4556}
+.ah-key{display:flex;flex-wrap:wrap;gap:2px 14px;margin:10px 0 0;font-size:13px;color:#2b3447}
 .ah-key i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
-.ah-explain{margin:6px 0 0;font-size:12.5px;line-height:1.45;color:#4f5666}
+.ah-explain{margin:6px 0 0;font-size:13.5px;line-height:1.45;color:#2b3447}
 .ah-facts{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px 18px;margin:6px 2px 2px;padding:9px 0 2px;border-top:1px solid #1c2940}
-.ah-facts dt{font-size:10.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#4f5666}
-.ah-facts dd{margin:2px 0 0;font-size:13.5px;line-height:1.35;font-variant-numeric:tabular-nums}
+.ah-facts dt{font-size:11.5px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#3d4556}
+.ah-facts dd{margin:2px 0 0;font-size:14.5px;font-weight:600;color:#141e30;line-height:1.35;font-variant-numeric:tabular-nums}
 .climb-fig figcaption{max-width:80ch}
 /* Below ~900 px the wide art's text gets too small: the narrow art, with the
    table directly under it. */
 @media (max-width:900px){.climb-wide{display:none}.climb-narrow{display:block;max-width:480px;margin:0 auto}.ah-grid{grid-template-columns:minmax(0,1fr)}.ah-side{max-width:560px;margin:0 auto;width:100%}.ah-facts{grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* The price unit's ratio is in the explainer line; kept for screen readers. */
 .ah-u2{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
-@media (max-width:480px){.ah-poster{padding:8px 10px 8px}.ah-table{font-size:13.5px}.ah-table th,.ah-table td{padding:7px 4px}.ah-table .c-rk{width:20px}.ah-table .c-gap{width:66px}.ah-table .c-mv{width:46px}.ah-table .c-pr{width:64px}}
+@media (max-width:480px){.ah-poster{padding:8px 10px 8px}.ah-table{font-size:13.5px}.ah-table th,.ah-table td{padding:7px 4px}.ah-table .c-rk{width:22px}.ah-table .c-gap{width:70px}.ah-table .c-mv{width:46px}.ah-table .c-pr{width:60px}}
 `;
 
 const SORT_JS = `document.querySelectorAll('th.sort').forEach(function(th){th.addEventListener('click',function(){
@@ -469,6 +480,19 @@ function answerCards(d) {
 <div class="answers">${out}</div></section>` : '';
 }
 
+/** Top-right of the homepage: today's three straight answers, one line each, and when they were updated. */
+function quickPicks(d) {
+  const rows = [['coding', 'Coding'], ['agentic', 'Agents'], ['general', 'All-round']].map(([t, h]) => {
+    const b = d.routes?.[t]?.picks?.best_capability;
+    return b ? `<li><span class="qp-k">${h}</span><a href="/best-model-for-${t}.html">${esc(b.name)}</a><span class="qp-p">${usd(b.blended_per_mtok)}/1M</span></li>` : '';
+  }).join('');
+  return `<aside class="intro-r" aria-label="Today's top picks">
+<p class="qp-h">Top pick today</p>
+<ul class="qp">${rows}</ul>
+<p class="stamp">Auto-refreshed daily · last update <b>${esc(d.generated_at.slice(0, 16).replace('T', ' '))} UTC</b></p>
+</aside>`;
+}
+
 function indexPage(d, heroHtml = '') {
   const or = d.sources.openrouter, sw = d.sources.swebench, lm = d.sources.lmarena;
   const newRows = d.new_releases.map(m => `
@@ -499,10 +523,14 @@ function indexPage(d, heroHtml = '') {
   const swVer = d.swebench['Verified']?.verification;
 
   const body = `
-<header class="hero"><div class="wrap">
+<header class="hero home"><div class="wrap">
+<div class="intro">
+<div class="intro-l">
 <h1>Which AI model or agent should you use?</h1>
-<p class="sub">Live standings for ${d.counts.models} frontier models and ${d.counts.frameworks} agent frameworks — capability measured on the kind of work you're actually doing, priced against what it costs per million tokens. Every number links to its public source, and anything we can't source is left blank instead of estimated.</p>
-<p class="stamp">Auto-refreshed daily · last update <b>${esc(d.generated_at.slice(0, 16).replace('T', ' '))} UTC</b></p>
+<p class="sub">Live standings for ${d.counts.models} frontier models and ${d.counts.frameworks} agent frameworks, measured on the kind of work you're doing and priced per million tokens. Every number links to its public source; anything we can't source is left blank.</p>
+</div>
+${quickPicks(d)}
+</div>
 ${heroHtml}
 </div></header>
 <div class="wrap">
@@ -536,7 +564,7 @@ ${affiliateBox()}
 <div class="card">This whole site is machine-readable with no key and open CORS. Ask it a question directly: <code>GET /api/v1/route/coding.json</code> returns the ranked capability-vs-cost table for that task. Also <a href="/llms.txt">/llms.txt</a>, <a href="/leaderboard.md">/leaderboard.md</a>, and <a href="/api/v1/index.json">the full API index</a>. See <a href="/api.html">API &amp; Bots</a>.</div></section>
 </div>
 <script>${TABLE_FILTER_JS}</script>`;
-  return layout('AgentLeaderboards — Which AI Model or Agent Should You Use?', `Live capability-vs-cost rankings for ${d.counts.models} AI models and ${d.counts.frameworks} agent frameworks. Source-linked, refreshed daily, free JSON API for bots.`, 'models', body, d, '', siteLd(d));
+  return layout('AgentLeaderboards — Which AI Model or Agent Should You Use?', `Live capability-vs-cost rankings for ${d.counts.models} AI models and ${d.counts.frameworks} agent frameworks. Source-linked, refreshed daily, free JSON API for bots.`, 'models', body, d, '', siteLd(d) + '\n<link rel="alternate" type="application/json" href="https://agentleaderboards.com/api/v1/hero.json" title="Homepage standings, headline and answers as JSON">');
 }
 
 function frameworksPage(d) {

@@ -107,7 +107,7 @@ const readArt = (...rel) => { try { return JSON.parse(fs.readFileSync(path.join(
 const MACHINES = readArt('machines', 'manifest.json');
 const EXPLORERS = readArt('weave', 'characters.json');
 const PROVIDER_SLUG = Object.fromEntries(Object.entries(PROVIDERS).map(([slug, name]) => [name, slug]));
-const MACHINE_H = 64; // scene units per unit_px of machine sprite, before the layout scale
+const MACHINE_H = 72; // scene units per unit_px of machine sprite, before the layout scale
 
 /**
  * Explorer (family, name, variant) for every listed model that has a machine.
@@ -655,7 +655,12 @@ function artScene(list, L, uid) {
     const focus = `<rect class="ah-focus" x="${f1(-fg.fx * fg.w - 3)}" y="${f1(-fg.h - 3)}" width="${f1(fg.w + 6)}" height="${f1(fg.h + 6)}" rx="6"/>`;
     // Inline, every explorer repeats a table row that is already a link, so it
     // stays clickable but leaves the tab order and the accessibility tree.
-    return `<a class="ah-hit" href="${href(c, false)}" data-model="${esc(c.id)}" data-explorer="${esc(fg.ex ? fg.ex.family : 'cast')}" data-pose="${fg.pose}" data-on="${it.on}" tabindex="-1" aria-hidden="true"><g transform="translate(${f1(it.x)},${f1(it.y)}) scale(${Math.round(sc * 1000) / 1000})">${shadow}${figureImage(fg)}${focus}</g></a>`;
+    // Light falling on the rock behind the figure (a soft pool of paper
+    // colour, no edge), so dark machines read against dark hatching; and an ink
+    // rim on the figure itself, so pale machines read against pale rock.
+    const lx = (0.5 - fg.fx) * fg.w, ly = -fg.h * 0.5;
+    const glow = `<ellipse cx="${f1(lx)}" cy="${f1(ly)}" rx="${f1(fg.w * 0.62)}" ry="${f1(fg.h * 0.6)}" fill="${P.paper}" fill-opacity=".74" filter="url(#${uid}-glow)"/>`;
+    return `<a class="ah-hit" href="${href(c, false)}" data-model="${esc(c.id)}" data-explorer="${esc(fg.ex ? fg.ex.family : 'cast')}" data-pose="${fg.pose}" data-on="${it.on}" tabindex="-1" aria-hidden="true"><g transform="translate(${f1(it.x)},${f1(it.y)}) scale(${Math.round(sc * 1000) / 1000})">${glow}${shadow}<g filter="url(#${uid}-rim)">${figureImage(fg)}</g>${focus}</g></a>`;
   }).reverse().join('\n');
 
   // Flag on the summit, clear of the leader's own drawing.
@@ -716,7 +721,7 @@ function artScene(list, L, uid) {
 <clipPath id="${uid}-scene"><rect width="${L.w}" height="${sceneBottom}"/></clipPath>
 ${wide ? `<linearGradient id="${uid}-fadeg" gradientUnits="userSpaceOnUse" x1="${L.w - 90}" x2="${L.w - 6}" y1="0" y2="0"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#000"/></linearGradient>
 <mask id="${uid}-fade" maskUnits="userSpaceOnUse" x="0" y="0" width="${L.w}" height="${L.h}"><rect width="${L.w}" height="${L.h}" fill="url(#${uid}-fadeg)"/></mask>` : ''}
-<filter id="${uid}-soft" x="-50%" y="-200%" width="200%" height="500%"><feGaussianBlur stdDeviation="1.3"/></filter>
+<filter id="${uid}-soft" x="-50%" y="-200%" width="200%" height="500%"><feGaussianBlur stdDeviation="1.3"/></filter><filter id="${uid}-glow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="7"/></filter><filter id="${uid}-rim" x="-10%" y="-10%" width="120%" height="120%"><feMorphology in="SourceAlpha" operator="dilate" radius="1.1" result="d"/><feGaussianBlur in="d" stdDeviation=".6" result="b"/><feFlood flood-color="#1c2940" flood-opacity=".7"/><feComposite in2="b" operator="in" result="rim"/><feMerge><feMergeNode in="rim"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
 </defs>`;
   const svg = `${defs}
 <g aria-hidden="true" clip-path="url(#${uid}-scene)">
