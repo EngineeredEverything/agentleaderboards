@@ -596,7 +596,24 @@ function artScene(list, L, uid) {
   for (const st of [...steps].sort((a, b) => b.y - a.y)) ridgePts.push([st.x0, st.y], [st.x1, st.y], [st.xr, st.yr]);
   ridgePts.push([peakX, peakY]);
   const ridgeD = ridgePts.map(([x, y], k) => `${k ? 'L' : 'M'}${f1(x)},${f1(y)}`).join(' ');
-  const rightFlank = flankPts.slice(1).map(([x, y]) => `L${f1(x)},${f1(y)}`).join(' ');
+  // The right flank's silhouette: the hull's corners, subdivided and nudged
+  // across the line by a fixed, smooth wobble, so the rock ends in a broken
+  // ridge rather than in ruled straight edges. Deterministic: same page, same edge.
+  const wobble = (t) => 3.2 * Math.sin(t * 0.21) + 2.1 * Math.sin(t * 0.53 + 1.3) + 1.2 * Math.sin(t * 1.37 + 0.4);
+  const flankRough = [];
+  let walked = 0;
+  for (let k = 1; k < flankPts.length; k++) {
+    const [x0, y0] = flankPts[k - 1], [x1, y1] = flankPts[k];
+    const len = Math.hypot(x1 - x0, y1 - y0), n = Math.max(1, Math.round(len / 7));
+    const nx = -(y1 - y0) / (len || 1), ny = (x1 - x0) / (len || 1);
+    const vertical = x0 === x1 && x0 >= edgeR; // the frame's own edge stays straight
+    for (let j = 1; j <= n; j++) {
+      const t = j / n, d = (j === n || vertical || k === flankPts.length - 1) ? 0 : wobble(walked + t * len);
+      flankRough.push([x0 + (x1 - x0) * t + nx * d, Math.min(sceneBottom, y0 + (y1 - y0) * t + ny * d)]);
+    }
+    walked += len;
+  }
+  const rightFlank = flankRough.map(([x, y]) => `L${f1(Math.min(edgeR, x))},${f1(y)}`).join(' ');
   const mountain = `M0,${sceneBottom} L0,${f1(Math.min(baseY + 10, sceneBottom))} L${ridgeD.slice(1)} ${rightFlank} Z`;
 
   const contours = [], ticks = [];
@@ -659,8 +676,13 @@ function artScene(list, L, uid) {
     // colour, no edge), so dark machines read against dark hatching; and an ink
     // rim on the figure itself, so pale machines read against pale rock.
     const lx = (0.5 - fg.fx) * fg.w, ly = -fg.h * 0.5;
-    const glow = `<ellipse cx="${f1(lx)}" cy="${f1(ly)}" rx="${f1(fg.w * 0.62)}" ry="${f1(fg.h * 0.6)}" fill="${P.paper}" fill-opacity=".74" filter="url(#${uid}-glow)"/>`;
-    return `<a class="ah-hit" href="${href(c, false)}" data-model="${esc(c.id)}" data-explorer="${esc(fg.ex ? fg.ex.family : 'cast')}" data-pose="${fg.pose}" data-on="${it.on}" tabindex="-1" aria-hidden="true"><g transform="translate(${f1(it.x)},${f1(it.y)}) scale(${Math.round(sc * 1000) / 1000})">${glow}${shadow}<g filter="url(#${uid}-rim)">${figureImage(fg)}</g>${focus}</g></a>`;
+    // A pale machine (the ivory Epicycle) gets the opposite: a faint pool of
+    // shade behind it and a firmer ink rim, so it reads against snow and linen.
+    const pale = fg.ex?.family === 'epicycle';
+    const glow = pale
+      ? `<ellipse cx="${f1(lx)}" cy="${f1(ly)}" rx="${f1(fg.w * 0.55)}" ry="${f1(fg.h * 0.56)}" fill="${P.navy}" fill-opacity=".2" filter="url(#${uid}-glow)"/>`
+      : `<ellipse cx="${f1(lx)}" cy="${f1(ly)}" rx="${f1(fg.w * 0.62)}" ry="${f1(fg.h * 0.6)}" fill="${P.paper}" fill-opacity=".74" filter="url(#${uid}-glow)"/>`;
+    return `<a class="ah-hit" href="${href(c, false)}" data-model="${esc(c.id)}" data-explorer="${esc(fg.ex ? fg.ex.family : 'cast')}" data-pose="${fg.pose}" data-on="${it.on}" tabindex="-1" aria-hidden="true"><g transform="translate(${f1(it.x)},${f1(it.y)}) scale(${Math.round(sc * 1000) / 1000})">${glow}${shadow}<g filter="url(#${uid}-${pale ? 'rim2' : 'rim'})">${figureImage(fg)}</g>${focus}</g></a>`;
   }).reverse().join('\n');
 
   // Flag on the summit, clear of the leader's own drawing.
@@ -721,7 +743,7 @@ function artScene(list, L, uid) {
 <clipPath id="${uid}-scene"><rect width="${L.w}" height="${sceneBottom}"/></clipPath>
 ${wide ? `<linearGradient id="${uid}-fadeg" gradientUnits="userSpaceOnUse" x1="${L.w - 90}" x2="${L.w - 6}" y1="0" y2="0"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#000"/></linearGradient>
 <mask id="${uid}-fade" maskUnits="userSpaceOnUse" x="0" y="0" width="${L.w}" height="${L.h}"><rect width="${L.w}" height="${L.h}" fill="url(#${uid}-fadeg)"/></mask>` : ''}
-<filter id="${uid}-soft" x="-50%" y="-200%" width="200%" height="500%"><feGaussianBlur stdDeviation="1.3"/></filter><filter id="${uid}-glow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="7"/></filter><filter id="${uid}-rim" x="-10%" y="-10%" width="120%" height="120%"><feMorphology in="SourceAlpha" operator="dilate" radius="1.1" result="d"/><feGaussianBlur in="d" stdDeviation=".6" result="b"/><feFlood flood-color="#1c2940" flood-opacity=".7"/><feComposite in2="b" operator="in" result="rim"/><feMerge><feMergeNode in="rim"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+<filter id="${uid}-soft" x="-50%" y="-200%" width="200%" height="500%"><feGaussianBlur stdDeviation="1.3"/></filter><filter id="${uid}-glow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="7"/></filter><filter id="${uid}-rim" x="-10%" y="-10%" width="120%" height="120%"><feMorphology in="SourceAlpha" operator="dilate" radius="1.1" result="d"/><feGaussianBlur in="d" stdDeviation=".6" result="b"/><feFlood flood-color="#1c2940" flood-opacity=".7"/><feComposite in2="b" operator="in" result="rim"/><feMerge><feMergeNode in="rim"/><feMergeNode in="SourceGraphic"/></feMerge></filter><filter id="${uid}-rim2" x="-12%" y="-12%" width="124%" height="124%"><feMorphology in="SourceAlpha" operator="dilate" radius="1.5" result="d"/><feGaussianBlur in="d" stdDeviation=".5" result="b"/><feFlood flood-color="#1c2940" flood-opacity=".9"/><feComposite in2="b" operator="in" result="rim"/><feMerge><feMergeNode in="rim"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
 </defs>`;
   const svg = `${defs}
 <g aria-hidden="true" clip-path="url(#${uid}-scene)">
