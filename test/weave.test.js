@@ -284,4 +284,17 @@ test('history-export reads dailies (json and gz), lists missing days, keeps ids,
   fs.rmSync(tmp, { recursive: true, force: true });
 });
 
+
+test('a reworded scale is not a method change: Dec 22 "Bradley-Terry" -> "Arena agent score" leaves no seam', () => {
+  const W = require('../pipeline/weave-data');
+  assert.strictEqual(W.scaleKind('Bradley-Terry score (higher is better)'), W.scaleKind("Arena agent score (higher is better; 0 = the average model's effect)"));
+  assert.notStrictEqual(W.scaleKind('Elo rating (higher is better)'), W.scaleKind('Bradley-Terry score (higher is better)'));
+  const f = path.join(__dirname, '..', 'data', 'weave', 'agentic-observations.json');
+  if (fs.existsSync(f)) {
+    const obs = W.canonicalMethods(JSON.parse(fs.readFileSync(f, 'utf8')));
+    const versions = new Set(obs.days.filter(d => d.methodology_version).map(d => d.methodology_version));
+    assert.strictEqual(versions.size, 1, 'real agentic data has one methodology after canonicalising');
+  }
+});
+
 console.log(`\n${passed} weave checks passed.`);

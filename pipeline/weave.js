@@ -119,7 +119,7 @@ const LAYOUTS = {
 
 /** Index the observations: days in date order, per-day lookups, and the visible window. */
 function geometry(obsIn, L, opts = {}) {
-  const obs = W.atRevision(obsIn, opts.revision);
+  const obs = W.canonicalMethods(W.atRevision(obsIn, opts.revision));
   const days = [...obs.days].sort((a, b) => a.date.localeCompare(b.date));
   const visible = L.window === Infinity ? days : days.slice(-L.window);
   const vis = new Set(visible.map(d => d.date));
@@ -1160,7 +1160,7 @@ function buildWeave(write, root = ROOT) {
     const obs = JSON.parse(text);
     const suffix = board === 'agentic' ? '' : `-${board}`;
     const dataName = `weave-${board}-observations.json`;
-    write(`lab/${dataName}`, text);
+    write(`lab/${dataName}`, JSON.stringify(W.canonicalMethods(obs)));
     write(`lab/tapestry${suffix}.html`, page(obs, { asset: artUrl, dataUrl: dataName, suffix, prices: pricesFor(root, board) }));
     write(`lab/tapestry-print${suffix}.svg`, printSvg(obs));
     built.push({ board, demo: !!obs.demo, file });

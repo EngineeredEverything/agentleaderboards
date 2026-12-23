@@ -60,6 +60,17 @@ const strandKey = (id) => String(id).toLowerCase().replace(/[^a-z0-9]+/g, '-').r
  * which scale, ranked how. Its version is a short hash of that description, so
  * any change in it shows up as a new version (a visible seam in the weave).
  */
+// The scale's wording is a description, not the method: on Dec 22 the agent
+// boards' scale text changed from "Bradley-Terry score" to "Arena agent score"
+// with no change to the data or the ordering. So the version hashes the kind of
+// scale, and the wording is kept for display only.
+function scaleKind(scale) {
+  const s = String(scale || '');
+  if (/^elo/i.test(s)) return 'elo-rating';
+  if (/bradley-terry|arena agent score/i.test(s)) return 'arena-agent-score';
+  return s || null;
+}
+
 function methodologyOf(metric) {
   const m = {
     metric: metric?.name ?? null,
@@ -67,7 +78,28 @@ function methodologyOf(metric) {
     source: metric?.source ?? null,
     ranking: 'Position in the board\'s models[] list: capability score, highest first, among models this site tracks.',
   };
-  return { version: `m-${sha256(JSON.stringify(m)).slice(0, 8)}`, ...m };
+  const key = { ...m, scale: scaleKind(m.scale) };
+  return { version: `m-${sha256(JSON.stringify(key)).slice(0, 8)}`, ...m };
+}
+
+/**
+ * Exports made before scaleKind existed hashed the scale's wording, so a
+ * rewording looked like a method change. Re-derive each day's version from its
+ * stored methodology so seams only mark real changes. Deterministic; the file
+ * itself is left as exported.
+ */
+function canonicalMethods(obs) {
+  if (!obs || !obs.methodologies) return obs;
+  const map = {}, methodologies = {};
+  for (const [v, m] of Object.entries(obs.methodologies)) {
+    const c = methodologyOf({ name: m.metric, scale: m.scale, source: m.source });
+    map[v] = c.version;
+    if (!methodologies[c.version]) methodologies[c.version] = { ...m, version: c.version, scale_wording: [m.scale] };
+    else if (!methodologies[c.version].scale_wording.includes(m.scale)) methodologies[c.version].scale_wording.push(m.scale);
+  }
+  const days = (obs.days || []).map(d => (d.methodology_version && map[d.methodology_version] && map[d.methodology_version] !== d.methodology_version)
+    ? { ...d, methodology_version: map[d.methodology_version] } : d);
+  return { ...obs, methodologies, days };
 }
 
 // ---------- corrections (versioned revisions) ----------
@@ -95,5 +127,5 @@ function atRevision(obs, revision) {
 
 module.exports = {
   SCHEMA, SCHEMA_VERSION, dayNum, isoOf, addDays, dateRange, shortDate, longDate,
-  sha256, hash32, unit, prng, strandKey, methodologyOf, atRevision,
+  sha256, hash32, unit, prng, strandKey, methodologyOf, canonicalMethods, scaleKind, atRevision,
 };
