@@ -183,4 +183,35 @@ test('every catalog text model is listed, open-weight flagged with its weights',
   assert.match(page, /we don't invent a number/);
 });
 
+test('audit round 1: no routers or aliases, no negative or rounded-away prices', () => {
+  const ms = d.models;
+  assert.ok(!ms.some(m => m.id.startsWith('~') || /^openrouter\//.test(m.id)), 'routers and -latest aliases are not models');
+  assert.ok(ms.every(m => m.price_input_per_mtok == null || m.price_input_per_mtok >= 0), 'no negative prices');
+  const T = require('../pipeline/templates');
+  assert.equal(T.usd(0.02475), '$0.0248'); assert.equal(T.usd(0.1), '$0.10'); assert.equal(T.usd(16), '$16.00'); assert.equal(T.usd(0), 'free');
+  const L = require('../pipeline/licences');
+  assert.equal(L.name('other'), "maker's own licence"); assert.equal(L.nonCommercial('cc-by-nc-4.0'), true); assert.equal(L.nonCommercial('apache-2.0'), null);
+});
+
+test('audit round 1: best open-weight pick on every board, page and links', () => {
+  const T = require('../pipeline/templates');
+  for (const r of Object.values(d.routes)) {
+    const p = r.picks.best_open_weight;
+    if (p) { assert.equal(p.open_weight, true); assert.ok(r.models.find(x => x.id === p.id)?.open_weight); }
+    for (const k of Object.keys(r.picks)) { const x = r.picks[k]; if (x && x.blended_per_mtok > 0) assert.ok(x.cheaper_than_leader_pct < 100, `${r.task} ${k} reads 100% cheaper`); }
+  }
+  const page = T.openWeightPage(d);
+  assert.match(page, /Best open-weight AI models, by task/); assert.match(page, /class="ow-table"/);
+  assert.match(T.sitemap(d), /best-open-weight-models\.html/);
+  assert.match(T.llmsTxt(d), /best-open-weight-models\.html/);
+});
+
+test('audit round 1: accessibility basics in the layout', () => {
+  const page = require('../pipeline/templates').modelsPage(d);
+  assert.match(page, /<a class="skip" href="#main">/);
+  assert.match(page, /th\.tabIndex=0/);
+  assert.match(page, /overflow-wrap:break-word/);
+  assert.ok(!/<pre>/.test(page.replace(/<script[\s\S]*?<\/script>/g, '')), 'pre blocks take focus');
+});
+
 console.log(`\n${passed} hero checks passed.`);

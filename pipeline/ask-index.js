@@ -73,6 +73,8 @@ function buildAskIndex(data) {
     price_varies: !!m.price_varies_by_schedule,
     open: m.open_weight === true,
     licence: m.weights?.licence ?? null,
+    licence_name: m.weights?.licence_name ?? null,
+    non_commercial: m.weights?.non_commercial ?? null,
     weights_url: m.weights?.url ?? null,
   }));
   const frameworks = (data.frameworks || []).map(f => ({

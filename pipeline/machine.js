@@ -24,13 +24,16 @@ function modelsCsv(d) {
   const header = ['id', 'name', 'provider', 'released', 'context_length', 'price_input_per_mtok', 'price_output_per_mtok',
     'price_blended_per_mtok', 'price_varies_by_schedule', 'tool_calling', 'reasoning', 'open_weight', 'weights_licence', 'weights_url',
     'arena_general_score', 'arena_general_rank', 'arena_coding_score', 'arena_coding_rank', 'arena_agent_score', 'arena_agent_rank',
-    'aa_intelligence_index', 'aa_coding_index', 'aa_agentic_index', 'pricing_retrieved_at', 'generated_at'];
+    'aa_intelligence_index', 'aa_coding_index', 'aa_agentic_index', 'pricing_retrieved_at', 'generated_at',
+    // Added after generated_at so earlier column positions do not move.
+    'weights_non_commercial'];
   const rows = d.models.map(m => {
     const c = m.capability || {}, aa = m.artificial_analysis || {};
     return [m.id, m.name, m.provider_name, m.released, m.context_length, m.price_input_per_mtok, m.price_output_per_mtok,
       m.price_blended_per_mtok, m.price_varies_by_schedule, m.tool_calling, m.reasoning, m.open_weight === true, m.weights?.licence ?? null, m.weights?.url ?? null,
       c.general?.score, c.general?.rank, c.coding?.score, c.coding?.rank, c.agentic?.score, c.agentic?.rank,
-      aa.intelligence_index, aa.coding_index, aa.agentic_index, d.sources.openrouter.retrieved_at, d.generated_at];
+      aa.intelligence_index, aa.coding_index, aa.agentic_index, d.sources.openrouter.retrieved_at, d.generated_at,
+      m.weights?.non_commercial === true];
   });
   return csv(header, rows);
 }
@@ -106,7 +109,7 @@ function openapi(d) {
             name: { type: 'string' }, provider: { type: 'string' }, provider_name: { type: 'string' },
             released: { type: 'string', format: 'date' }, context_length: { type: ['integer', 'null'] },
             input_modalities: { type: 'array', items: { type: 'string' } },
-            price_input_per_mtok: { type: ['number', 'null'], description: 'USD per million input tokens' },
+            price_input_per_mtok: { type: ['number', 'null'], description: 'USD per million input tokens, 4 decimals; null when the host lists no per-token price (it varies, or is billed per request)' },
             price_output_per_mtok: { type: ['number', 'null'], description: 'USD per million output tokens' },
             price_blended_per_mtok: { type: ['number', 'null'], description: '(input x 3 + output x 1) / 4, USD per million tokens' },
             price_varies_by_schedule: { type: 'boolean' }, tool_calling: { type: 'boolean' }, reasoning: { type: 'boolean' },
@@ -114,6 +117,8 @@ function openapi(d) {
             weights: { type: ['object', 'null'], description: 'Open-weight models only', properties: {
               hf_id: { type: 'string' }, url: { type: 'string', format: 'uri' },
               licence: { type: ['string', 'null'], description: 'From the Hugging Face model card; null if not read yet' },
+              licence_name: { type: ['string', 'null'], description: 'Readable name for licence ("other" = the maker\'s own licence)' },
+              non_commercial: { type: ['boolean', 'null'], description: 'true when the licence id says non-commercial; null means read the licence, not that commercial use is allowed' },
               gated: { type: ['boolean', 'null'] }, licence_source: { type: ['string', 'null'] } } },
             capability: { type: ['object', 'null'], description: 'Arena scores keyed by board (general, coding, agentic); null where the model has no published score' },
             artificial_analysis: { type: ['object', 'null'] },
