@@ -122,4 +122,15 @@ test('hero.json keeps its shape', () => {
   assert.deepStrictEqual(j.facts.map(f => f.label), ['leader', 'gap to 2nd', 'gaining', 'biggest move', 'measured']);
 });
 
+test('standings table cannot be widened by the site-wide table rule', () => {
+  const css = require('../pipeline/templates.js').CSS || require('fs').readFileSync(require('path').join(__dirname, '../pipeline/templates.js'), 'utf8');
+  assert.match(css, /\.ah-table\{[^}]*min-width:0/, 'the global table{min-width:640px} would push columns out of the poster');
+});
+
+test('explorers get a light pool and an ink rim, no white outline', () => {
+  const html = hero.heroInline(d, 'agentic', null);
+  assert.match(html, /-glow"/); assert.match(html, /-rim"/);
+  assert.ok(!/flood-color="#fff/i.test(html));
+});
+
 console.log(`\n${passed} hero checks passed.`);
