@@ -106,15 +106,51 @@ footer{margin-top:56px;padding:26px 0 40px;border-top:1px solid var(--border);co
 ul{padding-left:22px}li{margin:4px 0}
 section{margin-top:8px}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
-/* ranking-driven hero scene (pipeline/hero.js) */
+/* ranking-driven hero (pipeline/hero.js): a printed poster in a fixed palette
+   (paper #f2e8d5, ink #1c2940, muted #4f5666 at 6.0:1) in both themes. The
+   illustration is SVG; the standings and the answers are HTML beside / below. */
 .climb-fig{margin:22px 0 0}
-.climb{display:block;width:100%;height:auto;border:1px solid var(--border);border-radius:4px;filter:brightness(.94)}
-@media (prefers-color-scheme: light){.climb{filter:none}}
+.ah-poster{position:relative;background-color:#f2e8d5;background-size:256px 256px;color:#1c2940;border:1.6px solid #1c2940;border-radius:5px;padding:12px 16px 10px;filter:brightness(.94)}
+@media (prefers-color-scheme: light){.ah-poster{filter:none}}
+.ah-poster::before{content:"";position:absolute;inset:4px;border:.8px dashed #1c2940;border-radius:3px;pointer-events:none}
+.ah-grid{display:grid;grid-template-columns:minmax(0,1fr) 404px;gap:4px 18px;align-items:center}
+.climb{display:block;width:100%;height:auto}
 .climb-narrow{display:none}
+.ah-side{padding:6px 2px 4px;min-width:0}
+.ah-table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:14px;line-height:1.3;color:#1c2940}
+.ah-table caption{text-align:left;font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#4f5666;padding:0 0 4px}
+.ah-table th,.ah-table td{padding:6px 5px;border:0;border-bottom:1px solid #cdbf9f;background:none;position:static;color:#1c2940;font-size:inherit;letter-spacing:0;text-transform:none;white-space:nowrap;text-align:left;vertical-align:middle}
+.ah-table thead th{font-size:12px;font-weight:700;color:#4f5666;vertical-align:bottom;white-space:normal;line-height:1.2;border-bottom:1.5px solid #1c2940}
+.ah-table .ah-u{display:block;font-weight:400;font-size:10.5px;line-height:1.25;margin-top:2px}
+.ah-table abbr{text-decoration:none}
+.ah-table .n{text-align:right;font-variant-numeric:tabular-nums}
+.ah-table .ah-rk{color:#4f5666;font-variant-numeric:tabular-nums;padding-left:2px}
+.ah-table .c-rk{width:20px}.ah-table .c-gap{width:80px}.ah-table .c-mv{width:46px}.ah-table .c-pr{width:90px}
+.ah-table tbody th{font-weight:600;white-space:normal}
+.ah-table tbody tr{position:relative}
+.ah-table tbody tr:hover{background:rgba(28,41,64,.06)}
+.ah-table tbody a{color:#1c2940}
+.ah-table tbody a::after{content:"";position:absolute;inset:0}
+.ah-table tbody a:focus{outline:none}
+.ah-table tbody a:focus-visible::after{outline:2.5px solid #d4442b;outline-offset:-2px;border-radius:3px}
+.ah-mark{display:inline-block;width:3px;height:14px;border-radius:2px;vertical-align:-2px;margin-right:5px}
+.ah-sw{display:inline-block;width:16px;height:7px;vertical-align:1px;margin-right:6px}
+.ah-tag{font-size:10.5px;font-weight:800;letter-spacing:.06em;color:#b3371f;margin-left:4px;white-space:nowrap}
+.ah-tag.ah-val{color:#276b3f}
+.ah-up{color:#276b3f;font-weight:700}.ah-dn{color:#b3371f;font-weight:700}.ah-mv{color:#4f5666}
+.ah-key{display:flex;flex-wrap:wrap;gap:2px 14px;margin:8px 0 0;font-size:12px;color:#4f5666}
+.ah-key i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
+.ah-explain{margin:6px 0 0;font-size:12.5px;line-height:1.45;color:#4f5666}
+.ah-facts{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px 18px;margin:6px 2px 2px;padding:9px 0 2px;border-top:1px solid #1c2940}
+.ah-facts dt{font-size:10.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#4f5666}
+.ah-facts dd{margin:2px 0 0;font-size:13.5px;line-height:1.35;font-variant-numeric:tabular-nums}
 .climb-fig figcaption{max-width:80ch}
-/* The wide poster is 1200 units across: below ~900 px its text drops under 9 px,
-   so tablets get the narrow poster too, capped so it never reads oversized. */
-@media (max-width:900px){.climb-wide{display:none}.climb-narrow{display:block;max-width:480px;margin:0 auto}}
+/* Below ~900 px the wide art's text gets too small: the narrow art, with the
+   table directly under it. */
+@media (max-width:900px){.climb-wide{display:none}.climb-narrow{display:block;max-width:480px;margin:0 auto}.ah-grid{grid-template-columns:minmax(0,1fr)}.ah-side{max-width:560px;margin:0 auto;width:100%}.ah-facts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* The price unit's ratio is in the explainer line; kept for screen readers. */
+.ah-u2{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+@media (max-width:480px){.ah-poster{padding:8px 10px 8px}.ah-table{font-size:13.5px}.ah-table th,.ah-table td{padding:7px 4px}.ah-table .c-rk{width:20px}.ah-table .c-gap{width:66px}.ah-table .c-mv{width:46px}.ah-table .c-pr{width:64px}}
 `;
 
 const SORT_JS = `document.querySelectorAll('th.sort').forEach(function(th){th.addEventListener('click',function(){
@@ -807,7 +843,7 @@ ${d.sources.or_categories ? `<div class="card"><h3 style="margin-top:0">OpenRout
 <li><b>Elo boards</b> (coding, reasoning, writing and the other text categories): the rating gap converts to the chance of beating the leader in a head-to-head human vote, using Elo's own formula. 50% is even odds and the best possible value. We show it as "Win vs #1".</li>
 <li><b>Agent boards</b> (autonomous agent work, tool-call reliability, following operator instructions, recovering from shell errors): Arena's agent score is an inverse-propensity estimate of the effect of choosing that model versus the average model in real agent sessions, with a 95% confidence interval. 0 means average and negative means below average. Only differences between scores are comparable, and Arena defines no win chance, so we show the gap as points of agent score behind the leader (score × 100, "Pts behind #1"). Each agent board measures a different outcome, so points are comparable within one board only. Dividing one agent score by another gives the share of the leader's edge over the average model, which is not a strength; the API keeps that ratio (<code>retention_vs_leader</code>, <code>strength_vs_leader_pct</code>) for compatibility and labels it so.</li>
 <li><b>Picks.</b> "Best value" and "best for agents" are the cheapest near-parity models; "budget" is the cheapest model in the budget tier or better. On Elo boards near-parity means at least a 45% chance of beating the leader and budget at least 30% (unchanged). On agent boards near-parity means the model's 95% confidence interval overlaps the leader's, and budget means the low end of its interval is above 0, so it is measurably better than the average model. Both rules use only what Arena publishes; a fixed number of points would mean different things on different agent boards. Each model's tier is in the API as <code>tier_vs_leader</code>.</li>
-<li><b>The hero chart</b> uses the same measures for altitude: win chance against the leader on Elo boards, agent score points behind the leader on agent boards. The stitched bar beside each climber is that model's 95% interval drawn on the same scale.</li>
+<li><b>The hero chart</b> uses the same measures for altitude: win chance against the leader on Elo boards, agent score points behind the leader on agent boards. The thin bar beside each explorer is that model's 95% interval drawn on the same scale; the standings beside the picture are an HTML table with each column's unit in its header.</li>
 <li><b>What the uncertainty does and doesn't say.</b> When two models' 95% intervals overlap, the gap between them is within the measurement uncertainty and this data can't separate them; that is not proof they are equal, so we never call it a tie. The API's tier value <code>near_parity</code> keeps its name for compatibility, and <code>standing.tiers.labels</code> gives a plain label for each tier.</li>
 <li><b>What the gap to the leader can't show.</b> Distance behind the leader describes one day's standings. The leader always reads 0, so the gap can't show whether models got better in absolute terms over time. A rank history is an ordering, not a measure of capability.</li>
 </ul></div></section>

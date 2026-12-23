@@ -1168,4 +1168,4 @@ function buildWeave(write, root = ROOT) {
   return built;
 }
 
-module.exports = { render, page, printSvg, buildWeave, geometry, daySection, standingToday, placeAscent, frameGeo, explorerFor, poseFor, distToPolyline, xOnPolyline, LAYOUTS, ART_VERSION, WEAVE_EPOCH, providerStyle, strandColor };
+module.exports = { render, page, printSvg, buildWeave, geometry, daySection, standingToday, placeAscent, frameGeo, explorerFor, poseFor, VARIANT_HEX, distToPolyline, xOnPolyline, LAYOUTS, ART_VERSION, WEAVE_EPOCH, providerStyle, strandColor };

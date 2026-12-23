@@ -1,0 +1,125 @@
+#!/usr/bin/env node
+// Homepage hero checks: machine explorers stand on the mountain (no outline
+// filter, no floating ledges), every foot anchor sits on its step, foothold
+// or the summit, the standings are an HTML table whose headers carry their
+// units, and no answer is cut short with "…".
+//   npm run test:hero
+// No dependencies, no network. Exits non-zero on the first failure.
+
+const assert = require('assert');
+const fs = require('fs');
+const path = require('path');
+
+const ROOT = path.join(__dirname, '..');
+const hero = require('../pipeline/hero');
+const d = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'leaderboard.json'), 'utf8'));
+const clone = (o) => JSON.parse(JSON.stringify(o));
+let passed = 0;
+function test(name, fn) {
+  try { fn(); passed++; console.log(`✓ ${name}`); } catch (e) { console.error(`✗ ${name}\n  ${e.stack || e.message}`); process.exit(1); }
+}
+
+// A week-ago snapshot with the top of the agent board reshuffled, so every
+// pose (summit, scrambling, climbing, standing) and the trails are exercised.
+function weekAgo() {
+  const p = clone(d);
+  const ms = p.routes.agentic.models;
+  [ms[1], ms[2], ms[3], ms[4]] = [ms[4], ms[1], ms[2], ms[3]];
+  ms[4].capability.points_behind_leader += 0.05; // a 5-point move: drawn with a trail
+  p.generated_at = new Date(Date.parse(d.generated_at) - 7 * 86400e3).toISOString();
+  return p;
+}
+const cases = [['no history', null], ['with a week of history', weekAgo()]];
+
+for (const [label, prev] of cases) {
+  const html = hero.heroInline(d, 'agentic', prev);
+
+  test(`${label}: no white-edge filter and no ledge images on the homepage hero`, () => {
+    assert.ok(html.length > 1000, 'hero rendered');
+    assert.ok(!/-appl\b/.test(html), 'the -appl outline filter is gone');
+    assert.ok(!/\/art\/scene\/ledge-/.test(html), 'no ledge pedestal images');
+    assert.ok(/\/art\/machines\//.test(html), 'machine explorers are drawn');
+    for (const m of html.matchAll(/<a class="ah-hit"[^>]*data-explorer="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g)) {
+      if (m[1] === 'cast') continue;
+      assert.ok(!/filter="url\(#[^)]*-appl\)"/.test(m[2]) && !/ledge/.test(m[2]), 'machine figure carries no outline or ledge');
+    }
+  });
+
+  for (const layout of ['wide', 'narrow']) {
+    test(`${label}: ${layout} foot anchors sit on the slope, a foothold or the summit (within 1 unit)`, () => {
+      const pl = hero.heroPlacement(d, 'agentic', prev, layout);
+      assert.ok(pl && pl.items.length >= 6);
+      for (const it of pl.items) {
+        const who = `${it.c.name} (${it.on})`;
+        if (it.on === 'summit') { assert.ok(Math.abs(it.y - pl.yTop) <= 1, who); continue; }
+        if (it.on === 'step') {
+          assert.ok(Math.abs(it.y - it.step.y) <= 1, `${who}: feet at the tread's height`);
+          assert.ok(it.x >= it.step.x0 - 1 && it.x <= it.step.x1 + 1, `${who}: feet over the tread`);
+          assert.ok(Math.abs(it.step.x0 - pl.ridgeX(it.y)) <= 1, `${who}: the tread starts at the ridge`);
+          continue;
+        }
+        assert.ok(it.foothold, `${who}: has a foothold`);
+        assert.ok(Math.abs(it.y - it.foothold.y) <= 1, `${who}: feet on the foothold line`);
+        assert.ok(it.x >= it.foothold.x0 - 1 && it.x <= it.foothold.x1 + 1, `${who}: feet within the foothold`);
+        if (it.on === 'snow') {
+          const a = pl.snowX(it.y), b = pl.snowRightX(it.y);
+          assert.ok(a != null && b != null && it.x + it.footW / 2 >= a - 1 && it.x - it.footW / 2 <= b + 1, `${who}: feet touch the summit's snow at this height`);
+          continue;
+        }
+        assert.ok(it.x - it.footW / 2 >= pl.ridgeX(it.y) - 1, `${who}: foothold is on the mountain, not in the sky`);
+        assert.ok(it.x + it.footW / 2 <= pl.rockRight(it.y) + 1, `${who}: foothold is on the rock`);
+      }
+    });
+  }
+
+  test(`${label}: models of one family get distinct variant bands`, () => {
+    const list = hero.boardClimbers(d, 'agentic', prev).slice(0, 10);
+    const seen = new Map();
+    for (const [id, ex] of hero.explorerMap(list)) {
+      const k = `${ex.family}|${ex.variant.color}|${ex.variant.dashes}`;
+      assert.ok(!seen.has(k), `${id} and ${seen.get(k)} share a band`);
+      seen.set(k, id);
+    }
+  });
+
+  test(`${label}: standings table has its column headers and units`, () => {
+    const head = (html.match(/<thead>([\s\S]*?)<\/thead>/) || [])[1] || '';
+    const text = head.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+    for (const h of ['#', 'Model', 'Behind #1', 'agent-score pts', '7-day', 'Price', '$ per 1M tokens, blended (3 input : 1 output)']) {
+      assert.ok(text.includes(h), `header "${h}" in: ${text}`);
+    }
+    const rows = [...html.matchAll(/<tbody>([\s\S]*?)<\/tbody>/g)][0][1].match(/<tr>/g).length;
+    assert.strictEqual(rows, 10);
+    assert.ok(/<tr><td class="ah-rk">1<\/td>[\s\S]*?<td class="n">leads<\/td>/.test(html), 'the leader row reads "leads"');
+    assert.strictEqual((html.match(/<tbody>[\s\S]*?<\/tbody>/)[0].match(/data-model="/g) || []).length, 10, 'every row opens the model panel');
+    assert.ok(/class="ah-explain">Points = /.test(html), 'explainer line under the table');
+  });
+
+  test(`${label}: no answer is truncated with "…"`, () => {
+    const facts = (html.match(/<dl class="ah-facts">([\s\S]*?)<\/dl>/) || [])[1];
+    assert.ok(facts, 'facts are HTML');
+    assert.ok(!facts.includes('…'), 'no "…" in the facts');
+    for (const f of hero.heroData(d, 'agentic', prev).facts) assert.ok(!f.value.includes('…'), f.label);
+  });
+}
+
+test('Elo board: the table says "Win chance vs #1"', () => {
+  const html = hero.heroInline(d, 'coding');
+  assert.ok(/Win chance vs #1/.test(html));
+  assert.ok(/class="ah-explain">Win chance = /.test(html));
+});
+
+test('standalone /hero/*.svg stay vector: no <image>', () => {
+  const files = {};
+  hero.buildHeroFiles(d, (p, s) => { files[p] = s; });
+  assert.ok(Object.keys(files).length >= 2);
+  for (const [p, s] of Object.entries(files)) assert.ok(!/<image\b/.test(s), p);
+});
+
+test('hero.json keeps its shape', () => {
+  const j = hero.heroData(d, 'agentic', null);
+  assert.deepStrictEqual(Object.keys(j), ['generated_at', 'task', 'label', 'board', 'route', 'image', 'headline', 'deck', 'facts', 'score_metric', 'score_scale', 'compared_with', 'standings']);
+  assert.deepStrictEqual(j.facts.map(f => f.label), ['leader', 'gap to 2nd', 'gaining', 'biggest move', 'measured']);
+});
+
+console.log(`\n${passed} hero checks passed.`);
