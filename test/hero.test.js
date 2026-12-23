@@ -133,4 +133,20 @@ test('explorers get a light pool and an ink rim, no white outline', () => {
   assert.ok(!/flood-color="#fff/i.test(html));
 });
 
+test('ivory explorers get the firmer rim; the right flank has no long ruled edge', () => {
+  const html = hero.heroInline(d, 'agentic', null);
+  if (/data-explorer="epicycle"/.test(html)) assert.match(html, /-rim2\)/);
+  const clip = html.match(/<clipPath id="ah-w-rock"><path d="([^"]+)"/)[1];
+  const pts = [...clip.matchAll(/[ML](-?[\d.]+),(-?[\d.]+)/g)].map(m => [+m[1], +m[2]]);
+  const peak = pts.reduce((a, b) => (b[1] < a[1] ? b : a));
+  const right = pts.slice(pts.indexOf(peak));
+  let longest = 0;
+  for (let k = 1; k < right.length; k++) {
+    const [x0, y0] = right[k - 1], [x1, y1] = right[k];
+    if (x0 === x1) continue; // the frame's own vertical edge
+    longest = Math.max(longest, Math.hypot(x1 - x0, y1 - y0));
+  }
+  assert.ok(longest < 12, `longest straight piece of the flank is ${longest.toFixed(1)}`);
+});
+
 console.log(`\n${passed} hero checks passed.`);
