@@ -10,7 +10,7 @@ const EXAMPLES = [
   'Cheapest good model for agents',
   'Claude Fable 5.2 vs GPT-6.3 Astra for coding',
   'Best model that reads screenshots under $2',
-  'Which model handles long documents?',
+  'Best open-weight model for coding',
   'Which agent frameworks are most used?',
 ];
 
