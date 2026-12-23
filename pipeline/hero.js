@@ -1,8 +1,10 @@
 // Ranking-driven hero: "The Ascent".
 //
 // An editorial expedition poster that is also an exact chart. Each model on a
-// task board is a climber on one mountain face; its altitude is its measured
-// strength relative to the leader, read off contour lines every 10%. A
+// task board is a climber on one mountain face; its altitude is its gap to the
+// leader: on Elo boards its head-to-head win chance against the leader
+// (contours every 5%), on agent boards its Arena agent score points behind the
+// leader (contours every 10 points; see standing.js). A
 // headline written from the data answers the five questions a visitor brings:
 // who leads, who is gaining, how far behind second place is, who made the
 // biggest move, and when it was measured.
@@ -22,6 +24,7 @@
 //   buildHeroFiles(d, write) standalone /hero/<task>.svg for every board
 
 const { esc, modelSlug } = require('./templates');
+const standing = require('./standing');
 
 // ---------- company characters (original; no marks) ----------
 
@@ -169,9 +172,9 @@ function badge(x, y, n, r) {
 // Score points in the board's own units. Elo boards: Elo points. Agent boards
 // publish Arena's agent score (an effect vs the average model, 0 = average, can
 // be negative), so a share of the leader's score is not a strength; we report
-// differences only, x100 so they read as whole points.
-const isEloBoard = (r) => String(r.capability_metric?.scale || '').startsWith('Elo');
-const pts = (r, diff) => Math.round(isEloBoard(r) ? diff : diff * 100);
+// differences only, x100 (one decimal) so they read as points.
+const isEloBoard = (r) => standing.isElo(r);
+const pts = (r, diff) => isEloBoard(r) ? Math.round(diff) : Math.round(diff * 1000) / 10;
 const winVsLeader = (s, lead) => 1 / (1 + Math.pow(10, (lead - s) / 400));
 
 function story(list, r, prev, d) {
@@ -226,6 +229,10 @@ function axisFloor(list) {
   return Math.max(0, Math.min(90, Math.floor((min - 3) / 10) * 10));
 }
 
+// Contour labels. Altitude 100 is the leader. Elo: altitude = 2 x win chance,
+// so label the win chance. Agent: altitude = 100 - points behind the leader.
+const tickLabel = (r, p) => standing.isElo(r) ? `${p / 2}%` : (p >= 100 ? 'lead' : `−${100 - p}`);
+
 function scene(list, L, uid, H, opts) {
   const floor = axisFloor(list);
   const wide = L.w === 1200;
@@ -269,7 +276,7 @@ function scene(list, L, uid, H, opts) {
   for (let p = floor; p <= 100; p += 10) {
     const y = yOf(p);
     contours.push(`<line class="ah-contour" x1="0" x2="${L.w}" y1="${f1(y)}" y2="${f1(y)}"/>`);
-    ticks.push(`<text class="ah-mono ah-muted" x="24" y="${f1(y + 4)}" font-size="${wide ? 11 : 13}">${p}%</text><line class="ah-guide" x1="${wide ? 60 : 66}" x2="${f1(xOf(y) - 4)}" y1="${f1(y)}" y2="${f1(y)}"/>`);
+    ticks.push(`<text class="ah-mono ah-muted" x="24" y="${f1(y + 4)}" font-size="${wide ? 11 : 13}">${tickLabel(opts.route, p)}</text><line class="ah-guide" x1="${wide ? 60 : 66}" x2="${f1(xOf(y) - 4)}" y1="${f1(y)}" y2="${f1(y)}"/>`);
   }
 
   const ropes = [];
@@ -356,7 +363,7 @@ function factsStrip(facts, x, y, w, cols, fs) {
 const moveText = move => !move ? '' : move > 0 ? ` ▲${move}` : ` ▼${-move}`;
 
 function standingsRow(c, i, x, y, w, rowH, fs, nameMax, opts) {
-  const right = `${i ? `${Math.round(c.strength)}%` : 'lead'}  ${usdShort(c.price)}`;
+  const right = `${c.vs}  ${usdShort(c.price)}`;
   const tag = c.isValue ? ' · VALUE' : c.isNew ? ' · NEW' : '';
   return `<a class="ah-hit" href="${href(c, opts.standalone)}" data-model="${esc(c.id)}" aria-label="${esc(`${c.name}, rank ${i + 1}: open details`)}">
 <rect x="${x - 6}" y="${f1(y - rowH + 12)}" width="${w + 12}" height="${rowH - 4}" rx="4" fill="${P.paper}" fill-opacity="0"/><rect class="ah-focus" x="${x - 6}" y="${f1(y - rowH + 12)}" width="${w + 12}" height="${rowH - 4}" rx="4"/>
@@ -373,7 +380,7 @@ function renderWide(list, opts) {
   const { svg } = scene(list, L, uid, H, opts);
   const x = L.listX, w = L.listW;
   const rows = list.map((c, i) => standingsRow(c, i, x, L.listTop + 26 + i * L.rowH, w, L.rowH, 14, 20, opts)).join('\n');
-  const listHead = `<text class="ah-kick" x="${x}" y="${L.listTop}" font-size="11" style="fill:${P.muted}">STANDINGS · % OF LEADER · $ PER 1M</text>`;
+  const listHead = `<text class="ah-kick" x="${x}" y="${L.listTop}" font-size="11" style="fill:${P.muted}">STANDINGS · ${standing.isElo(opts.route) ? 'WIN CHANCE VS #1' : 'PTS BEHIND #1'} · $ PER 1M</text>`;
   const providers = [...new Set(list.map(c => c.provider))];
   let kx = x, ky = L.listTop + 26 + list.length * L.rowH + 6;
   const key = providers.map(p => {
@@ -382,7 +389,7 @@ function renderWide(list, opts) {
     const out = `<circle cx="${f1(kx + 5)}" cy="${ky - 4}" r="4.5" fill="${charFor(p).jacket}"/><text class="ah-sans ah-muted" x="${f1(kx + 13)}" y="${ky}" font-size="11.5">${esc(lab)}</text>`;
     kx += wdt; return out;
   }).join('');
-  const legend = `<text class="ah-sans ah-muted" x="24" y="${H - 92}" font-size="11">Altitude = measured strength vs the leader · rope = statistical tie · dashed trail = move since last week · click any climber or row for details</text>`;
+  const legend = `<text class="ah-sans ah-muted" x="24" y="${H - 92}" font-size="11">${standing.isElo(opts.route) ? 'Altitude = chance of beating the leader head-to-head (50% = tie)' : 'Altitude = agent score points behind the leader'} · rope = statistical tie · dashed trail = move since last week · click any climber or row for details</text>`;
   return wrap(L.w, H, uid, opts, `${svg}
 ${header(opts.route, st, true)}
 ${listHead}
@@ -434,6 +441,7 @@ function boardClimbers(d, task, previous) {
   const old = previous?.routes?.[task] || null;
   const oldParity = old?.retention?.parity_value || parity;
   const valueId = r.picks?.best_value?.id;
+  const elo = standing.isElo(r);
   return r.models
     .filter(m => m.capability && m.capability.score != null)
     .map((m, i) => {
@@ -443,16 +451,25 @@ function boardClimbers(d, task, previous) {
       return {
         id: m.id, name: m.name, provider: m.provider, rank: i + 1,
         score: m.capability.score, ciLower: m.capability.ci_lower ?? null, ciUpper: m.capability.ci_upper ?? null,
-        strength: (m.capability.retention_vs_leader / parity) * 100,
+        // Altitude (0-100, leader = 100), kept under its old name. Elo: 2 x win
+        // chance. Agent: 100 - score points behind the leader of that day.
+        strength: elo ? (m.capability.retention_vs_leader / parity) * 100 : 100 - m.capability.points_behind_leader * 100,
         oldScore: om?.capability?.score ?? null,
-        oldStrength: om?.capability?.retention_vs_leader != null ? (om.capability.retention_vs_leader / oldParity) * 100 : null,
+        oldStrength: elo
+          ? (om?.capability?.retention_vs_leader != null ? (om.capability.retention_vs_leader / oldParity) * 100 : null)
+          : (om?.capability?.points_behind_leader != null ? 100 - om.capability.points_behind_leader * 100 : null),
+        vs: standing.short(m, r, i === 0), vsText: standing.phrase(m, r, i === 0),
         price: m.price?.blended_per_mtok ?? null,
         move: j >= 0 ? j - i : 0, oldRank: j >= 0 ? j + 1 : null, isNew: !!isNew, isValue: m.id === valueId && i > 0,
       };
     });
 }
 
-const standing = (c, i) => `${c.name} (${c.provider}), ${i ? `${Math.round(c.strength)}% of the leader's strength` : 'the leader'}, ${usdShort(c.price)} per million tokens${c.move ? (c.move > 0 ? `, up ${c.move} this week` : `, down ${-c.move} this week`) : ''}${c.isNew ? ', new this month' : ''}${c.isValue ? ', best value' : ''}`;
+const standingText = (c, i) => `${c.name} (${c.provider}), ${i ? c.vsText.replace(/^it (is )?/, '') : 'the leader'}, ${usdShort(c.price)} per million tokens${c.move ? (c.move > 0 ? `, up ${c.move} this week` : `, down ${-c.move} this week`) : ''}${c.isNew ? ', new this month' : ''}${c.isValue ? ', best value' : ''}`;
+
+const altitudeMeaning = (r) => standing.isElo(r)
+  ? "each model's chance of beating the leader in a head-to-head vote, with contour lines every 5% (50% = a tie)"
+  : "how many points of Arena's agent score each model is behind the leader, with contour lines every 10 points";
 
 function sceneOpts(d, r, climbers, previous, extra) {
   const date = String(d.generated_at).slice(0, 10);
@@ -461,7 +478,7 @@ function sceneOpts(d, r, climbers, previous, extra) {
   return {
     route: r, date, story: st,
     title: `The Ascent, ${r.label}, ${date}: ${st.headline}`,
-    desc: `${st.deck} Illustrated chart: altitude is each model's measured strength relative to the leader on the ${r.capability_metric.name} board, with contour lines every 10%; climbers roped together are statistically tied. Standings: ${climbers.slice(0, n).map((c, i) => `${i + 1}. ${standing(c, i)}`).join('; ')}.`,
+    desc: `${st.deck} Illustrated chart of the ${r.capability_metric.name} board: altitude is ${altitudeMeaning(r)}; climbers roped together are statistically tied. Standings: ${climbers.slice(0, n).map((c, i) => `${i + 1}. ${standingText(c, i)}`).join('; ')}.`,
     ...extra,
   };
 }
@@ -472,11 +489,11 @@ function heroInline(d, task = 'agentic', previous = null) {
   if (!r || !climbers || climbers.length < 3) return '';
   const wide = renderClimb(climbers, sceneOpts(d, r, climbers, previous, { layout: 'wide', id: 'ah-w', className: 'climb climb-wide' }));
   const narrow = renderClimb(climbers, sceneOpts(d, r, climbers, previous, { layout: 'narrow', id: 'ah-n', className: 'climb climb-narrow' }));
-  const items = climbers.slice(0, 10).map((c, i) => `<li><a href="/model/${modelSlug(c.id)}.html" data-model="${esc(c.id)}">${esc(c.name)}</a>: ${esc(standing(c, i).slice(c.name.length + 2))}</li>`).join('');
+  const items = climbers.slice(0, 10).map((c, i) => `<li><a href="/model/${modelSlug(c.id)}.html" data-model="${esc(c.id)}">${esc(c.name)}</a>: ${esc(standingText(c, i).slice(c.name.length + 1))}</li>`).join('');
   return `<figure class="climb-fig">
 ${wide}
 ${narrow}
-<figcaption class="src">Drawn from today's <a href="/best-model-for-${esc(task)}.html">${esc(r.label)}</a> board. Altitude is measured strength relative to the leader; climbers roped together are within each other's confidence interval. Each company's climbers share a jacket colour and helmet shape, and the names are the only identifiers. Click or tap any climber or row for details. Redrawn daily. <a href="/hero/${esc(task)}.svg">Image file</a>.</figcaption>
+<figcaption class="src">Drawn from today's <a href="/best-model-for-${esc(task)}.html">${esc(r.label)}</a> board. Altitude is ${standing.isElo(r) ? "each model's chance of beating the leader head-to-head" : "each model's gap to the leader in Arena agent score points"}; climbers roped together are within each other's confidence interval. Each company's climbers share a jacket colour and helmet shape, and the names are the only identifiers. Click or tap any climber or row for details. Redrawn daily. <a href="/hero/${esc(task)}.svg">Image file</a>.</figcaption>
 <ol class="sr-only" aria-label="${esc(r.label)} standings">${items}</ol>
 </figure>`;
 }
