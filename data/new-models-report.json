@@ -1,126 +1,126 @@
 {
-  "timestamp": "2026-12-22T16:28:21.451Z",
+  "timestamp": "2026-12-23T16:16:51.964Z",
   "existingCount": 0,
   "newModels": [],
   "recentPapers": [
     {
-      "title": "Multi-Agent Negotiation: Disentangling Role-Based Social Biases from Incentives in LLMs",
-      "date": "2026-12-21T18:49:04.000Z",
-      "url": "http://arxiv.org/abs/2612.35473v1",
+      "title": "Certainly Rational? What LLM Uncertainty Quantification Can Reveal in Strategic Games",
+      "date": "2026-12-22T18:24:47.000Z",
+      "url": "http://arxiv.org/abs/2612.37656v1",
       "source": "arxiv"
     },
     {
-      "title": "RAG over Compiled LLM-Wikis vs. Raw Documents: Per-Stage Failure Attribution and Cost-Scaling",
-      "date": "2026-12-21T18:29:26.000Z",
-      "url": "http://arxiv.org/abs/2612.35420v1",
+      "title": "Do LLM Debaters Mention the Votes That Change Their Answers?",
+      "date": "2026-12-22T18:13:47.000Z",
+      "url": "http://arxiv.org/abs/2612.37633v1",
       "source": "arxiv"
     },
     {
-      "title": "Getting It Right, Under Constraint: Evaluating and Improving LLM Creativity",
-      "date": "2026-12-21T17:20:44.000Z",
-      "url": "http://arxiv.org/abs/2612.35267v1",
+      "title": "Simulating Democratic Deliberation: Representing Pluralistic Preferences through Electoral Systems in Multi-Agent LLMs",
+      "date": "2026-12-22T18:08:57.000Z",
+      "url": "http://arxiv.org/abs/2612.37618v1",
       "source": "arxiv"
     },
     {
-      "title": "\"Should I Follow My Heart or Focus on My Career?\": Identity Disclosure Shapes Sycophancy in LLM Personal Advice",
-      "date": "2026-12-21T16:57:16.000Z",
-      "url": "http://arxiv.org/abs/2612.35209v1",
+      "title": "When the Rule Is Clear but the Case Isn't: How User Claims Shape LLM Advice",
+      "date": "2026-12-22T14:02:13.000Z",
+      "url": "http://arxiv.org/abs/2612.37107v1",
       "source": "arxiv"
     },
     {
-      "title": "Post-Training Loops Work in Hybrid LLMs",
-      "date": "2026-12-21T16:08:15.000Z",
-      "url": "http://arxiv.org/abs/2612.35102v1",
+      "title": "Looping Can Improve LLM Self-Assessment",
+      "date": "2026-12-22T13:10:55.000Z",
+      "url": "http://arxiv.org/abs/2612.36998v1",
       "source": "arxiv"
     },
     {
-      "title": "Looking Is Not Using: Training-Free LLM Reranking via OV-Circuit Attribution",
-      "date": "2026-12-21T15:20:07.000Z",
-      "url": "http://arxiv.org/abs/2612.34997v1",
+      "title": "CLARA: Clarification-Driven Measurement of Input Ambiguity in LLMs",
+      "date": "2026-12-22T11:30:29.000Z",
+      "url": "http://arxiv.org/abs/2612.36830v1",
       "source": "arxiv"
     },
     {
-      "title": "Can We Trust LLMs for Typological Annotation? A Feature-Level Trust Analysis across Grambank and WALS",
-      "date": "2026-12-21T15:06:21.000Z",
-      "url": "http://arxiv.org/abs/2612.34970v1",
+      "title": "Do LLMs Fail for the Same Reason? Diagnosing Reasoning Weaknesses Through Physics",
+      "date": "2026-12-22T10:54:37.000Z",
+      "url": "http://arxiv.org/abs/2612.36769v1",
       "source": "arxiv"
     },
     {
-      "title": "NullSlot: Open-World Modular LLMs with Hot-Swappable Parametric Extensions",
-      "date": "2026-12-21T14:23:57.000Z",
-      "url": "http://arxiv.org/abs/2612.34879v1",
+      "title": "Title Anchors Help, Tested Co-occurrence Edges Do Not: A Component Analysis of LLM-Free Entity Graphs on Wikipedia Multi-Hop Benchmarks",
+      "date": "2026-12-22T10:04:12.000Z",
+      "url": "http://arxiv.org/abs/2612.36692v1",
       "source": "arxiv"
     },
     {
-      "title": "Homogenization Without Repetition in Verifiable LLM Post-Training",
-      "date": "2026-12-21T14:01:06.000Z",
-      "url": "http://arxiv.org/abs/2612.34832v1",
+      "title": "Flattened or Caricatured? Grounding LLM Social Simulators in Cross-Event Behavioral Habitus",
+      "date": "2026-12-22T09:30:04.000Z",
+      "url": "http://arxiv.org/abs/2612.36631v1",
       "source": "arxiv"
     },
     {
-      "title": "Continual Learning from a Year of News: How Data Exposure Shapes Fact Acquisition and Forgetting in LLMs",
-      "date": "2026-12-21T13:12:30.000Z",
-      "url": "http://arxiv.org/abs/2612.34737v1",
+      "title": "Who Modulates Verbatim Memorization? Identifying One Single Neuron to Reduce It yet Preserve LLM Capability",
+      "date": "2026-12-22T08:48:02.000Z",
+      "url": "http://arxiv.org/abs/2612.36559v1",
       "source": "arxiv"
     },
     {
-      "title": "SAGE: A Guardrailed LLM Tutoring System with Scaffolded Self-Regulated Learning for Adult Education",
-      "date": "2026-12-21T12:28:47.000Z",
-      "url": "http://arxiv.org/abs/2612.34661v1",
+      "title": "Community-Grounded Memory: Cold-Start Personalization for LLM Assistants from User Attributes",
+      "date": "2026-12-22T07:11:20.000Z",
+      "url": "http://arxiv.org/abs/2612.36431v1",
       "source": "arxiv"
     },
     {
-      "title": "Beyond Code Generation: Evaluating LLM Agents' Software Engineering Capabilities via Board Game Digitization",
-      "date": "2026-12-21T12:25:13.000Z",
-      "url": "http://arxiv.org/abs/2612.34655v1",
+      "title": "SortinoStreet: Evaluating Persistent LLM Traders Against the Tape",
+      "date": "2026-12-22T06:55:38.000Z",
+      "url": "http://arxiv.org/abs/2612.36412v1",
       "source": "arxiv"
     },
     {
-      "title": "Where Should Agent Experience Live? Exclusive Channel Allocation for LLM Agent Co-Optimization",
-      "date": "2026-12-21T10:31:27.000Z",
-      "url": "http://arxiv.org/abs/2612.34481v1",
+      "title": "Agreement Is Not Alignment: Measuring Shared Divergence in LLM Judge Panels",
+      "date": "2026-12-22T06:09:13.000Z",
+      "url": "http://arxiv.org/abs/2612.36354v1",
       "source": "arxiv"
     },
     {
-      "title": "The Ruler and the Judge: Benchmark-Conditional Evaluation of LLM-as-a-Judge",
-      "date": "2026-12-21T09:34:30.000Z",
-      "url": "http://arxiv.org/abs/2612.34382v1",
+      "title": "Post-Training Loops Do Work in Hybrid LLMs",
+      "date": "2026-12-22T04:13:58.000Z",
+      "url": "http://arxiv.org/abs/2612.36244v1",
       "source": "arxiv"
     },
     {
-      "title": "MemVista: Domain-Adaptive User Memory Evolution for LLM Recommendation Agents",
-      "date": "2026-12-21T08:44:56.000Z",
-      "url": "http://arxiv.org/abs/2612.34311v1",
+      "title": "FlowReasoning: Motion-to-Language Framework for Micro-Expression Recognition with LLMs",
+      "date": "2026-12-22T03:43:50.000Z",
+      "url": "http://arxiv.org/abs/2612.36221v1",
       "source": "arxiv"
     },
     {
-      "title": "Where Does Capability Go? Decomposing the Cost of Compressing LLMs into Recurrent-Depth Students",
-      "date": "2026-12-21T07:59:06.000Z",
-      "url": "http://arxiv.org/abs/2612.34239v1",
+      "title": "DepthGate: Depth-Aware Gated Steering for Instruction-Data Separation in LLMs",
+      "date": "2026-12-22T03:30:31.000Z",
+      "url": "http://arxiv.org/abs/2612.36208v1",
       "source": "arxiv"
     },
     {
-      "title": "Improving LLM-Based Hierarchical Text Classification via Class Profiling and Disambiguation",
-      "date": "2026-12-21T07:28:23.000Z",
-      "url": "http://arxiv.org/abs/2612.34195v1",
+      "title": "Averaging, Not Adding: A Second Relevant Passage Can Lower an LLM Reader's Odds",
+      "date": "2026-12-22T03:10:58.000Z",
+      "url": "http://arxiv.org/abs/2612.36181v1",
       "source": "arxiv"
     },
     {
-      "title": "SOLM: Self-Organizing Lattice Memory for LLM Agents",
-      "date": "2026-12-21T07:02:18.000Z",
-      "url": "http://arxiv.org/abs/2612.34169v1",
+      "title": "Confidence Has Parts: The Circuit Components Behind Verbalised Confidence in LLMs",
+      "date": "2026-12-22T03:07:13.000Z",
+      "url": "http://arxiv.org/abs/2612.36174v1",
       "source": "arxiv"
     },
     {
-      "title": "A Multimodal LLM-as-Judge System with Calibrated Ensembling for the Analogy Evaluation Challenge",
-      "date": "2026-12-21T06:34:18.000Z",
-      "url": "http://arxiv.org/abs/2612.34127v1",
+      "title": "Does Reinforcement-Learned Reasoning Make LLM Rerankers Generalise? A Reproducibility Study of Rank-R1",
+      "date": "2026-12-22T01:48:42.000Z",
+      "url": "http://arxiv.org/abs/2612.36112v1",
       "source": "arxiv"
     },
     {
-      "title": "S1Skills: Selecting Agent Skills with LLM-Judge Accuracy at Retrieval Speed",
-      "date": "2026-12-21T02:33:17.000Z",
-      "url": "http://arxiv.org/abs/2612.33864v1",
+      "title": "The Winner Effect in LLM Multi-Agent Systems",
+      "date": "2026-12-22T01:44:01.000Z",
+      "url": "http://arxiv.org/abs/2612.36104v1",
       "source": "arxiv"
     }
   ],
