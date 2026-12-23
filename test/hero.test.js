@@ -157,4 +157,11 @@ test('every explorer carries its name label (data-tip and a no-JS <title>)', () 
   assert.match(html, /class="ah-tip"/);
 });
 
+test('site uses the brand tokens, not the old GitHub-style palette', () => {
+  const src = require('fs').readFileSync(require('path').join(__dirname, '../pipeline/templates.js'), 'utf8');
+  assert.match(src, /--bg:#0e1729/); assert.match(src, /--bg:#f4ecdc/); assert.match(src, /--serif:/);
+  for (const old of ['#0d1117', '#58a6ff', '#f0b429', '#0969da', '🏆']) assert.ok(!src.includes(old), old);
+  assert.match(src, /<img src="\/icon-192.png"/);
+});
+
 console.log(`\n${passed} hero checks passed.`);
