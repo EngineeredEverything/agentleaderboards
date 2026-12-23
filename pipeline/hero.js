@@ -21,6 +21,7 @@
 // so the picture can never disagree with the numbers.
 //
 //   heroInline(d, task)      SVG scenes + text equivalent for the homepage
+//   heroData(d, task)        the same headline, answers and standings as JSON
 //   buildHeroFiles(d, write) standalone /hero/<task>.svg for every board
 
 const { esc, modelSlug } = require('./templates');
@@ -71,16 +72,35 @@ function spriteFor(c, i) {
   return null;
 }
 
+// Content hash of each sprite file, appended as ?v= so /art/ can be cached as
+// immutable: a redrawn sprite gets a new URL the day it ships. Missing files get
+// no version (the URL still works, it just isn't cache-busted).
+const SPRITE_V = {};
+function spriteVersion(key) {
+  if (!(key in SPRITE_V)) {
+    try {
+      const buf = require('fs').readFileSync(require('path').join(__dirname, '..', 'art', 'climbers', `${key}.webp`));
+      SPRITE_V[key] = require('crypto').createHash('sha256').update(buf).digest('hex').slice(0, 10);
+    } catch { SPRITE_V[key] = null; }
+  }
+  return SPRITE_V[key];
+}
+
 function spriteImage(sp) {
   const h = SPRITE_H * sp.h / 240, w = h * sp.w / sp.h;
-  return `<image href="/art/climbers/${sp.key}.webp" x="${f1(-sp.foot_x * w)}" y="${-h}" width="${f1(w)}" height="${h}" preserveAspectRatio="xMidYMax meet"/>`;
+  const v = spriteVersion(sp.key);
+  return `<image href="/art/climbers/${sp.key}.webp${v ? `?v=${v}` : ''}" x="${f1(-sp.foot_x * w)}" y="${f1(-h)}" width="${f1(w)}" height="${f1(h)}" preserveAspectRatio="xMidYMax meet" decoding="async"/>`;
 }
 
 // ---------- poster palette (fixed: it reads as a printed poster in both themes) ----------
 
+// Text colours meet WCAG AA (4.5:1) on paper: muted 6.0:1 (4.8:1 on the far
+// range behind the altitude ticks), up 5.3:1, vermilionInk 5.0:1 (also paper
+// numerals on the leader's badge). Bright vermilion stays for the flag, trails
+// and the focus ring (3.7:1 on paper, 3.2:1 on navy: enough for non-text).
 const P = {
   paper: '#f2e8d5', navy: '#1c2940', navy2: '#2a3a58', glacier2: '#c4d3df',
-  snow: '#f7f1e4', vermilion: '#d4442b', ochre: '#c18b25', ink: '#1c2940', muted: '#5d6475', rule: '#cdbf9f', up: '#2f7d4a',
+  snow: '#f7f1e4', vermilion: '#d4442b', vermilionInk: '#b3371f', ochre: '#c18b25', ink: '#1c2940', muted: '#4f5666', rule: '#cdbf9f', up: '#276b3f',
 };
 const SERIF = `'Iowan Old Style','Palatino Linotype',Palatino,'Book Antiqua',Georgia,serif`;
 const SANS = `system-ui,-apple-system,'Segoe UI',Roboto,sans-serif`;
@@ -91,7 +111,7 @@ const STYLE = `
 .ah-sans{font-family:${SANS};fill:${P.ink}}
 .ah-mono{font-family:${MONO};fill:${P.ink};font-variant-numeric:tabular-nums}
 .ah-muted{fill:${P.muted}}
-.ah-kick{font-family:${SANS};fill:${P.vermilion};font-weight:700;letter-spacing:.16em}
+.ah-kick{font-family:${SANS};fill:${P.vermilionInk};font-weight:700;letter-spacing:.16em}
 .ah-rule{stroke:${P.rule};stroke-width:1}
 .ah-contour{stroke:${P.snow};stroke-opacity:.22;stroke-width:1;fill:none}
 .ah-guide{stroke:${P.muted};stroke-opacity:.35;stroke-width:1;stroke-dasharray:1 5;fill:none}
@@ -100,8 +120,8 @@ const STYLE = `
 .ah-rope{fill:none;stroke:${P.ochre};stroke-width:1.8;stroke-linecap:round}
 .ah-trail{fill:none;stroke:${P.vermilion};stroke-width:1.4;stroke-dasharray:3 4;stroke-linecap:round;opacity:.8}
 .ah-ghost{fill:none;stroke:${P.snow};stroke-width:1.3;stroke-dasharray:2 2;opacity:.75}
-a.ah-hit{cursor:pointer}a.ah-hit:focus{outline:none}a.ah-hit:focus .ah-focus,a.ah-hit:hover .ah-focus{stroke:${P.vermilion};stroke-width:2}
-.ah-focus{fill:none;stroke:transparent}`;
+a.ah-hit{cursor:pointer}a.ah-hit:focus{outline:none}a.ah-hit:hover .ah-focus{stroke:${P.vermilion};stroke-width:2.5}a.ah-hit:focus-visible .ah-focus{stroke:${P.vermilion};stroke-width:2.5}
+.ah-focus{fill:none;stroke:transparent;pointer-events:all}`;
 
 // ---------- helpers ----------
 
@@ -159,7 +179,7 @@ function ghostFigure() {
 }
 
 function badge(x, y, n, r) {
-  const fill = n === 1 ? P.vermilion : P.navy;
+  const fill = n === 1 ? P.vermilionInk : P.navy;
   return `<circle cx="${f1(x)}" cy="${f1(y)}" r="${r}" fill="${fill}" stroke="${P.paper}" stroke-width="1.5"/><text x="${f1(x)}" y="${f1(y + r * 0.38)}" font-size="${f1(r * 1.05)}" font-weight="700" text-anchor="middle" fill="${P.paper}" font-family="${MONO}">${n}</text>`;
 }
 
@@ -304,7 +324,11 @@ function scene(list, L, uid, H, opts) {
     const body = sp ? `${spriteImage(sp)}<rect class="ah-focus" x="-22" y="${f1(-sh - 4)}" width="44" height="${f1(sh + 8)}" rx="6"/>`
       : `${climber(charFor(c.provider))}<rect class="ah-focus" x="-14" y="-66" width="30" height="70" rx="6"/>`;
     const top = sp ? sh + 8 : 56;
-    return `<a class="ah-hit" href="${href(c, opts.standalone)}" data-model="${esc(c.id)}" aria-label="${esc(`${c.name}, rank ${i + 1}: open details`)}"><g transform="translate(${f1(s.x)},${f1(s.y)}) scale(${L.scale})">${body}</g>${sp && i === 0 ? badge(s.x - 30 * L.scale, s.y - sh * 0.55 * L.scale, 1, 8 * L.scale) : badge(s.x + 1, s.y - top * L.scale, i + 1, 8 * L.scale)}</a>`;
+    // Inline, every climber repeats a standings row that is already a link, so
+    // climbers stay clickable but leave the tab order and the accessibility tree:
+    // keyboard and screen-reader users get each model once, in rank order.
+    const a11y = opts.standalone ? `aria-label="${esc(`${c.name}, rank ${i + 1}: open details`)}"` : 'tabindex="-1" aria-hidden="true"';
+    return `<a class="ah-hit" href="${href(c, opts.standalone)}" data-model="${esc(c.id)}" ${a11y}><g transform="translate(${f1(s.x)},${f1(s.y)}) scale(${L.scale})">${body}</g>${sp && i === 0 ? badge(s.x - 30 * L.scale, s.y - sh * 0.55 * L.scale, 1, 8 * L.scale) : badge(s.x + 1, s.y - top * L.scale, i + 1, 8 * L.scale)}</a>`;
   }).reverse().join('\n');
 
   const fx = spots[0].x + (useSprites ? 22 : 14) * L.scale, fy = spots[0].y;
@@ -334,18 +358,30 @@ ${figures}`;
 
 // ---------- page furniture ----------
 
+// Rough advance widths (em) for the poster fonts, to keep one-line text inside
+// the frame: no layout engine at build time, so these err on the wide side.
+const EM = { serif: 0.52, sans: 0.5 };
+const fitSize = (text, fs, maxW, em) => Math.min(fs, Math.floor(maxW / (text.length * em) * 10) / 10);
+
 function header(r, st, wide) {
-  const kick = `<text class="ah-kick" x="24" y="${wide ? 40 : 38}" font-size="${wide ? 12 : 14}">THE ASCENT · ${esc(r.label.toUpperCase())}</text>`;
   if (wide) {
-    return `${kick}
-<text class="ah-serif" x="24" y="84" font-size="34" font-weight="600">${esc(st.headline)}</text>
-<text class="ah-sans ah-muted" x="24" y="112" font-size="15">${esc(st.deck)}</text>`;
+    const kick = `<text class="ah-kick" x="24" y="40" font-size="12">THE ASCENT · ${esc(r.label.toUpperCase())}</text>`;
+    // One line each; a long headline (two long model names) shrinks to fit the width.
+    return { bottom: 118, svg: `${kick}
+<text class="ah-serif" x="24" y="84" font-size="${fitSize(st.headline, 34, WIDE.w - 48, EM.serif)}" font-weight="600">${esc(st.headline)}</text>
+<text class="ah-sans ah-muted" x="24" y="112" font-size="${fitSize(st.deck, 15, WIDE.w - 48, EM.sans)}">${esc(st.deck)}</text>` };
   }
-  const lines = balanced(st.headline, 30);
-  const deck = balanced(st.deck, 56);
-  return `${kick}
-${lines.map((l, i) => `<text class="ah-serif" x="24" y="${78 + i * 34}" font-size="30" font-weight="600">${esc(l)}</text>`).join('')}
-${deck.map((l, i) => `<text class="ah-sans ah-muted" x="24" y="${82 + lines.length * 34 + i * 20}" font-size="15">${esc(l)}</text>`).join('')}`;
+  // Narrow: sized for a 360-412 px phone, where one scene unit is ~0.53-0.62 px.
+  const kick = `<text class="ah-kick" x="24" y="40" font-size="${f1(fitSize(`THE ASCENT · ${r.label}`, 17, NARROW.w - 48, 0.72))}">THE ASCENT · ${esc(r.label.toUpperCase())}</text>`;
+  const lines = balanced(st.headline, 28);
+  const deck = balanced(st.deck, 46);
+  const deckTop = 88 + (lines.length - 1) * 40 + 36;
+  return {
+    bottom: deckTop + (deck.length - 1) * 26 + 6,
+    svg: `${kick}
+${lines.map((l, i) => `<text class="ah-serif" x="24" y="${88 + i * 40}" font-size="34" font-weight="600">${esc(l)}</text>`).join('')}
+${deck.map((l, i) => `<text class="ah-sans ah-muted" x="24" y="${deckTop + i * 26}" font-size="20">${esc(l)}</text>`).join('')}`,
+  };
 }
 
 function factsStrip(facts, x, y, w, cols, fs) {
@@ -365,13 +401,16 @@ const moveText = move => !move ? '' : move > 0 ? ` ▲${move}` : ` ▼${-move}`;
 function standingsRow(c, i, x, y, w, rowH, fs, nameMax, opts) {
   const right = `${c.vs}  ${usdShort(c.price)}`;
   const tag = c.isValue ? ' · VALUE' : c.isNew ? ' · NEW' : '';
+  // The row's slot runs from y-24-pad to y+12+pad, so the text stays centred
+  // when a layout asks for taller (easier to tap) rows; rowH 36 is the original.
+  const pad = (rowH - 36) / 2, top = y - 24 - pad, bot = y + 12 + pad;
   return `<a class="ah-hit" href="${href(c, opts.standalone)}" data-model="${esc(c.id)}" aria-label="${esc(`${c.name}, rank ${i + 1}: open details`)}">
-<rect x="${x - 6}" y="${f1(y - rowH + 12)}" width="${w + 12}" height="${rowH - 4}" rx="4" fill="${P.paper}" fill-opacity="0"/><rect class="ah-focus" x="${x - 6}" y="${f1(y - rowH + 12)}" width="${w + 12}" height="${rowH - 4}" rx="4"/>
+<rect x="${x - 6}" y="${f1(top)}" width="${w + 12}" height="${f1(bot - top - 4)}" rx="4" fill="${P.paper}" fill-opacity="0"/><rect class="ah-focus" x="${x - 6}" y="${f1(top)}" width="${w + 12}" height="${f1(bot - top - 4)}" rx="4"/>
 <text class="ah-mono ah-muted" x="${x}" y="${f1(y)}" font-size="${fs - 2}">${String(i + 1).padStart(2, '0')}</text>
 <rect x="${x + fs * 1.8}" y="${f1(y - fs * 0.8)}" width="3" height="${f1(fs)}" rx="1.5" fill="${charFor(c.provider).jacket}"/>
-<text class="ah-sans" x="${f1(x + fs * 2.4)}" y="${f1(y)}" font-size="${fs}" font-weight="600">${esc(clip(c.name, nameMax))}<tspan font-size="${fs - 4}" font-weight="800" fill="${c.isValue ? P.up : P.vermilion}" letter-spacing="1">${tag}</tspan></text>
+<text class="ah-sans" x="${f1(x + fs * 2.4)}" y="${f1(y)}" font-size="${fs}" font-weight="600">${esc(clip(c.name, nameMax))}<tspan font-size="${fs - 4}" font-weight="800" fill="${c.isValue ? P.up : P.vermilionInk}" letter-spacing="1">${tag}</tspan></text>
 <text class="ah-mono" x="${x + w}" y="${f1(y)}" font-size="${fs - 1.5}" text-anchor="end">${esc(right)}<tspan fill="${c.move > 0 ? P.up : P.muted}">${moveText(c.move)}</tspan></text>
-<line class="ah-rule" x1="${x}" x2="${x + w}" y1="${f1(y + 12)}" y2="${f1(y + 12)}"/></a>`;
+<line class="ah-rule" x1="${x}" x2="${x + w}" y1="${f1(bot)}" y2="${f1(bot)}"/></a>`;
 }
 
 /** Wide: scene left, standings right, the five answers along the bottom. */
@@ -391,7 +430,7 @@ function renderWide(list, opts) {
   }).join('');
   const legend = `<text class="ah-sans ah-muted" x="24" y="${H - 92}" font-size="11">${standing.isElo(opts.route) ? 'Altitude = chance of beating the leader head-to-head (50% = tie)' : 'Altitude = agent score points behind the leader'} · rope = statistical tie · dashed trail = move since last week · click any climber or row for details</text>`;
   return wrap(L.w, H, uid, opts, `${svg}
-${header(opts.route, st, true)}
+${header(opts.route, st, true).svg}
 ${listHead}
 ${rows}
 ${key}
@@ -399,17 +438,25 @@ ${legend}
 ${factsStrip(st.facts, 24, H - 74, L.w - 36, 5, 13)}`);
 }
 
-/** Narrow: headline, scene, the answers as a grid, then the standings. */
+/** Narrow: headline, scene, the answers as a list, then the standings. */
 function renderNarrow(list, opts) {
   const L = NARROW, uid = opts.id, st = opts.story;
-  const factsTop = L.yBot + 84, rowsTop = factsTop + 2 * 50 + 54, rowH = 50;
-  const H = rowsTop + list.length * rowH + 30;
+  const head = header(opts.route, st, false);
+  // Push the scene down when the headline block reaches the summit band
+  // (flag and leader's head start ~114 units above L.yTop).
+  const dy = Math.max(0, Math.ceil(head.bottom + 14 - (L.yTop - 114)));
+  const fs = 18, factsTop = dy + L.yBot + 84, factsBottom = factsTop + 3 * fs * 3.6 + fs * 2.35 + 4;
+  const measuredY = factsBottom + 40, rowH = 88, pad = (rowH - 36) / 2;
+  const rowsTop = measuredY + 14 + 24 + pad;
+  const H = Math.ceil(rowsTop + (list.length - 1) * rowH + 12 + pad + 24);
   const { svg } = scene(list, L, uid, H, opts);
-  const rows = list.map((c, i) => standingsRow(c, i, 24, rowsTop + i * rowH, L.w - 48, rowH, 17, 17, opts)).join('\n');
-  return wrap(L.w, H, uid, opts, `${svg}
-${header(opts.route, st, false)}
-${factsStrip(st.facts.slice(0, 4), 24, factsTop, L.w - 36, 2, 14)}
-<text class="ah-sans ah-muted" x="24" y="${rowsTop - 34}" font-size="13">${esc(st.facts[4][1])} · tap a row for details</text>
+  // Rows 88 units tall: 44-52 CSS px at 360-412 px wide, the size of a thumb.
+  const rows = list.map((c, i) => standingsRow(c, i, 24, rowsTop + i * rowH, L.w - 48, rowH, 22, 17, opts)).join('\n');
+  return wrap(L.w, H, uid, opts, `<rect width="${L.w}" height="${H}" fill="${P.paper}"/>
+<g transform="translate(0,${dy})">${svg}</g>
+${head.svg}
+${factsStrip(st.facts.slice(0, 4), 24, factsTop, L.w - 36, 1, fs)}
+<text class="ah-sans ah-muted" x="24" y="${f1(measuredY)}" font-size="17">${esc(st.facts[4][1])} · tap a row for details</text>
 ${rows}`);
 }
 
@@ -489,13 +536,40 @@ function heroInline(d, task = 'agentic', previous = null) {
   if (!r || !climbers || climbers.length < 3) return '';
   const wide = renderClimb(climbers, sceneOpts(d, r, climbers, previous, { layout: 'wide', id: 'ah-w', className: 'climb climb-wide' }));
   const narrow = renderClimb(climbers, sceneOpts(d, r, climbers, previous, { layout: 'narrow', id: 'ah-n', className: 'climb climb-narrow' }));
-  const items = climbers.slice(0, 10).map((c, i) => `<li><a href="/model/${modelSlug(c.id)}.html" data-model="${esc(c.id)}">${esc(c.name)}</a>: ${esc(standingText(c, i).slice(c.name.length + 1))}</li>`).join('');
+  const items = climbers.slice(0, 10).map((c, i) => `<li><a href="/model/${modelSlug(c.id)}.html" data-model="${esc(c.id)}" tabindex="-1">${esc(c.name)}</a>: ${esc(standingText(c, i).slice(c.name.length + 1))}</li>`).join('');
   return `<figure class="climb-fig">
 ${wide}
 ${narrow}
 <figcaption class="src">Drawn from today's <a href="/best-model-for-${esc(task)}.html">${esc(r.label)}</a> board. Altitude is ${standing.isElo(r) ? "each model's chance of beating the leader head-to-head" : "each model's gap to the leader in Arena agent score points"}; climbers roped together are within each other's confidence interval. Each company's climbers share a jacket colour and helmet shape, and the names are the only identifiers. Click or tap any climber or row for details. Redrawn daily. <a href="/hero/${esc(task)}.svg">Image file</a>.</figcaption>
 <ol class="sr-only" aria-label="${esc(r.label)} standings">${items}</ol>
 </figure>`;
+}
+
+/**
+ * The homepage hero as data, for /api/v1/hero.json: the same headline, deck and
+ * answers people see, plus the standings in the board's own units, so an agent
+ * never has to read them out of the picture.
+ */
+function heroData(d, task = 'agentic', previous = null) {
+  const r = d.routes?.[task];
+  const climbers = boardClimbers(d, task, previous);
+  if (!r || !climbers || climbers.length < 3) return null;
+  const st = story(climbers.slice(0, NARROW.n), r, previous?.routes?.[task] || null, d);
+  return {
+    generated_at: d.generated_at, task, label: r.label,
+    board: `/best-model-for-${task}.html`, route: `/api/v1/route/${task}.json`,
+    image: { wide: `/hero/${task}.svg`, narrow: `/hero/${task}-mobile.svg` },
+    headline: st.headline, deck: st.deck,
+    facts: st.facts.map(([k, v]) => ({ label: k.toLowerCase(), value: v })),
+    score_metric: r.capability_metric.name, score_scale: r.capability_metric.scale ?? null,
+    compared_with: previous ? 'newest daily snapshot at least 7 days old' : null,
+    standings: climbers.slice(0, WIDE.n).map(c => ({
+      rank: c.rank, id: c.id, name: c.name, provider: c.provider, score: c.score,
+      ci_lower: c.ciLower, ci_upper: c.ciUpper, price_blended_per_mtok: c.price,
+      rank_change_7d: previous ? c.move : null, new: c.isNew, best_value: c.isValue,
+      page: href(c, false),
+    })),
+  };
 }
 
 function buildHeroFiles(d, write, previous = null) {
@@ -510,4 +584,4 @@ function buildHeroFiles(d, write, previous = null) {
   return paths;
 }
 
-module.exports = { heroInline, buildHeroFiles, renderClimb, boardClimbers, story, CHARACTERS, poseFor };
+module.exports = { heroInline, heroData, buildHeroFiles, renderClimb, boardClimbers, story, CHARACTERS, poseFor };

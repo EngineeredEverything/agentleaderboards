@@ -93,7 +93,7 @@ const PANEL_JS = `(function(){var D=JSON.parse(document.getElementById('mpanel-d
 function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e;}
 document.addEventListener('click',function(ev){var a=ev.target.closest&&ev.target.closest('[data-model]');if(!a||ev.metaKey||ev.ctrlKey||ev.shiftKey||ev.button)return;var m=D[a.getAttribute('data-model')];if(!m)return;ev.preventDefault();
 var h=dlg.querySelector('.mp-h'),b=dlg.querySelector('.mp-b');h.textContent='';b.textContent='';
-h.appendChild(el('h2',null,m.n));h.appendChild(el('div','mp-sub',m.p+' · released '+m.r+(m.new?' · new':'')));
+var t=el('h2',null,m.n);t.id='mpanel-title';h.appendChild(t);h.appendChild(el('div','mp-sub',m.p+' · released '+m.r+(m.new?' · new':'')));
 var dl=el('dl');[['Price, blended',m.pb+' per 1M tokens'],['Input / output',m.pi+' / '+m.po],['Context',m.c+' tokens'],['Tool calling',m.t?'yes':'no']].forEach(function(r){dl.appendChild(el('dt',null,r[0]));dl.appendChild(el('dd',null,r[1]));});b.appendChild(dl);
 if(m.b.length){b.appendChild(el('p','mp-sub','Best boards (rank · vs leader)'));var ol=el('ol');m.b.slice(0,5).forEach(function(x){var li=el('li');li.appendChild(el('span',null,x[0]));li.appendChild(el('span',null,'#'+x[1]+' · '+x[2]));ol.appendChild(li);});b.appendChild(ol);}
 else b.appendChild(el('p','mp-sub','No published capability score on our boards yet.'));
@@ -101,10 +101,15 @@ dlg.querySelector('.mp-link').setAttribute('href',a.getAttribute('href'));dlg.sh
 dlg.querySelector('.mp-close').addEventListener('click',function(){dlg.close();});
 dlg.addEventListener('click',function(e){if(e.target===dlg)dlg.close();});})();`;
 
-/** Homepage panel: data for every model, the <dialog>, its style and script. */
-function modelPanel(d) {
+/**
+ * Homepage panel: the <dialog>, its style and script, and data for the models
+ * the page links with data-model (pass their ids; without them, every model).
+ * The page links ~18 of 72 models, so this keeps ~22 KB of unused JSON out.
+ */
+function modelPanel(d, ids = null) {
   const data = {};
   for (const m of d.models) {
+    if (ids && !ids.has(m.id)) continue;
     data[m.id] = {
       n: m.name, p: m.provider_name, r: m.released, new: d.new_releases.some(x => x.id === m.id),
       pb: usd(m.price_blended_per_mtok), pi: usd(m.price_input_per_mtok), po: usd(m.price_output_per_mtok),
@@ -114,7 +119,7 @@ function modelPanel(d) {
   }
   const json = JSON.stringify(data).replace(/</g, '\\u003c');
   return `<style>${PANEL_CSS}</style>
-<dialog class="mpanel" id="mpanel" aria-label="Model details"><div class="mp-h"></div><div class="mp-b"></div>
+<dialog class="mpanel" id="mpanel" aria-labelledby="mpanel-title"><div class="mp-h"></div><div class="mp-b"></div>
 <div class="mp-f"><a class="mp-link" href="/">Full details and sources →</a><button class="mp-close" type="button">Close</button></div></dialog>
 <script type="application/json" id="mpanel-data">${json}</script>
 <script>${PANEL_JS}</script>`;

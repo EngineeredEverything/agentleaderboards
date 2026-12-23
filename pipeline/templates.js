@@ -111,7 +111,9 @@ section{margin-top:8px}
 .climb{display:block;width:100%;height:auto;border:1px solid var(--border);border-radius:12px}
 .climb-narrow{display:none}
 .climb-fig figcaption{max-width:80ch}
-@media (max-width:640px){.climb-wide{display:none}.climb-narrow{display:block}}
+/* The wide poster is 1200 units across: below ~900 px its text drops under 9 px,
+   so tablets get the narrow poster too, capped so it never reads oversized. */
+@media (max-width:900px){.climb-wide{display:none}.climb-narrow{display:block;max-width:480px;margin:0 auto}}
 `;
 
 const SORT_JS = `document.querySelectorAll('th.sort').forEach(function(th){th.addEventListener('click',function(){
