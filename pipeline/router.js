@@ -121,8 +121,9 @@ function buildTask(task, boards, models, matcher, sources) {
 
   // "Capability retained vs the leader" — a scale-free 0-1 number so the picks
   // do not depend on which weakest model happens to be tracked. On Elo boards it
-  // is the principled head-to-head win probability; on Bradley-Terry agent boards
-  // it is the score as a share of the leader's. Both are labelled in the payload.
+  // is the principled head-to-head win probability; on agent boards (Arena's
+  // IPS agent score, an effect vs the average model) it is the score as a share
+  // of the leader's, i.e. the share of the leader's edge over the average model. Both are labelled in the payload.
   for (const e of entries) {
     e.capability.retention_vs_leader = isElo
       ? e.capability.win_prob_vs_leader
@@ -132,11 +133,11 @@ function buildTask(task, boards, models, matcher, sources) {
   // The two board types use different scales, and pretending otherwise would be
   // the kind of invented composite this site exists to avoid. Elo boards report a
   // head-to-head win probability where 0.50 is a DEAD TIE and is the ceiling;
-  // Bradley-Terry agent boards report a plain share of the leader's score.
+  // agent boards report a share of the leader's edge over the average model.
   const parity = isElo ? 0.5 : 1.0;
   const retentionWord = isElo
     ? 'the probability it beats the board leader in a head-to-head human vote — 0.50 means a dead tie and is the best possible value'
-    : "its score as a share of the board leader's score — 1.0 means parity";
+    : "its Arena agent score (an effect relative to the average model, so 0 = average and negative = below average) as a share of the leader's score — 1.0 means parity; only differences between scores are directly comparable";
 
   const cheapest = [...entries].sort((a, b) => a.price.blended_per_mtok - b.price.blended_per_mtok)[0];
   const cheapestAtLeast = (floor, extra = () => true) => [...entries]
@@ -167,7 +168,7 @@ function buildTask(task, boards, models, matcher, sources) {
     description: task.blurb,
     capability_metric: {
       name: `Arena ${board.board}${board.category !== 'overall' ? ' / ' + board.category : ''}`,
-      scale: board.scale === 'elo' ? 'Elo rating (higher is better)' : 'Bradley-Terry score (higher is better)',
+      scale: board.scale === 'elo' ? 'Elo rating (higher is better)' : "Arena agent score (higher is better; 0 = the average model's effect)",
       published: board.published,
       source: sources.lmarena.url,
       license: 'CC-BY-4.0',

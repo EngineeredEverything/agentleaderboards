@@ -333,7 +333,7 @@ function routerPage(d, routes) {
 
 <section><h2>How to read this honestly</h2><div class="card"><ul>
 <li><b>Capability here is human preference, not correctness.</b> Arena scores say which answer people preferred in head-to-head votes on that category. A model can be preferred and still be wrong.</li>
-<li><b>Elo boards and agent boards use different scales.</b> On the Elo boards a dead tie with the leader is a 0.50 win probability; on the Bradley-Terry agent boards parity is 1.0. We rescale both to "% of leader strength" for display and publish the raw numbers in the API.</li>
+<li><b>Elo boards and agent boards use different scales.</b> On the Elo boards a dead tie with the leader is a 0.50 win probability; on the agent boards the score is Arena's agent score, an effect measured against the average model (0 = average), so "% of leader" there means the share of the leader's edge over the average model, and parity is 1.0. We rescale both to "% of leader" for display and publish the raw numbers in the API.</li>
 <li><b>Models with no score on a board are left out</b> of that task rather than given an estimated one.</li>
 <li><b>Price is OpenRouter's listed price</b> at retrieval time; going direct to a provider can be cheaper or dearer.</li>
 </ul></div></section>
@@ -922,7 +922,7 @@ Attribution required: link to https://agentleaderboards.com when reusing data. C
 ## Known limits, stated plainly
 
 - Capability scores are human preference votes, which measure which answer people preferred — not correctness.
-- Elo boards and Bradley-Terry agent boards use different scales; parity with the leader is 0.50 on Elo boards and 1.0 on agent boards. We publish both raw values and a rescaled "% of leader strength".
+- Elo boards and agent boards use different scales; parity with the leader is 0.50 on Elo boards and 1.0 on agent boards. Agent boards use Arena's agent score, an effect vs the average model (0 = average), so their "% of leader" is the share of the leader's edge over the average model. We publish both raw values and a rescaled "% of leader strength".
 - Models with no published score on a board are omitted from it rather than estimated.
 - Disclosure: gcrab (gcrab.com) is built by this site's operators and is labelled as such wherever it appears.
 `;
@@ -991,7 +991,7 @@ Generated: ${d.generated_at} · https://agentleaderboards.com/router.html
 
 Capability comes from Arena human-preference boards (CC-BY-4.0), price from the OpenRouter catalog, retrieved ${day(d.sources.openrouter.retrieved_at)}. Blended price = (input×3 + output×1) ÷ 4 USD per million tokens.
 
-"Strength" rescales each board so 100% = parity with its leader. On Elo boards parity is a 0.50 head-to-head win probability; on Bradley-Terry agent boards parity is 1.0. Models with no published score on a board are omitted rather than estimated.
+"Strength" rescales each board so 100% = parity with its leader. On Elo boards parity is a 0.50 head-to-head win probability; on agent boards (Arena's agent score, 0 = average model) parity is 1.0 and the percentage is the share of the leader's edge over the average model. Models with no published score on a board are omitted rather than estimated.
 
 Every task as JSON in one fetch: https://agentleaderboards.com/api/v1/route/all.json
 
