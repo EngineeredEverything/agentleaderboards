@@ -41,7 +41,8 @@ const LIMITS = { perMinute: 10, perDay: 100, globalPerDay: 5000, bodyBytes: 2048
 const LLM_MODEL = process.env.ALB_ASK_LLM_MODEL || '';
 const LLM_KEY = process.env.OPENROUTER_API_KEY || '';
 const CAP_USD = +(process.env.ALB_ASK_MONTHLY_CAP_USD || 5);
-const STATE_FILE = process.env.ALB_ASK_STATE || path.join(ROOT, 'data', 'ask-state.json');
+// Outside the web root on purpose: counts only, but nothing here needs serving.
+const STATE_FILE = process.env.ALB_ASK_STATE || '/var/lib/alb-ask/state.json';
 
 // ---------- index, reloaded when the nightly build replaces it ----------
 let index = null, indexMtime = 0;
