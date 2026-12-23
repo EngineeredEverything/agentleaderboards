@@ -1,0 +1,553 @@
+{
+  "model": "openai/gpt-5.4-image-2",
+  "cap_usd": 1.2,
+  "max_calls": 18,
+  "est_per_image": 0.08,
+  "spent_usd": 0.5138,
+  "style": "Style: exactly the embroidered tapestry and engraved lithograph look of the attached style reference images: plain ivory linen ground with visible woven texture, navy thread outlines, fine engraved hatching and raised satin-stitch fills, in a restrained palette of ivory, navy, indigo, cornflower blue, pale glacier blue, muted copper and small touches of brass gold. Metal is shown as couched metallic thread and satin stitch with engraved hatching, never as glossy 3D rendering. Precise, clean and exact, like a plate from a scientific atlas: a collectible editorial artwork.",
+  "light": "Lighting: one single soft key light from the upper left. Highlights sit on the upper and left-facing edges, and the lower and right-facing sides are shaded with denser hatching, the same way on every part of the machine. No cast shadow, no glow, no rim light, no second light.",
+  "outline": "The whole machine is enclosed by one continuous thin dark navy outline stitch with no gaps. Outside that outline there is only plain, flat, empty ivory linen: no white or pale edge, halo, sticker border, appliqué edge or glow around the figure, no drop shadow, no ground, no floor, no pedestal, no base, no plinth, no rock, no scenery. Generous empty margin on every side; nothing touches the edges of the image.",
+  "rules": "This is a wholly original machine. No logos, brand marks, emblems, badges, insignia, monograms, mascots or symbols anywhere, no letters, no text, no numbers, no numerals on any dial or scale, no signature. No human or animal features: no human face, eyes, mouth, nose, hair or skin; no animal, insect, crab, lobster or bird; no wings. No flags, no national motifs, no clothing.",
+  "anchor": "Strict side view, facing right, as if moving up a slope that rises to the right. Both feet rest flat on the same invisible level ground line at about 86 percent of the image height: both soles exactly level with each other on that line, no foot raised, nothing at all below that line. Standing height (from the soles to the top of the machine, not counting raised arms, staffs or instruments) about 62 percent of the image height in every pose. One figure only, centred left to right over its feet.",
+  "master_sheet": "A character model sheet of one original machine explorer for an illustrated mountaineering tapestry: two views of the same machine side by side on one sheet, with a wide empty gap of linen between them, both standing at rest at exactly the same size, both feet flat on the same invisible level ground line at about 85 percent of the image height. On the left, a strict side view facing right; on the right, a straight front view. In both views the machine stands upright with its arms held slightly away from its body so its construction is clear. Standing height about 70 percent of the image height.",
+  "refs": {
+    "master": [
+      "art/scene/summit.png",
+      "art/scene-ref.png"
+    ],
+    "pose": [
+      "<machine master>",
+      "art/scene-ref.png"
+    ]
+  },
+  "machines": [
+    {
+      "id": "alidade",
+      "direction": "Anthropic",
+      "master": "alidade-master.png"
+    },
+    {
+      "id": "epicycle",
+      "direction": "OpenAI",
+      "master": "epicycle-master.png"
+    },
+    {
+      "id": "refractor",
+      "direction": "Google",
+      "master": "refractor-master.png"
+    }
+  ],
+  "calls": [
+    {
+      "id": "alidade-master",
+      "kind": "master",
+      "aspect": "3:2",
+      "status": 200,
+      "cost": 0.032042,
+      "files": [
+        "alidade-master.png"
+      ],
+      "refs": [
+        "art/scene/summit.png",
+        "art/scene-ref.png"
+      ],
+      "prompt": "A character model sheet of one original machine explorer for an illustrated mountaineering tapestry: two views of the same machine side by side on one sheet, with a wide empty gap of linen between them, both standing at rest at exactly the same size, both feet flat on the same invisible level ground line at about 85 percent of the image height. On the left, a strict side view facing right; on the right, a straight front view. In both views the machine stands upright with its arms held slightly away from its body so its construction is clear. Standing height about 70 percent of the image height. The machine is the Alidade, a copper surveying machine with precise instruments. Silhouette: tall, narrow and upright, clearly slimmer than a person, with a long staff rising above it behind its back. Construction: riveted plates of muted, slightly worn copper with engraved hatching, turned copper tubing, small brass clamp collars and screws, and a little verdigris-green patina only in thin lines along the seams. Its body is a slim upright copper cylinder like a surveyor's instrument case, banded by three plain riveted rings, with a small round bubble level set into its top. It has no head: on a short turntable at the top of the body sits a horizontal brass-and-copper sighting telescope, its round glass objective lens pointing forward, with a small knurled focus knob on its side. There is no face of any kind. Its two long legs are telescoping surveyor's tripod legs, each with a brass clamp collar at the knee joint, ending in broad, flat, rectangular copper feet with ribbed soles. On its back, a folded third tripod leg is strapped upright like a tall staff, rising well above the telescope. A small pointed brass plumb bob hangs straight down on a fine navy thread from the underside of its body. Two slender jointed copper arms end in neat three-fingered precision grippers. Palette: muted copper shaded with dark copper brown, thin verdigris seams, brass gold fittings, navy outlines. Keep it clearly original: no starburst, asterisk, sunburst or radiating-line shapes anywhere; no letter shapes, and its legs are never joined by a crossbar; the copper is a worn metallic copper with brown shading and patina, never a flat orange, salmon or terracotta colour. Style: exactly the embroidered tapestry and engraved lithograph look of the attached style reference images: plain ivory linen ground with visible woven texture, navy thread outlines, fine engraved hatching and raised satin-stitch fills, in a restrained palette of ivory, navy, indigo, cornflower blue, pale glacier blue, muted copper and small touches of brass gold. Metal is shown as couched metallic thread and satin stitch with engraved hatching, never as glossy 3D rendering. Precise, clean and exact, like a plate from a scientific atlas: a collectible editorial artwork. Lighting: one single soft key light from the upper left. Highlights sit on the upper and left-facing edges, and the lower and right-facing sides are shaded with denser hatching, the same way on every part of the machine. No cast shadow, no glow, no rim light, no second light. The whole machine is enclosed by one continuous thin dark navy outline stitch with no gaps. Outside that outline there is only plain, flat, empty ivory linen: no white or pale edge, halo, sticker border, appliqué edge or glow around the figure, no drop shadow, no ground, no floor, no pedestal, no base, no plinth, no rock, no scenery. Generous empty margin on every side; nothing touches the edges of the image. This is a wholly original machine. No logos, brand marks, emblems, badges, insignia, monograms, mascots or symbols anywhere, no letters, no text, no numbers, no numerals on any dial or scale, no signature. No human or animal features: no human face, eyes, mouth, nose, hair or skin; no animal, insect, crab, lobster or bird; no wings. No flags, no national motifs, no clothing. Use the attached images only as a reference for style, thread, stitching, palette, outline and linen; do not copy anything drawn in them.",
+      "usage": {
+        "prompt_tokens": 2719,
+        "completion_tokens": 343,
+        "total_tokens": 3062,
+        "cost": 0.032042,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.032042,
+          "upstream_inference_prompt_cost": 0.021752,
+          "upstream_inference_completions_cost": 0.01029
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 343
+        }
+      }
+    },
+    {
+      "id": "epicycle-master",
+      "kind": "master",
+      "aspect": "3:2",
+      "status": 200,
+      "cost": 0.032106,
+      "files": [
+        "epicycle-master.png"
+      ],
+      "refs": [
+        "art/scene/summit.png",
+        "art/scene-ref.png"
+      ],
+      "prompt": "A character model sheet of one original machine explorer for an illustrated mountaineering tapestry: two views of the same machine side by side on one sheet, with a wide empty gap of linen between them, both standing at rest at exactly the same size, both feet flat on the same invisible level ground line at about 85 percent of the image height. On the left, a strict side view facing right; on the right, a straight front view. In both views the machine stands upright with its arms held slightly away from its body so its construction is clear. Standing height about 70 percent of the image height. The machine is the Epicycle, an ivory articulated explorer with an interlocking circular core. Silhouette: slender, lithe and long-limbed, with a small smooth domed head, a narrow waist and long thin arms and legs. Construction: smooth curved plates of ivory enamel like glazed porcelain armour, a slightly cooler and brighter ivory than the linen, overlapping in neat segments along the arms, legs and spine; every plate is edged with fine navy outline stitch and shaded on its lower and right-facing sides with warm linen-grey and pale indigo hatching, so the ivory machine stands out clearly from the ivory linen. Small brass ball joints at the shoulders, elbows, wrists, hips, knees and ankles. Its head is a smooth ivory egg-shaped dome with one narrow horizontal indigo visor slit at the front; there is no face of any kind. In the centre of its chest, behind a round glass window rimmed in brass, is its core: a brass planetary gear train, one central sun gear meshed with exactly three smaller planet gears, all inside an outer toothed ring gear, with cornflower-blue enamel in the spaces between. The wheels interlock only by their teeth; they are solid toothed gear wheels. Long, flat, oval ivory feet with brass toe plates. It carries a slim jointed brass probe staff with a small plain hook at its tip. Palette: ivory enamel, warm linen-grey shading, pale indigo shadow, brass gold joints and gears, cornflower blue accents, navy outlines. Keep it clearly original: no knot, no woven or interlaced loops, no overlapping rings, ribbons or chain links, no hexagonal rosette or blossom shape and no six-fold pattern anywhere, the core is only toothed gear wheels; no black-and-white colour scheme and no green or teal. Style: exactly the embroidered tapestry and engraved lithograph look of the attached style reference images: plain ivory linen ground with visible woven texture, navy thread outlines, fine engraved hatching and raised satin-stitch fills, in a restrained palette of ivory, navy, indigo, cornflower blue, pale glacier blue, muted copper and small touches of brass gold. Metal is shown as couched metallic thread and satin stitch with engraved hatching, never as glossy 3D rendering. Precise, clean and exact, like a plate from a scientific atlas: a collectible editorial artwork. Lighting: one single soft key light from the upper left. Highlights sit on the upper and left-facing edges, and the lower and right-facing sides are shaded with denser hatching, the same way on every part of the machine. No cast shadow, no glow, no rim light, no second light. The whole machine is enclosed by one continuous thin dark navy outline stitch with no gaps. Outside that outline there is only plain, flat, empty ivory linen: no white or pale edge, halo, sticker border, appliqué edge or glow around the figure, no drop shadow, no ground, no floor, no pedestal, no base, no plinth, no rock, no scenery. Generous empty margin on every side; nothing touches the edges of the image. This is a wholly original machine. No logos, brand marks, emblems, badges, insignia, monograms, mascots or symbols anywhere, no letters, no text, no numbers, no numerals on any dial or scale, no signature. No human or animal features: no human face, eyes, mouth, nose, hair or skin; no animal, insect, crab, lobster or bird; no wings. No flags, no national motifs, no clothing. Use the attached images only as a reference for style, thread, stitching, palette, outline and linen; do not copy anything drawn in them.",
+      "usage": {
+        "prompt_tokens": 2727,
+        "completion_tokens": 343,
+        "total_tokens": 3070,
+        "cost": 0.032106,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.032106,
+          "upstream_inference_prompt_cost": 0.021816,
+          "upstream_inference_completions_cost": 0.01029
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 343
+        }
+      }
+    },
+    {
+      "id": "refractor-master",
+      "kind": "master",
+      "aspect": "3:2",
+      "status": 200,
+      "cost": 0.031858,
+      "files": [
+        "refractor-master.png"
+      ],
+      "refs": [
+        "art/scene/summit.png",
+        "art/scene-ref.png"
+      ],
+      "prompt": "A character model sheet of one original machine explorer for an illustrated mountaineering tapestry: two views of the same machine side by side on one sheet, with a wide empty gap of linen between them, both standing at rest at exactly the same size, both feet flat on the same invisible level ground line at about 85 percent of the image height. On the left, a strict side view facing right; on the right, a straight front view. In both views the machine stands upright with its arms held slightly away from its body so its construction is clear. Standing height about 70 percent of the image height. The machine is the Refractor, a prismatic modular explorer with coordinated moving components. Silhouette: broad, sturdy and low, wide at the shoulders on short legs, with long heavy forearms and a short row of plates standing up behind its shoulders. Construction: it is assembled from many identical small modules, chunky triangular prisms and cubes of deep indigo and navy enamel with brass edges and corner screws, stacked and linked to form its chest, short thick legs and long forearms; every module is the same size, so it clearly reads as modular. Its head is a single large faceted crystal lens cut like a gemstone with many flat facets, set in a brass collar; the crystal is clear pale glacier blue, and where light passes through it a narrow band of refracted colour shows on its lower facets in cornflower blue, glacier blue, ivory, brass gold and muted copper only. There is no face of any kind. On its back, a row of five identical small faceted plates on short brass arms all angle the same way at once, like the vanes of one mechanism moving together. Wide, flat, square module feet. It carries a small hand-held faceted prism on a short brass handle. Palette: deep indigo and navy modules, brass gold edges, clear glacier-blue crystal, the narrow refraction band in cornflower, ivory, brass and muted copper, navy outlines. Keep it clearly original: never a red, yellow, green and blue colour scheme, no rainbow, no green at all, no four-pointed star or sparkle shape, no starburst, no letter shapes, no antennae and no rounded toy-robot head. Style: exactly the embroidered tapestry and engraved lithograph look of the attached style reference images: plain ivory linen ground with visible woven texture, navy thread outlines, fine engraved hatching and raised satin-stitch fills, in a restrained palette of ivory, navy, indigo, cornflower blue, pale glacier blue, muted copper and small touches of brass gold. Metal is shown as couched metallic thread and satin stitch with engraved hatching, never as glossy 3D rendering. Precise, clean and exact, like a plate from a scientific atlas: a collectible editorial artwork. Lighting: one single soft key light from the upper left. Highlights sit on the upper and left-facing edges, and the lower and right-facing sides are shaded with denser hatching, the same way on every part of the machine. No cast shadow, no glow, no rim light, no second light. The whole machine is enclosed by one continuous thin dark navy outline stitch with no gaps. Outside that outline there is only plain, flat, empty ivory linen: no white or pale edge, halo, sticker border, appliqué edge or glow around the figure, no drop shadow, no ground, no floor, no pedestal, no base, no plinth, no rock, no scenery. Generous empty margin on every side; nothing touches the edges of the image. This is a wholly original machine. No logos, brand marks, emblems, badges, insignia, monograms, mascots or symbols anywhere, no letters, no text, no numbers, no numerals on any dial or scale, no signature. No human or animal features: no human face, eyes, mouth, nose, hair or skin; no animal, insect, crab, lobster or bird; no wings. No flags, no national motifs, no clothing. Use the attached images only as a reference for style, thread, stitching, palette, outline and linen; do not copy anything drawn in them.",
+      "usage": {
+        "prompt_tokens": 2696,
+        "completion_tokens": 343,
+        "total_tokens": 3039,
+        "cost": 0.031858,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.031858,
+          "upstream_inference_prompt_cost": 0.021568,
+          "upstream_inference_completions_cost": 0.01029
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 343
+        }
+      }
+    },
+    {
+      "id": "alidade-standing",
+      "kind": "pose",
+      "aspect": "3:4",
+      "status": 200,
+      "cost": 0.032464,
+      "files": [
+        "alidade-standing.png"
+      ],
+      "refs": [
+        "art/machines/alidade-master.png",
+        "art/scene-ref.png"
+      ],
+      "prompt": "Draw exactly the same machine as the first attached image, which is its approved model sheet. It is the Alidade: a tall, narrow copper surveying machine with a sighting-telescope head, telescoping tripod legs, a tall folded tripod-leg staff strapped to its back and a small plumb bob hanging beneath its body. Keep the same construction, proportions, parts, colours and instrument, in the same embroidered tapestry and engraved lithograph style on ivory linen. Draw it once only, in the side view facing right as on the left of the sheet; only the pose changes. The second attached image is a style reference only; do not copy anything drawn in it. Pose: standing at rest, upright and still, feet side by side, the telescope level and sighting straight ahead to the right, one gripper resting on the focus knob, the staff on its back, the plumb bob hanging straight. Strict side view, facing right, as if moving up a slope that rises to the right. Both feet rest flat on the same invisible level ground line at about 86 percent of the image height: both soles exactly level with each other on that line, no foot raised, nothing at all below that line. Standing height (from the soles to the top of the machine, not counting raised arms, staffs or instruments) about 62 percent of the image height in every pose. One figure only, centred left to right over its feet. Keep it clearly original: no starburst, asterisk, sunburst or radiating-line shapes anywhere; no letter shapes, and its legs are never joined by a crossbar; the copper is a worn metallic copper with brown shading and patina, never a flat orange, salmon or terracotta colour. Lighting: one single soft key light from the upper left. Highlights sit on the upper and left-facing edges, and the lower and right-facing sides are shaded with denser hatching, the same way on every part of the machine. No cast shadow, no glow, no rim light, no second light. The whole machine is enclosed by one continuous thin dark navy outline stitch with no gaps. Outside that outline there is only plain, flat, empty ivory linen: no white or pale edge, halo, sticker border, appliqué edge or glow around the figure, no drop shadow, no ground, no floor, no pedestal, no base, no plinth, no rock, no scenery. Generous empty margin on every side; nothing touches the edges of the image. This is a wholly original machine. No logos, brand marks, emblems, badges, insignia, monograms, mascots or symbols anywhere, no letters, no text, no numbers, no numerals on any dial or scale, no signature. No human or animal features: no human face, eyes, mouth, nose, hair or skin; no animal, insect, crab, lobster or bird; no wings. No flags, no national motifs, no clothing.",
+      "usage": {
+        "prompt_tokens": 2528,
+        "completion_tokens": 408,
+        "total_tokens": 2936,
+        "cost": 0.032464,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.032464,
+          "upstream_inference_prompt_cost": 0.020224,
+          "upstream_inference_completions_cost": 0.01224
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 408
+        }
+      }
+    },
+    {
+      "id": "alidade-climbing",
+      "kind": "pose",
+      "aspect": "3:4",
+      "status": 200,
+      "cost": 0.03252,
+      "files": [
+        "alidade-climbing.png"
+      ],
+      "refs": [
+        "art/machines/alidade-master.png",
+        "art/scene-ref.png"
+      ],
+      "prompt": "Draw exactly the same machine as the first attached image, which is its approved model sheet. It is the Alidade: a tall, narrow copper surveying machine with a sighting-telescope head, telescoping tripod legs, a tall folded tripod-leg staff strapped to its back and a small plumb bob hanging beneath its body. Keep the same construction, proportions, parts, colours and instrument, in the same embroidered tapestry and engraved lithograph style on ivory linen. Draw it once only, in the side view facing right as on the left of the sheet; only the pose changes. The second attached image is a style reference only; do not copy anything drawn in it. Pose: climbing steadily, one measured, deliberate stride forward to the right with the leading foot planted flat ahead and the rear foot flat behind, body upright with only a slight forward lean, the tall staff taken from its back and planted ahead like a walking pole, the telescope level. Strict side view, facing right, as if moving up a slope that rises to the right. Both feet rest flat on the same invisible level ground line at about 86 percent of the image height: both soles exactly level with each other on that line, no foot raised, nothing at all below that line. Standing height (from the soles to the top of the machine, not counting raised arms, staffs or instruments) about 62 percent of the image height in every pose. One figure only, centred left to right over its feet. Keep it clearly original: no starburst, asterisk, sunburst or radiating-line shapes anywhere; no letter shapes, and its legs are never joined by a crossbar; the copper is a worn metallic copper with brown shading and patina, never a flat orange, salmon or terracotta colour. Lighting: one single soft key light from the upper left. Highlights sit on the upper and left-facing edges, and the lower and right-facing sides are shaded with denser hatching, the same way on every part of the machine. No cast shadow, no glow, no rim light, no second light. The whole machine is enclosed by one continuous thin dark navy outline stitch with no gaps. Outside that outline there is only plain, flat, empty ivory linen: no white or pale edge, halo, sticker border, appliqué edge or glow around the figure, no drop shadow, no ground, no floor, no pedestal, no base, no plinth, no rock, no scenery. Generous empty margin on every side; nothing touches the edges of the image. This is a wholly original machine. No logos, brand marks, emblems, badges, insignia, monograms, mascots or symbols anywhere, no letters, no text, no numbers, no numerals on any dial or scale, no signature. No human or animal features: no human face, eyes, mouth, nose, hair or skin; no animal, insect, crab, lobster or bird; no wings. No flags, no national motifs, no clothing.",
+      "usage": {
+        "prompt_tokens": 2535,
+        "completion_tokens": 408,
+        "total_tokens": 2943,
+        "cost": 0.03252,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.03252,
+          "upstream_inference_prompt_cost": 0.02028,
+          "upstream_inference_completions_cost": 0.01224
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 408
+        }
+      }
+    },
+    {
+      "id": "alidade-scrambling",
+      "kind": "pose",
+      "aspect": "3:4",
+      "status": 200,
+      "cost": 0.032504,
+      "files": [
+        "alidade-scrambling.png"
+      ],
+      "refs": [
+        "art/machines/alidade-master.png",
+        "art/scene-ref.png"
+      ],
+      "prompt": "Draw exactly the same machine as the first attached image, which is its approved model sheet. It is the Alidade: a tall, narrow copper surveying machine with a sighting-telescope head, telescoping tripod legs, a tall folded tripod-leg staff strapped to its back and a small plumb bob hanging beneath its body. Keep the same construction, proportions, parts, colours and instrument, in the same embroidered tapestry and engraved lithograph style on ivory linen. Draw it once only, in the side view facing right as on the left of the sheet; only the pose changes. The second attached image is a style reference only; do not copy anything drawn in it. Pose: scrambling fast, knees deeply bent and body low and angled forward in a wide stance, both soles still flat, one gripper reaching far ahead, the staff strapped tight on its back, the telescope held level, the plumb bob swinging back on its thread. Strict side view, facing right, as if moving up a slope that rises to the right. Both feet rest flat on the same invisible level ground line at about 86 percent of the image height: both soles exactly level with each other on that line, no foot raised, nothing at all below that line. Standing height (from the soles to the top of the machine, not counting raised arms, staffs or instruments) about 62 percent of the image height in every pose. One figure only, centred left to right over its feet. Keep it clearly original: no starburst, asterisk, sunburst or radiating-line shapes anywhere; no letter shapes, and its legs are never joined by a crossbar; the copper is a worn metallic copper with brown shading and patina, never a flat orange, salmon or terracotta colour. Lighting: one single soft key light from the upper left. Highlights sit on the upper and left-facing edges, and the lower and right-facing sides are shaded with denser hatching, the same way on every part of the machine. No cast shadow, no glow, no rim light, no second light. The whole machine is enclosed by one continuous thin dark navy outline stitch with no gaps. Outside that outline there is only plain, flat, empty ivory linen: no white or pale edge, halo, sticker border, appliqué edge or glow around the figure, no drop shadow, no ground, no floor, no pedestal, no base, no plinth, no rock, no scenery. Generous empty margin on every side; nothing touches the edges of the image. This is a wholly original machine. No logos, brand marks, emblems, badges, insignia, monograms, mascots or symbols anywhere, no letters, no text, no numbers, no numerals on any dial or scale, no signature. No human or animal features: no human face, eyes, mouth, nose, hair or skin; no animal, insect, crab, lobster or bird; no wings. No flags, no national motifs, no clothing.",
+      "usage": {
+        "prompt_tokens": 2533,
+        "completion_tokens": 408,
+        "total_tokens": 2941,
+        "cost": 0.032504,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.032504,
+          "upstream_inference_prompt_cost": 0.020264,
+          "upstream_inference_completions_cost": 0.01224
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 408
+        }
+      }
+    },
+    {
+      "id": "alidade-summit",
+      "kind": "pose",
+      "aspect": "3:4",
+      "status": 200,
+      "cost": 0.041912,
+      "files": [
+        "alidade-summit.png"
+      ],
+      "refs": [
+        "art/machines/alidade-master.png",
+        "art/scene-ref.png"
+      ],
+      "prompt": "Draw exactly the same machine as the first attached image, which is its approved model sheet. It is the Alidade: a tall, narrow copper surveying machine with a sighting-telescope head, telescoping tripod legs, a tall folded tripod-leg staff strapped to its back and a small plumb bob hanging beneath its body. Keep the same construction, proportions, parts, colours and instrument, in the same embroidered tapestry and engraved lithograph style on ivory linen. Draw it once only, in the side view facing right as on the left of the sheet; only the pose changes. The second attached image is a style reference only; do not copy anything drawn in it. Pose: at the summit, standing tall with feet side by side, holding the tall staff raised high overhead in one gripper like a survey mark, the telescope tilted up toward the sky, the plumb bob hanging straight. Strict side view, facing right, as if moving up a slope that rises to the right. Both feet rest flat on the same invisible level ground line at about 86 percent of the image height: both soles exactly level with each other on that line, no foot raised, nothing at all below that line. Standing height (from the soles to the top of the machine, not counting raised arms, staffs or instruments) about 62 percent of the image height in every pose. One figure only, centred left to right over its feet. Keep it clearly original: no starburst, asterisk, sunburst or radiating-line shapes anywhere; no letter shapes, and its legs are never joined by a crossbar; the copper is a worn metallic copper with brown shading and patina, never a flat orange, salmon or terracotta colour. Lighting: one single soft key light from the upper left. Highlights sit on the upper and left-facing edges, and the lower and right-facing sides are shaded with denser hatching, the same way on every part of the machine. No cast shadow, no glow, no rim light, no second light. The whole machine is enclosed by one continuous thin dark navy outline stitch with no gaps. Outside that outline there is only plain, flat, empty ivory linen: no white or pale edge, halo, sticker border, appliqué edge or glow around the figure, no drop shadow, no ground, no floor, no pedestal, no base, no plinth, no rock, no scenery. Generous empty margin on every side; nothing touches the edges of the image. This is a wholly original machine. No logos, brand marks, emblems, badges, insignia, monograms, mascots or symbols anywhere, no letters, no text, no numbers, no numerals on any dial or scale, no signature. No human or animal features: no human face, eyes, mouth, nose, hair or skin; no animal, insect, crab, lobster or bird; no wings. No flags, no national motifs, no clothing.",
+      "usage": {
+        "prompt_tokens": 2524,
+        "completion_tokens": 724,
+        "total_tokens": 3248,
+        "cost": 0.041912,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.041912,
+          "upstream_inference_prompt_cost": 0.020192,
+          "upstream_inference_completions_cost": 0.02172
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 724
+        }
+      }
+    },
+    {
+      "id": "epicycle-standing",
+      "kind": "pose",
+      "aspect": "3:4",
+      "status": 200,
+      "cost": 0.032408,
+      "files": [
+        "epicycle-standing.png"
+      ],
+      "refs": [
+        "art/machines/epicycle-master.png",
+        "art/scene-ref.png"
+      ],
+      "prompt": "Draw exactly the same machine as the first attached image, which is its approved model sheet. It is the Epicycle: a slender, long-limbed ivory enamel machine with a smooth egg-shaped domed head with one visor slit, brass ball joints, a planetary-gear core behind a round chest window, and a slim jointed brass probe staff. Keep the same construction, proportions, parts, colours and instrument, in the same embroidered tapestry and engraved lithograph style on ivory linen. Draw it once only, in the side view facing right as on the left of the sheet; only the pose changes. The second attached image is a style reference only; do not copy anything drawn in it. Pose: standing at rest, relaxed and balanced, feet side by side, long arms loose, the probe staff resting upright beside it in one hand, the chest core clearly visible. Strict side view, facing right, as if moving up a slope that rises to the right. Both feet rest flat on the same invisible level ground line at about 86 percent of the image height: both soles exactly level with each other on that line, no foot raised, nothing at all below that line. Standing height (from the soles to the top of the machine, not counting raised arms, staffs or instruments) about 62 percent of the image height in every pose. One figure only, centred left to right over its feet. Keep it clearly original: no knot, no woven or interlaced loops, no overlapping rings, ribbons or chain links, no hexagonal rosette or blossom shape and no six-fold pattern anywhere, the core is only toothed gear wheels; no black-and-white colour scheme and no green or teal. Lighting: one single soft key light from the upper left. Highlights sit on the upper and left-facing edges, and the lower and right-facing sides are shaded with denser hatching, the same way on every part of the machine. No cast shadow, no glow, no rim light, no second light. The whole machine is enclosed by one continuous thin dark navy outline stitch with no gaps. Outside that outline there is only plain, flat, empty ivory linen: no white or pale edge, halo, sticker border, appliqué edge or glow around the figure, no drop shadow, no ground, no floor, no pedestal, no base, no plinth, no rock, no scenery. Generous empty margin on every side; nothing touches the edges of the image. This is a wholly original machine. No logos, brand marks, emblems, badges, insignia, monograms, mascots or symbols anywhere, no letters, no text, no numbers, no numerals on any dial or scale, no signature. No human or animal features: no human face, eyes, mouth, nose, hair or skin; no animal, insect, crab, lobster or bird; no wings. No flags, no national motifs, no clothing.",
+      "usage": {
+        "prompt_tokens": 2521,
+        "completion_tokens": 408,
+        "total_tokens": 2929,
+        "cost": 0.032408,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.032408,
+          "upstream_inference_prompt_cost": 0.020168,
+          "upstream_inference_completions_cost": 0.01224
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 408
+        }
+      }
+    },
+    {
+      "id": "epicycle-climbing",
+      "kind": "pose",
+      "aspect": "3:4",
+      "status": 200,
+      "cost": 0.032432,
+      "files": [
+        "epicycle-climbing.png"
+      ],
+      "refs": [
+        "art/machines/epicycle-master.png",
+        "art/scene-ref.png"
+      ],
+      "prompt": "Draw exactly the same machine as the first attached image, which is its approved model sheet. It is the Epicycle: a slender, long-limbed ivory enamel machine with a smooth egg-shaped domed head with one visor slit, brass ball joints, a planetary-gear core behind a round chest window, and a slim jointed brass probe staff. Keep the same construction, proportions, parts, colours and instrument, in the same embroidered tapestry and engraved lithograph style on ivory linen. Draw it once only, in the side view facing right as on the left of the sheet; only the pose changes. The second attached image is a style reference only; do not copy anything drawn in it. Pose: climbing with a long, smooth, easy stride to the right, the leading foot flat ahead and the rear foot flat behind, arms swinging in counterbalance, the probe staff angled forward. Strict side view, facing right, as if moving up a slope that rises to the right. Both feet rest flat on the same invisible level ground line at about 86 percent of the image height: both soles exactly level with each other on that line, no foot raised, nothing at all below that line. Standing height (from the soles to the top of the machine, not counting raised arms, staffs or instruments) about 62 percent of the image height in every pose. One figure only, centred left to right over its feet. Keep it clearly original: no knot, no woven or interlaced loops, no overlapping rings, ribbons or chain links, no hexagonal rosette or blossom shape and no six-fold pattern anywhere, the core is only toothed gear wheels; no black-and-white colour scheme and no green or teal. Lighting: one single soft key light from the upper left. Highlights sit on the upper and left-facing edges, and the lower and right-facing sides are shaded with denser hatching, the same way on every part of the machine. No cast shadow, no glow, no rim light, no second light. The whole machine is enclosed by one continuous thin dark navy outline stitch with no gaps. Outside that outline there is only plain, flat, empty ivory linen: no white or pale edge, halo, sticker border, appliqué edge or glow around the figure, no drop shadow, no ground, no floor, no pedestal, no base, no plinth, no rock, no scenery. Generous empty margin on every side; nothing touches the edges of the image. This is a wholly original machine. No logos, brand marks, emblems, badges, insignia, monograms, mascots or symbols anywhere, no letters, no text, no numbers, no numerals on any dial or scale, no signature. No human or animal features: no human face, eyes, mouth, nose, hair or skin; no animal, insect, crab, lobster or bird; no wings. No flags, no national motifs, no clothing.",
+      "usage": {
+        "prompt_tokens": 2524,
+        "completion_tokens": 408,
+        "total_tokens": 2932,
+        "cost": 0.032432,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.032432,
+          "upstream_inference_prompt_cost": 0.020192,
+          "upstream_inference_completions_cost": 0.01224
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 408
+        }
+      }
+    },
+    {
+      "id": "epicycle-scrambling",
+      "kind": "pose",
+      "aspect": "3:4",
+      "status": 200,
+      "cost": 0.041936,
+      "files": [
+        "epicycle-scrambling.png"
+      ],
+      "refs": [
+        "art/machines/epicycle-master.png",
+        "art/scene-ref.png"
+      ],
+      "prompt": "Draw exactly the same machine as the first attached image, which is its approved model sheet. It is the Epicycle: a slender, long-limbed ivory enamel machine with a smooth egg-shaped domed head with one visor slit, brass ball joints, a planetary-gear core behind a round chest window, and a slim jointed brass probe staff. Keep the same construction, proportions, parts, colours and instrument, in the same embroidered tapestry and engraved lithograph style on ivory linen. Draw it once only, in the side view facing right as on the left of the sheet; only the pose changes. The second attached image is a style reference only; do not copy anything drawn in it. Pose: scrambling fast in a deep, low lunge with both soles flat, torso leaning far forward, one long arm reaching far ahead with the probe staff hooked forward, the other arm swept back for balance. Strict side view, facing right, as if moving up a slope that rises to the right. Both feet rest flat on the same invisible level ground line at about 86 percent of the image height: both soles exactly level with each other on that line, no foot raised, nothing at all below that line. Standing height (from the soles to the top of the machine, not counting raised arms, staffs or instruments) about 62 percent of the image height in every pose. One figure only, centred left to right over its feet. Keep it clearly original: no knot, no woven or interlaced loops, no overlapping rings, ribbons or chain links, no hexagonal rosette or blossom shape and no six-fold pattern anywhere, the core is only toothed gear wheels; no black-and-white colour scheme and no green or teal. Lighting: one single soft key light from the upper left. Highlights sit on the upper and left-facing edges, and the lower and right-facing sides are shaded with denser hatching, the same way on every part of the machine. No cast shadow, no glow, no rim light, no second light. The whole machine is enclosed by one continuous thin dark navy outline stitch with no gaps. Outside that outline there is only plain, flat, empty ivory linen: no white or pale edge, halo, sticker border, appliqué edge or glow around the figure, no drop shadow, no ground, no floor, no pedestal, no base, no plinth, no rock, no scenery. Generous empty margin on every side; nothing touches the edges of the image. This is a wholly original machine. No logos, brand marks, emblems, badges, insignia, monograms, mascots or symbols anywhere, no letters, no text, no numbers, no numerals on any dial or scale, no signature. No human or animal features: no human face, eyes, mouth, nose, hair or skin; no animal, insect, crab, lobster or bird; no wings. No flags, no national motifs, no clothing.",
+      "usage": {
+        "prompt_tokens": 2527,
+        "completion_tokens": 724,
+        "total_tokens": 3251,
+        "cost": 0.041936,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.041936,
+          "upstream_inference_prompt_cost": 0.020216,
+          "upstream_inference_completions_cost": 0.02172
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 724
+        }
+      }
+    },
+    {
+      "id": "epicycle-summit",
+      "kind": "pose",
+      "aspect": "3:4",
+      "status": 200,
+      "cost": 0.032432,
+      "files": [
+        "epicycle-summit.png"
+      ],
+      "refs": [
+        "art/machines/epicycle-master.png",
+        "art/scene-ref.png"
+      ],
+      "prompt": "Draw exactly the same machine as the first attached image, which is its approved model sheet. It is the Epicycle: a slender, long-limbed ivory enamel machine with a smooth egg-shaped domed head with one visor slit, brass ball joints, a planetary-gear core behind a round chest window, and a slim jointed brass probe staff. Keep the same construction, proportions, parts, colours and instrument, in the same embroidered tapestry and engraved lithograph style on ivory linen. Draw it once only, in the side view facing right as on the left of the sheet; only the pose changes. The second attached image is a style reference only; do not copy anything drawn in it. Pose: at the summit, standing tall on straight legs with feet side by side, both arms raised, the probe staff held high overhead in one hand, the brass gears of its core bright. Strict side view, facing right, as if moving up a slope that rises to the right. Both feet rest flat on the same invisible level ground line at about 86 percent of the image height: both soles exactly level with each other on that line, no foot raised, nothing at all below that line. Standing height (from the soles to the top of the machine, not counting raised arms, staffs or instruments) about 62 percent of the image height in every pose. One figure only, centred left to right over its feet. Keep it clearly original: no knot, no woven or interlaced loops, no overlapping rings, ribbons or chain links, no hexagonal rosette or blossom shape and no six-fold pattern anywhere, the core is only toothed gear wheels; no black-and-white colour scheme and no green or teal. Lighting: one single soft key light from the upper left. Highlights sit on the upper and left-facing edges, and the lower and right-facing sides are shaded with denser hatching, the same way on every part of the machine. No cast shadow, no glow, no rim light, no second light. The whole machine is enclosed by one continuous thin dark navy outline stitch with no gaps. Outside that outline there is only plain, flat, empty ivory linen: no white or pale edge, halo, sticker border, appliqué edge or glow around the figure, no drop shadow, no ground, no floor, no pedestal, no base, no plinth, no rock, no scenery. Generous empty margin on every side; nothing touches the edges of the image. This is a wholly original machine. No logos, brand marks, emblems, badges, insignia, monograms, mascots or symbols anywhere, no letters, no text, no numbers, no numerals on any dial or scale, no signature. No human or animal features: no human face, eyes, mouth, nose, hair or skin; no animal, insect, crab, lobster or bird; no wings. No flags, no national motifs, no clothing.",
+      "usage": {
+        "prompt_tokens": 2524,
+        "completion_tokens": 408,
+        "total_tokens": 2932,
+        "cost": 0.032432,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.032432,
+          "upstream_inference_prompt_cost": 0.020192,
+          "upstream_inference_completions_cost": 0.01224
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 408
+        }
+      }
+    },
+    {
+      "id": "refractor-standing",
+      "kind": "pose",
+      "aspect": "3:4",
+      "status": 200,
+      "cost": 0.041856,
+      "files": [
+        "refractor-standing.png"
+      ],
+      "refs": [
+        "art/machines/refractor-master.png",
+        "art/scene-ref.png"
+      ],
+      "prompt": "Draw exactly the same machine as the first attached image, which is its approved model sheet. It is the Refractor: a broad, sturdy, low modular machine built from identical deep indigo prism and cube modules with brass edges, a large faceted glacier-blue crystal lens for a head, five matching faceted plates on its back, and a small hand-held prism. Keep the same construction, proportions, parts, colours and instrument, in the same embroidered tapestry and engraved lithograph style on ivory linen. Draw it once only, in the side view facing right as on the left of the sheet; only the pose changes. The second attached image is a style reference only; do not copy anything drawn in it. Pose: standing at rest in a wide, planted stance with feet flat, forearms hanging, the five back plates folded down flat together, the prism held low at its side. Strict side view, facing right, as if moving up a slope that rises to the right. Both feet rest flat on the same invisible level ground line at about 86 percent of the image height: both soles exactly level with each other on that line, no foot raised, nothing at all below that line. Standing height (from the soles to the top of the machine, not counting raised arms, staffs or instruments) about 62 percent of the image height in every pose. One figure only, centred left to right over its feet. Keep it clearly original: never a red, yellow, green and blue colour scheme, no rainbow, no green at all, no four-pointed star or sparkle shape, no starburst, no letter shapes, no antennae and no rounded toy-robot head. Lighting: one single soft key light from the upper left. Highlights sit on the upper and left-facing edges, and the lower and right-facing sides are shaded with denser hatching, the same way on every part of the machine. No cast shadow, no glow, no rim light, no second light. The whole machine is enclosed by one continuous thin dark navy outline stitch with no gaps. Outside that outline there is only plain, flat, empty ivory linen: no white or pale edge, halo, sticker border, appliqué edge or glow around the figure, no drop shadow, no ground, no floor, no pedestal, no base, no plinth, no rock, no scenery. Generous empty margin on every side; nothing touches the edges of the image. This is a wholly original machine. No logos, brand marks, emblems, badges, insignia, monograms, mascots or symbols anywhere, no letters, no text, no numbers, no numerals on any dial or scale, no signature. No human or animal features: no human face, eyes, mouth, nose, hair or skin; no animal, insect, crab, lobster or bird; no wings. No flags, no national motifs, no clothing.",
+      "usage": {
+        "prompt_tokens": 2517,
+        "completion_tokens": 724,
+        "total_tokens": 3241,
+        "cost": 0.041856,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.041856,
+          "upstream_inference_prompt_cost": 0.020136,
+          "upstream_inference_completions_cost": 0.02172
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 724
+        }
+      }
+    },
+    {
+      "id": "refractor-climbing",
+      "kind": "pose",
+      "aspect": "3:4",
+      "status": 200,
+      "cost": 0.032432,
+      "files": [
+        "refractor-climbing.png"
+      ],
+      "refs": [
+        "art/machines/refractor-master.png",
+        "art/scene-ref.png"
+      ],
+      "prompt": "Draw exactly the same machine as the first attached image, which is its approved model sheet. It is the Refractor: a broad, sturdy, low modular machine built from identical deep indigo prism and cube modules with brass edges, a large faceted glacier-blue crystal lens for a head, five matching faceted plates on its back, and a small hand-held prism. Keep the same construction, proportions, parts, colours and instrument, in the same embroidered tapestry and engraved lithograph style on ivory linen. Draw it once only, in the side view facing right as on the left of the sheet; only the pose changes. The second attached image is a style reference only; do not copy anything drawn in it. Pose: climbing with a sturdy, powerful stride to the right, the leading foot flat ahead and the rear foot flat behind, heavy forearms swinging, the five back plates all tilted up at the same angle together. Strict side view, facing right, as if moving up a slope that rises to the right. Both feet rest flat on the same invisible level ground line at about 86 percent of the image height: both soles exactly level with each other on that line, no foot raised, nothing at all below that line. Standing height (from the soles to the top of the machine, not counting raised arms, staffs or instruments) about 62 percent of the image height in every pose. One figure only, centred left to right over its feet. Keep it clearly original: never a red, yellow, green and blue colour scheme, no rainbow, no green at all, no four-pointed star or sparkle shape, no starburst, no letter shapes, no antennae and no rounded toy-robot head. Lighting: one single soft key light from the upper left. Highlights sit on the upper and left-facing edges, and the lower and right-facing sides are shaded with denser hatching, the same way on every part of the machine. No cast shadow, no glow, no rim light, no second light. The whole machine is enclosed by one continuous thin dark navy outline stitch with no gaps. Outside that outline there is only plain, flat, empty ivory linen: no white or pale edge, halo, sticker border, appliqué edge or glow around the figure, no drop shadow, no ground, no floor, no pedestal, no base, no plinth, no rock, no scenery. Generous empty margin on every side; nothing touches the edges of the image. This is a wholly original machine. No logos, brand marks, emblems, badges, insignia, monograms, mascots or symbols anywhere, no letters, no text, no numbers, no numerals on any dial or scale, no signature. No human or animal features: no human face, eyes, mouth, nose, hair or skin; no animal, insect, crab, lobster or bird; no wings. No flags, no national motifs, no clothing.",
+      "usage": {
+        "prompt_tokens": 2524,
+        "completion_tokens": 408,
+        "total_tokens": 2932,
+        "cost": 0.032432,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.032432,
+          "upstream_inference_prompt_cost": 0.020192,
+          "upstream_inference_completions_cost": 0.01224
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 408
+        }
+      }
+    },
+    {
+      "id": "refractor-scrambling",
+      "kind": "pose",
+      "aspect": "3:4",
+      "status": 200,
+      "cost": 0.032376,
+      "files": [
+        "refractor-scrambling.png"
+      ],
+      "refs": [
+        "art/machines/refractor-master.png",
+        "art/scene-ref.png"
+      ],
+      "prompt": "Draw exactly the same machine as the first attached image, which is its approved model sheet. It is the Refractor: a broad, sturdy, low modular machine built from identical deep indigo prism and cube modules with brass edges, a large faceted glacier-blue crystal lens for a head, five matching faceted plates on its back, and a small hand-held prism. Keep the same construction, proportions, parts, colours and instrument, in the same embroidered tapestry and engraved lithograph style on ivory linen. Draw it once only, in the side view facing right as on the left of the sheet; only the pose changes. The second attached image is a style reference only; do not copy anything drawn in it. Pose: scrambling fast, low and wide with knees bent deep and both soles flat, one heavy forearm reaching far ahead, the five back plates folded flat back together for speed. Strict side view, facing right, as if moving up a slope that rises to the right. Both feet rest flat on the same invisible level ground line at about 86 percent of the image height: both soles exactly level with each other on that line, no foot raised, nothing at all below that line. Standing height (from the soles to the top of the machine, not counting raised arms, staffs or instruments) about 62 percent of the image height in every pose. One figure only, centred left to right over its feet. Keep it clearly original: never a red, yellow, green and blue colour scheme, no rainbow, no green at all, no four-pointed star or sparkle shape, no starburst, no letter shapes, no antennae and no rounded toy-robot head. Lighting: one single soft key light from the upper left. Highlights sit on the upper and left-facing edges, and the lower and right-facing sides are shaded with denser hatching, the same way on every part of the machine. No cast shadow, no glow, no rim light, no second light. The whole machine is enclosed by one continuous thin dark navy outline stitch with no gaps. Outside that outline there is only plain, flat, empty ivory linen: no white or pale edge, halo, sticker border, appliqué edge or glow around the figure, no drop shadow, no ground, no floor, no pedestal, no base, no plinth, no rock, no scenery. Generous empty margin on every side; nothing touches the edges of the image. This is a wholly original machine. No logos, brand marks, emblems, badges, insignia, monograms, mascots or symbols anywhere, no letters, no text, no numbers, no numerals on any dial or scale, no signature. No human or animal features: no human face, eyes, mouth, nose, hair or skin; no animal, insect, crab, lobster or bird; no wings. No flags, no national motifs, no clothing.",
+      "usage": {
+        "prompt_tokens": 2517,
+        "completion_tokens": 408,
+        "total_tokens": 2925,
+        "cost": 0.032376,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.032376,
+          "upstream_inference_prompt_cost": 0.020136,
+          "upstream_inference_completions_cost": 0.01224
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 408
+        }
+      }
+    },
+    {
+      "id": "refractor-summit",
+      "kind": "pose",
+      "aspect": "3:4",
+      "status": 200,
+      "cost": 0.032568,
+      "files": [
+        "refractor-summit.png"
+      ],
+      "refs": [
+        "art/machines/refractor-master.png",
+        "art/scene-ref.png"
+      ],
+      "prompt": "Draw exactly the same machine as the first attached image, which is its approved model sheet. It is the Refractor: a broad, sturdy, low modular machine built from identical deep indigo prism and cube modules with brass edges, a large faceted glacier-blue crystal lens for a head, five matching faceted plates on its back, and a small hand-held prism. Keep the same construction, proportions, parts, colours and instrument, in the same embroidered tapestry and engraved lithograph style on ivory linen. Draw it once only, in the side view facing right as on the left of the sheet; only the pose changes. The second attached image is a style reference only; do not copy anything drawn in it. Pose: at the summit, standing upright with feet flat, the prism raised high overhead in one hand catching the light, a narrow band of refracted thread colour in cornflower, ivory, brass and copper falling from it to one side only, the five back plates fanned open in unison. Strict side view, facing right, as if moving up a slope that rises to the right. Both feet rest flat on the same invisible level ground line at about 86 percent of the image height: both soles exactly level with each other on that line, no foot raised, nothing at all below that line. Standing height (from the soles to the top of the machine, not counting raised arms, staffs or instruments) about 62 percent of the image height in every pose. One figure only, centred left to right over its feet. Keep it clearly original: never a red, yellow, green and blue colour scheme, no rainbow, no green at all, no four-pointed star or sparkle shape, no starburst, no letter shapes, no antennae and no rounded toy-robot head. Lighting: one single soft key light from the upper left. Highlights sit on the upper and left-facing edges, and the lower and right-facing sides are shaded with denser hatching, the same way on every part of the machine. No cast shadow, no glow, no rim light, no second light. The whole machine is enclosed by one continuous thin dark navy outline stitch with no gaps. Outside that outline there is only plain, flat, empty ivory linen: no white or pale edge, halo, sticker border, appliqué edge or glow around the figure, no drop shadow, no ground, no floor, no pedestal, no base, no plinth, no rock, no scenery. Generous empty margin on every side; nothing touches the edges of the image. This is a wholly original machine. No logos, brand marks, emblems, badges, insignia, monograms, mascots or symbols anywhere, no letters, no text, no numbers, no numerals on any dial or scale, no signature. No human or animal features: no human face, eyes, mouth, nose, hair or skin; no animal, insect, crab, lobster or bird; no wings. No flags, no national motifs, no clothing.",
+      "usage": {
+        "prompt_tokens": 2541,
+        "completion_tokens": 408,
+        "total_tokens": 2949,
+        "cost": 0.032568,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.032568,
+          "upstream_inference_prompt_cost": 0.020328,
+          "upstream_inference_completions_cost": 0.01224
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 408
+        }
+      }
+    }
+  ],
+  "ran_at": "2026-12-23T08:09:25.764Z"
+}
