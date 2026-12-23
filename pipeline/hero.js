@@ -1012,7 +1012,14 @@ function standingsTable(list, r, previous) {
   const providers = [...new Set(list.map(c => c.provider))];
   const key = providers.map(p => {
     const ex = exMap.get(list.find(c => c.provider === p && exMap.has(c.id))?.id);
-    return `<span><i style="background:${charFor(p).jacket}" aria-hidden="true"></i>${esc(p.replace(/ \(.*\)$/, ''))}${ex ? ` · ${esc(ex.name)}` : ''}</span>`;
+    const label = `<i style="background:${charFor(p).jacket}" aria-hidden="true"></i>${esc(p.replace(/ \(.*\)$/, ''))}${ex ? ` · ${esc(ex.name)}` : ''}`;
+    const about = ex && Object.values(EXPLORERS?.families || {}).find(f => f.family === ex.family)?.about;
+    // A named explorer opens a short note: what the instrument is, how ours is
+    // drawn, and why companies get characters at all. <details> works with a
+    // tap, a click or the keyboard, with no script.
+    return about
+      ? `<details class="ah-ex"><summary>${label}</summary><div class="ah-exnote"><b>${esc(ex.name.replace(/^the /, 'The '))}.</b> ${esc(about.what)} ${esc(about.drawn)}${EXPLORERS.why ? ` ${esc(EXPLORERS.why)}` : ''}</div></details>`
+      : `<span>${label}</span>`;
   }).join('');
   return `<table class="ah-table">
 <caption>Standings · top ${list.length}</caption>
@@ -1022,7 +1029,7 @@ function standingsTable(list, r, previous) {
 ${rows}
 </tbody>
 </table>
-<p class="ah-key">${key}</p>
+<div class="ah-key">${key}</div>
 <p class="ah-explain">${esc(T.explainer)}${since ? ` 7-day = places gained (▲) or lost (▼) since ${esc(since)}.` : ''}</p>`;
 }
 

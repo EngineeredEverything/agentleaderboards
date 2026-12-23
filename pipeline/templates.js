@@ -162,6 +162,10 @@ section{margin-top:8px}
 .ah-up{color:#1f5c34;font-weight:800}.ah-dn{color:#9e2f1a;font-weight:800}.ah-mv{color:#3d4556}
 .ah-key{display:flex;flex-wrap:wrap;gap:2px 14px;margin:10px 0 0;font-size:13px;color:#2b3447}
 .ah-key i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
+.ah-ex[open]{flex-basis:100%}.ah-ex summary{cursor:pointer;list-style:none;text-decoration:underline dotted #4f5666;text-underline-offset:3px}.ah-ex summary::-webkit-details-marker{display:none}
+.ah-ex summary::after{content:" ⓘ";font-size:11px;color:#4f5666}.ah-ex[open] summary{color:#1c2940;font-weight:700}
+.ah-ex summary:focus-visible{outline:2px solid #d4442b;outline-offset:2px;border-radius:2px}
+.ah-exnote{margin:6px 0 4px;padding:8px 10px;border-left:3px solid #a3501f;background:rgba(255,255,255,.45);font-size:13px;line-height:1.45;color:#1c2940}
 .ah-explain{margin:6px 0 0;font-size:13.5px;line-height:1.45;color:#2b3447}
 .ah-facts{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px 18px;margin:6px 2px 2px;padding:9px 0 2px;border-top:1px solid #1c2940}
 .ah-facts dt{font-size:11.5px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#3d4556}
