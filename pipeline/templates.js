@@ -192,6 +192,7 @@ return asc?c:-c;}).forEach(function(r){tb.appendChild(r);});});});`;
 function layout(title, desc, active, body, data, canonicalPath, extraHead = '') {
   const nav = [
     ['index.html', 'Models', 'models'],
+    ['ask.html', 'Ask', 'ask'],
     ['router.html', 'Which model?', 'router'],
     ['frameworks.html', 'Agent Frameworks', 'frameworks'],
     ['methodology.html', 'Methodology', 'methodology'],

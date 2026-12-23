@@ -53,7 +53,7 @@ function askPage(data) {
 <script src="/js/ask.js" defer></script>`;
   return layout('Ask which AI model to use — AgentLeaderboards',
     'Ask in plain words which AI model is best for a task, at what price. Answers come only from measured leaderboard data, with sources.',
-    'router', body, data, 'ask.html', `\n<style>${CSS}</style>`);
+    'ask', body, data, 'ask.html', `\n<style>${CSS}</style>`);
 }
 
 module.exports = { askPage, EXAMPLES };
