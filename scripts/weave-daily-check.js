@@ -6,6 +6,7 @@
 // Exit 0 = every overlapping day identical (or nothing to compare), 1 = a day changed.
 const fs = require('fs');
 const path = require('path');
+const W = require('../pipeline/weave-data');
 
 const [prevDir, nextDir] = process.argv.slice(2);
 if (!prevDir || !nextDir) { console.error('usage: weave-daily-check.js <yesterday-dir> <today-dir>'); process.exit(2); }
@@ -16,8 +17,10 @@ for (const f of fs.readdirSync(nextDir).filter(n => /-observations\.json$/.test(
   const prevFile = path.join(prevDir, f);
   if (!fs.existsSync(prevFile)) continue;
   files++;
-  const prev = JSON.parse(fs.readFileSync(prevFile, 'utf8'));
-  const next = JSON.parse(fs.readFileSync(path.join(nextDir, f), 'utf8'));
+  // Compare methodology versions the way the renderer reads them, so an export
+  // made with older hashing (scale wording) doesn't read as a changed day.
+  const prev = W.canonicalMethods(JSON.parse(fs.readFileSync(prevFile, 'utf8')));
+  const next = W.canonicalMethods(JSON.parse(fs.readFileSync(path.join(nextDir, f), 'utf8')));
   const byDate = new Map((prev.days || []).map(d => [d.date, d]));
   for (const d of next.days || []) {
     const old = byDate.get(d.date);
