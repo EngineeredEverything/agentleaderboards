@@ -200,7 +200,7 @@ function modelPairPage(d, a, b) {
 </div></header>
 <div class="wrap">
 <section><h2>Rank on each task board</h2>
-<p class="sub">Rank among models with a published score on that board; in brackets is the gap to that board's leader: points of Arena's agent score behind on agent boards, the chance of winning a head-to-head vote against the leader on the others (50% = a tie). Bold marks the higher rank.</p>
+<p class="sub">Rank among models with a published score on that board; in brackets is the gap to that board's leader: points of Arena's agent score behind on agent boards, the chance of winning a head-to-head vote against the leader on the others (50% = even odds). Bold marks the higher rank.</p>
 <div class="tablewrap"><table><thead><tr><th class="sort">Task</th><th class="r sort">${esc(a.name)}</th><th class="r sort">${esc(b.name)}</th></tr></thead><tbody>${rows}</tbody></table></div></section>
 <section><h2>Price and specs</h2>
 <div class="tablewrap"><table><thead><tr><th></th><th class="r">${esc(a.name)}</th><th class="r">${esc(b.name)}</th></tr></thead><tbody>${facts}</tbody></table></div>
@@ -363,6 +363,7 @@ function buildChanges(d, root) {
   const body = `
 <header class="hero"><div class="wrap"><h1>What moved in AI model and agent rankings</h1>
 <p class="sub">New leaders, big climbers, new models and price changes, worked out automatically from our daily snapshots. Free to quote with a link.</p>
+<p class="sub">A rank change is a change in ordering, not in capability: a model can move because others moved, and a gap to the leader describes that day's standings only.</p>
 <p class="stamp">Updated <b>${esc(day(d.generated_at))}</b></p></div></header>
 <div class="wrap">${changesSection('This week', week)}${changesSection('This month', month)}
 <div class="card note">Also as JSON: <a href="/api/v1/changes.json">/api/v1/changes.json</a>.</div></div>`;

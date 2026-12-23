@@ -137,19 +137,19 @@ function buildTask(task, boards, models, matcher, sources) {
 
   // The two board types use different scales, and pretending otherwise would be
   // the kind of invented composite this site exists to avoid. Elo boards report a
-  // head-to-head win probability where 0.50 is a DEAD TIE and is the ceiling;
+  // head-to-head win probability where 0.50 is even odds and is the ceiling;
   // agent boards report a gap in score points (see standing.js).
   const parity = isElo ? 0.5 : 1.0;
   const kind = isElo ? 'elo' : 'agent';
   const rules = standing.RULES[kind];
   const retentionWord = isElo
-    ? 'the probability it beats the board leader in a head-to-head human vote — 0.50 means a dead tie and is the best possible value'
-    : "its Arena agent score divided by the leader's score. The agent score is an effect relative to the average model (0 = average, negative = below average), so this ratio is the share of the leader's edge over the average model, not a strength: it is 1.0 for the leader, 0 for an average model and negative below average. Only differences between scores are directly comparable; use score_points_behind_leader for the gap and tier_vs_leader for whether a model is statistically tied with the leader";
+    ? 'the probability it beats the board leader in a head-to-head human vote — 0.50 means even odds (equal ratings) and is the best possible value'
+    : "its Arena agent score divided by the leader's score. The agent score is an effect relative to the average model (0 = average, negative = below average), so this ratio is the share of the leader's edge over the average model, not a strength: it is 1.0 for the leader, 0 for an average model and negative below average. Only differences between scores are directly comparable; use score_points_behind_leader for the gap and tier_vs_leader for whether a model's 95% interval overlaps the leader's";
 
   const cheapest = [...entries].sort((a, b) => a.price.blended_per_mtok - b.price.blended_per_mtok)[0];
   // Cheapest model at or above a tier. Elo tiers are the long-standing 90% / 60%
   // of parity on the win probability; agent tiers come from the confidence
-  // intervals Arena publishes (tied with the leader / measurably above average).
+  // intervals Arena publishes (interval overlaps the leader's / measurably above average).
   const cheapestAtLeast = (floor, extra = () => true) => [...entries]
     .filter(e => standing.atLeast(e.capability.tier_vs_leader, floor) && extra(e))
     .sort((a, b) => a.price.blended_per_mtok - b.price.blended_per_mtok)[0] || null;
@@ -174,6 +174,9 @@ function buildTask(task, boards, models, matcher, sources) {
   const budget = cheapestAtLeast('budget_tier');
   const agentReady = cheapestAtLeast('near_parity', e => e.tool_calling) || entries.filter(e => e.tool_calling)[0];
   const gap = (e) => standing.phrase(e, board, e === top);
+  // How the near-parity rule reads in a pick's "why", by board type.
+  const nearWhy = isElo ? `close to the leader (${rules.near_parity})`
+    : "with a 95% interval that overlaps the leader's, so this data can't separate it from the leader (overlap is not proof that they are equal)";
   const cheapestWhy = `Lowest blended price of any model we track with a score on this board (${gap(cheapest)}${!isElo && cheapest.capability.score < 0 ? ', and below the average model' : ''}). Check that before using it for hard work.`;
 
   return {
@@ -208,27 +211,31 @@ function buildTask(task, boards, models, matcher, sources) {
     standing: {
       kind,
       display: isElo ? 'win_prob_vs_leader' : 'score_points_behind_leader',
-      unit: isElo ? 'head-to-head win chance against the leader (0.50 = dead tie)' : 'agent score points behind the leader (score x 100)',
+      unit: isElo ? 'head-to-head win chance against the leader (0.50 = even odds)' : 'agent score points behind the leader (score x 100)',
       meaning: standing.MEANING[kind],
       tiers: {
         field: 'tier_vs_leader',
         values: standing.TIERS,
         near_parity: rules.near_parity,
         budget_tier: rules.budget_tier,
+        labels: standing.LABELS[kind],
+        meaning: standing.TIER_MEANING,
       },
+      // Distance behind the leader describes today's standings only.
+      limits: "Points behind the leader (or win chance against it) describe today's standings only. The leader always reads 0, so this number can't show whether models got better in absolute terms over time, and a rank history is an ordering, not a measure of capability.",
     },
     picks: {
       best_capability: pick(top, 'Highest measured capability on this board, price ignored.'),
       best_value: pick(value, value && value.id !== top.id
-        ? `Near-parity pick: the cheapest model at near-parity with the leader (${rules.near_parity}). About ${savings(value)}% cheaper than the leader; ${gap(value)}.`
-        : `No cheaper model qualifies as near-parity (${rules.near_parity}), so the leader is also the value pick.`),
+        ? `${isElo ? 'Near-parity' : 'Overlap'} pick: the cheapest model ${nearWhy}. About ${savings(value)}% cheaper than the leader; ${gap(value)}.`
+        : `No cheaper model qualifies (${rules.near_parity}), so the leader is also the value pick.`),
       budget: pick(budget, budget && budget.id !== top.id
         ? `Budget pick: the cheapest model in the budget tier or better (budget tier: ${rules.budget_tier}). About ${savings(budget)}% cheaper than the leader; ${gap(budget)}.`
         : `No cheaper model reaches the budget tier (${rules.budget_tier}) on this board.`),
       cheapest_tracked: pick(cheapest, cheapestWhy),
       best_for_agents: pick(agentReady, agentReady && standing.atLeast(agentReady.capability.tier_vs_leader, 'near_parity')
-        ? `Cheapest model with native tool calling (required by agent frameworks) at near-parity with the leader (${rules.near_parity}).`
-        : 'No model with native tool calling is at near-parity with the leader, so this is the highest-scoring model with tool calling.'),
+        ? `Cheapest model with native tool calling (required by agent frameworks) that is the leader or one ${nearWhy}.`
+        : `No model with native tool calling qualifies (${rules.near_parity}), so this is the highest-scoring model with tool calling.`),
     },
     pareto_frontier: entries.filter(e => e.pareto).map(e => e.id),
     models: entries,
