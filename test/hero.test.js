@@ -164,4 +164,12 @@ test('site uses the brand tokens, not the old GitHub-style palette', () => {
   assert.match(src, /<img src="\/icon-192.png"/);
 });
 
+test('each named explorer in the legend opens a short note (no script needed)', () => {
+  const html = hero.heroInline(d, 'agentic', null);
+  const notes = [...html.matchAll(/<details class="ah-ex"><summary>[\s\S]*?<\/summary><div class="ah-exnote">([\s\S]*?)<\/div><\/details>/g)];
+  assert.ok(notes.length >= 1, 'legend notes');
+  for (const [, t] of notes) { assert.match(t, /not company mascots/); assert.ok(t.length < 900); }
+  assert.ok(!/<p class="ah-key">/.test(html), 'legend is a div, so block notes are valid HTML');
+});
+
 console.log(`\n${passed} hero checks passed.`);
