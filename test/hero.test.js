@@ -157,4 +157,19 @@ test('every explorer carries its name label (data-tip and a no-JS <title>)', () 
   assert.match(html, /class="ah-tip"/);
 });
 
+test('site uses the brand tokens, not the old GitHub-style palette', () => {
+  const src = require('fs').readFileSync(require('path').join(__dirname, '../pipeline/templates.js'), 'utf8');
+  assert.match(src, /--bg:#0e1729/); assert.match(src, /--bg:#f4ecdc/); assert.match(src, /--serif:/);
+  for (const old of ['#0d1117', '#58a6ff', '#f0b429', '#0969da', '🏆']) assert.ok(!src.includes(old), old);
+  assert.match(src, /<img src="\/icon-192.png"/);
+});
+
+test('each named explorer in the legend opens a short note (no script needed)', () => {
+  const html = hero.heroInline(d, 'agentic', null);
+  const notes = [...html.matchAll(/<details class="ah-ex"><summary>[\s\S]*?<\/summary><div class="ah-exnote">([\s\S]*?)<\/div><\/details>/g)];
+  assert.ok(notes.length >= 1, 'legend notes');
+  for (const [, t] of notes) { assert.match(t, /not company mascots/); assert.ok(t.length < 900); }
+  assert.ok(!/<p class="ah-key">/.test(html), 'legend is a div, so block notes are valid HTML');
+});
+
 console.log(`\n${passed} hero checks passed.`);

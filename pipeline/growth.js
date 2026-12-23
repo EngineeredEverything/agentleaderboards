@@ -45,14 +45,14 @@ function badgeSvg(label, value, color, title) {
 <title>${esc(title || `${label}: ${value}`)}</title>
 <linearGradient id="s" x2="0" y2="100%"><stop offset="0" stop-color="#bbb" stop-opacity=".1"/><stop offset="1" stop-opacity=".1"/></linearGradient>
 <clipPath id="r"><rect width="${w}" height="20" rx="3" fill="#fff"/></clipPath>
-<g clip-path="url(#r)"><rect width="${lw}" height="20" fill="#24292f"/><rect x="${lw}" width="${vw}" height="20" fill="${color}"/><rect width="${w}" height="20" fill="url(#s)"/></g>
+<g clip-path="url(#r)"><rect width="${lw}" height="20" fill="#0e1729"/><rect x="${lw}" width="${vw}" height="20" fill="${color}"/><rect width="${w}" height="20" fill="url(#s)"/></g>
 <g fill="#fff" text-anchor="middle" font-family="Verdana,Geneva,DejaVu Sans,sans-serif" font-size="11">
 <text x="${lw / 2}" y="15" fill="#010101" fill-opacity=".3">${esc(label)}</text><text x="${lw / 2}" y="14">${esc(label)}</text>
 <text x="${lw + vw / 2}" y="15" fill="#010101" fill-opacity=".3">${esc(value)}</text><text x="${lw + vw / 2}" y="14">${esc(value)}</text>
 </g></svg>`;
 }
 
-const rankColor = n => n === 1 ? '#c69026' : n <= 3 ? '#2da44e' : n <= 10 ? '#0969da' : '#6e7781';
+const rankColor = n => n === 1 ? '#a3501f' : n <= 3 ? '#276b3f' : n <= 10 ? '#2a4d8a' : '#5a6170';
 const BADGE_LABEL = 'AgentLeaderboards';
 
 /**

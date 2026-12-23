@@ -24,15 +24,23 @@ const VS_NOTE = '“Pts behind #1” (agent boards) is the gap to the leader in 
 const modelLink = m => `<a href="/model/${modelSlug(m.id)}.html" data-model="${esc(m.id)}">${esc(m.name)}</a>`;
 
 const CSS = `
-:root{--bg:#0d1117;--panel:#161b22;--panel2:#1c2330;--border:#2d333b;--text:#e6edf3;--muted:#8b949e;--accent:#f0b429;--accent2:#58a6ff;--good:#3fb950}
-@media (prefers-color-scheme: light){:root{--bg:#f6f8fa;--panel:#ffffff;--panel2:#eef1f4;--border:#d0d7de;--text:#1f2328;--muted:#57606a;--accent:#9a6700;--accent2:#0969da;--good:#1a7f37}}
+/* Brand tokens: the Woven Atlas identity (docs/BRAND.md). Night atlas (navy
+   ink, linen text, copper) by default; linen paper in light mode. Every colour
+   on the site comes from these, so pages stay consistent. */
+:root{--bg:#0e1729;--panel:#152038;--panel2:#1c2944;--border:#2e3d5e;--text:#f2e8d5;--muted:#b7b1a3;--accent:#e2925a;--accent2:#9cbcec;--good:#76c793;--warn:#e8735a;--hl:rgba(226,146,90,.09);
+--serif:'Iowan Old Style','Palatino Linotype',Palatino,'Book Antiqua',Georgia,serif;--sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--mono:ui-monospace,SFMono-Regular,Menlo,monospace;color-scheme:dark}
+@media (prefers-color-scheme: light){:root{--bg:#f4ecdc;--panel:#fbf7ee;--panel2:#efe5d0;--border:#d6c7a6;--text:#1c2940;--muted:#4f5666;--accent:#a3501f;--accent2:#2a4d8a;--good:#276b3f;--warn:#b3371f;--hl:rgba(163,80,31,.07);color-scheme:light}
+body{background-image:url(/art/scene/linen.webp);background-size:256px 256px}}
 *{box-sizing:border-box;margin:0;padding:0}
-body{background:var(--bg);color:var(--text);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{background-color:var(--bg);color:var(--text);font:16px/1.6 var(--sans)}
+h1,h2,h3{font-family:var(--serif);font-weight:700;letter-spacing:-.005em}
+::selection{background:var(--accent);color:var(--bg)}
 a{color:var(--accent2);text-decoration:none}a:hover{text-decoration:underline}
 .wrap{max-width:1150px;margin:0 auto;padding:0 20px}
 nav{position:sticky;top:0;background:var(--panel);border-bottom:1px solid var(--border);z-index:10}
 nav .wrap{display:flex;align-items:center;gap:22px;padding:13px 20px;flex-wrap:wrap}
-nav .logo{font-weight:700;font-size:1.1rem;color:var(--text)}nav .logo span{color:var(--accent)}
+nav .logo{display:inline-flex;align-items:center;gap:9px;font-family:var(--serif);font-size:1.2rem;color:var(--text)}nav .logo span{color:var(--accent)}nav .logo img{width:30px;height:30px;border-radius:7px;display:block}nav .logo:hover{text-decoration:none}
+nav{border-bottom:2px solid var(--accent)}
 nav a.item{color:var(--muted);font-size:.95rem}nav a.item.on,nav a.item:hover{color:var(--text);text-decoration:none}
 header.hero{padding:52px 0 34px;border-bottom:1px solid var(--border)}
 h1{font-size:2rem;line-height:1.25;margin-bottom:12px}
@@ -59,13 +67,13 @@ td.r,th.r{text-align:right}
 .card.note{border-left:3px solid var(--accent)}
 .card.spot{border:1px solid var(--accent);background:linear-gradient(160deg,var(--panel) 60%,var(--panel2))}
 .card.spot h3{margin-top:0}.card.spot .pill{color:var(--accent);border:1px solid var(--accent);border-radius:12px;padding:1px 10px;font-size:.75rem;vertical-align:middle}
-tr.spotrow td{background:rgba(240,180,41,.06)}
+tr.spotrow td{background:var(--hl)}
 .btn{display:inline-block;margin:10px 12px 0 0;padding:7px 16px;border-radius:7px;border:1px solid var(--accent);color:var(--accent);font-weight:600;font-size:.9rem}
 .btn:hover{text-decoration:none;background:var(--accent);color:var(--bg)}
 .card.aff h3{margin-top:0}
 .aff-badge{display:inline-block;padding:1px 8px;border-radius:10px;font-size:.72rem;font-weight:600;border:1px solid var(--muted);color:var(--muted);vertical-align:middle;margin-left:6px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px;margin-top:14px}
-code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.87em;background:var(--panel2);border-radius:5px}
+code,pre{font-family:var(--mono);font-size:.87em;background:var(--panel2);border-radius:5px}
 code{padding:2px 6px}
 pre{padding:14px;overflow-x:auto;border:1px solid var(--border);margin-top:8px}
 pre code{background:none;padding:0}
@@ -154,6 +162,10 @@ section{margin-top:8px}
 .ah-up{color:#1f5c34;font-weight:800}.ah-dn{color:#9e2f1a;font-weight:800}.ah-mv{color:#3d4556}
 .ah-key{display:flex;flex-wrap:wrap;gap:2px 14px;margin:10px 0 0;font-size:13px;color:#2b3447}
 .ah-key i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
+.ah-ex[open]{flex-basis:100%}.ah-ex summary{cursor:pointer;list-style:none;text-decoration:underline dotted #4f5666;text-underline-offset:3px}.ah-ex summary::-webkit-details-marker{display:none}
+.ah-ex summary::after{content:" ⓘ";font-size:11px;color:#4f5666}.ah-ex[open] summary{color:#1c2940;font-weight:700}
+.ah-ex summary:focus-visible{outline:2px solid #d4442b;outline-offset:2px;border-radius:2px}
+.ah-exnote{margin:6px 0 4px;padding:8px 10px;border-left:3px solid #a3501f;background:rgba(255,255,255,.45);font-size:13px;line-height:1.45;color:#1c2940}
 .ah-explain{margin:6px 0 0;font-size:13.5px;line-height:1.45;color:#2b3447}
 .ah-facts{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px 18px;margin:6px 2px 2px;padding:9px 0 2px;border-top:1px solid #1c2940}
 .ah-facts dt{font-size:11.5px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#3d4556}
@@ -196,7 +208,9 @@ function layout(title, desc, active, body, data, canonicalPath, extraHead = '') 
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(desc)}">
-<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="canonical" href="${esc(url)}">
 <link rel="alternate" type="text/markdown" href="https://agentleaderboards.com/leaderboard.md">
 <meta property="og:title" content="${esc(title)}">
@@ -212,11 +226,12 @@ function layout(title, desc, active, body, data, canonicalPath, extraHead = '') 
 <meta name="twitter:image" content="https://agentleaderboards.com/og.png">
 <meta name="twitter:title" content="${esc(title)}">
 <meta name="twitter:description" content="${esc(desc)}">${extraHead}
+<meta name="theme-color" content="#0e1729">
 <meta name="robots" content="index,follow,max-snippet:-1,max-image-preview:large">
 <style>${CSS}</style>
 </head>
 <body>
-<nav><div class="wrap"><a class="logo" href="/">🏆 Agent<span>Leaderboards</span></a>${nav}<a class="item" href="/llms.txt">llms.txt</a></div></nav>
+<nav><div class="wrap"><a class="logo" href="/"><img src="/icon-192.png" alt="" width="30" height="30"><b>Agent<span>Leaderboards</span></b></a>${nav}<a class="item" href="/llms.txt">llms.txt</a></div></nav>
 <main id="main">
 ${body}
 </main>
@@ -689,7 +704,7 @@ function breadcrumbLd(trail) {
     itemListElement: trail.map(([name, p], i) => ({ '@type': 'ListItem', position: i + 1, name, item: `https://agentleaderboards.com/${p}` })) });
 }
 function siteLd(d) {
-  const org = { '@type': 'Organization', '@id': 'https://agentleaderboards.com/#org', name: 'AgentLeaderboards', url: 'https://agentleaderboards.com/', logo: 'https://agentleaderboards.com/favicon.svg' };
+  const org = { '@type': 'Organization', '@id': 'https://agentleaderboards.com/#org', name: 'AgentLeaderboards', url: 'https://agentleaderboards.com/', logo: 'https://agentleaderboards.com/icon-512.png' };
   return ldScript({ '@context': 'https://schema.org', '@graph': [
     org,
     { '@type': 'WebSite', '@id': 'https://agentleaderboards.com/#site', name: 'AgentLeaderboards', url: 'https://agentleaderboards.com/', publisher: { '@id': org['@id'] } },
@@ -735,11 +750,11 @@ function embedWidget(d, r, n = 10) {
 <title>${esc(r.label)} — AgentLeaderboards</title>
 <meta name="robots" content="noindex">
 <style>
-:root{--bg:#fff;--fg:#1f2328;--mut:#57606a;--bd:#d0d7de;--acc:#0969da}
-@media (prefers-color-scheme:dark){:root{--bg:#0d1117;--fg:#e6edf3;--mut:#8b949e;--bd:#2d333b;--acc:#58a6ff}}
+:root{--bg:#fbf7ee;--fg:#1c2940;--mut:#4f5666;--bd:#d6c7a6;--acc:#a3501f}
+@media (prefers-color-scheme:dark){:root{--bg:#0e1729;--fg:#f2e8d5;--mut:#b7b1a3;--bd:#2e3d5e;--acc:#e2925a}}
 *{box-sizing:border-box;margin:0;padding:0}
 body{background:var(--bg);color:var(--fg);font:13px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:10px}
-h1{font-size:.95rem;margin-bottom:2px}
+h1{font-size:.95rem;margin-bottom:2px;font-family:'Iowan Old Style','Palatino Linotype',Palatino,Georgia,serif}
 .sub{color:var(--mut);font-size:.75rem;margin-bottom:8px}
 table{width:100%;border-collapse:collapse}
 th,td{padding:5px 6px;border-bottom:1px solid var(--bd);text-align:left}
