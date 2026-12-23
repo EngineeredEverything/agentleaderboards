@@ -230,7 +230,8 @@ const STYLE = `
 .ah-cross{fill:none;stroke:${P.vermilion};stroke-width:1.4;stroke-linecap:round}
 .ah-ghost{fill:none;stroke:${P.snow};stroke-width:1.3;stroke-dasharray:2 2;opacity:.75}
 a.ah-hit{cursor:pointer}a.ah-hit:focus{outline:none}a.ah-hit:hover .ah-focus{stroke:${P.vermilion};stroke-width:2.5}a.ah-hit:focus-visible .ah-focus,a.ah-hit.ah-on .ah-focus{stroke:${P.vermilion};stroke-width:2.5}
-.ah-focus{fill:none;stroke:transparent;pointer-events:all}`;
+.ah-focus{fill:none;stroke:transparent;pointer-events:all}
+.ah-flag{transform-box:fill-box;transform-origin:50% 100%}`;
 
 // ---------- helpers ----------
 
@@ -664,6 +665,22 @@ function artScene(list, L, uid) {
     return `<path class="ah-trail" d="M${f1(ox)},${f1(oy)} L${f1(ridgeX(it.y) + 2 * S)},${f1(it.y)}"/><circle cx="${f1(ox)}" cy="${f1(oy)}" r="${f1(r)}" fill="${P.paper}" stroke="${P.vermilionInk}" stroke-width="1.2"/><circle cx="${f1(ox)}" cy="${f1(oy)}" r="${f1(r * 0.35)}" fill="${P.vermilionInk}"/>`;
   }).join('');
 
+  // ----- motion: how each explorer got here since the comparison snapshot -----
+  // Only what the data says moved: a climb, a step down, a new #1 (summit) or
+  // a model new this month with no earlier place (arrive). The page animates
+  // from the old spot to today's, once; otherwise the explorers stand still.
+  const motionOf = (it) => {
+    const c = it.c;
+    if (!c.compared) return null;
+    if (c.oldRank == null) return c.isNew ? { kind: 'arrive', dx: 0, dy: 0 } : null;
+    if (c.oldStrength == null) return null;
+    const oy = yOf(c.oldStrength);
+    const dy = oy - it.y, dx = ridgeX(oy) - ridgeX(it.y);
+    if (Math.abs(dy) < 2.5 && c.oldRank === c.rank) return null;
+    const kind = it.i === 0 && c.oldRank !== 1 ? 'summit' : dy > 0 ? 'climb' : 'descend';
+    return { kind, dx: Math.round(dx * 10) / 10, dy: Math.round(dy * 10) / 10 };
+  };
+
   // ----- figures, shadows, badges -----
   const figures = items.map(it => {
     const { c, i, fg, sc } = it;
@@ -683,7 +700,9 @@ function artScene(list, L, uid) {
       ? `<ellipse cx="${f1(lx)}" cy="${f1(ly)}" rx="${f1(fg.w * 0.55)}" ry="${f1(fg.h * 0.56)}" fill="${P.navy}" fill-opacity=".2" filter="url(#${uid}-glow)"/>`
       : `<ellipse cx="${f1(lx)}" cy="${f1(ly)}" rx="${f1(fg.w * 0.62)}" ry="${f1(fg.h * 0.6)}" fill="${P.paper}" fill-opacity=".74" filter="url(#${uid}-glow)"/>`;
     const tip = `#${i + 1} ${c.name} · ${c.behind ?? ''}`.replace(/ · $/, '');
-    return `<a class="ah-hit" href="${href(c, false)}" data-model="${esc(c.id)}" data-tip="${esc(tip)}" data-explorer="${esc(fg.ex ? fg.ex.family : 'cast')}" data-pose="${fg.pose}" data-on="${it.on}" tabindex="-1" aria-hidden="true"><title>${esc(tip)}</title><g transform="translate(${f1(it.x)},${f1(it.y)}) scale(${Math.round(sc * 1000) / 1000})">${glow}${shadow}<g filter="url(#${uid}-${pale ? 'rim2' : 'rim'})">${figureImage(fg)}</g>${focus}</g></a>`;
+    const mv = motionOf(it);
+    const mvAttr = mv ? ` data-mv="${mv.kind}" data-dx="${mv.dx}" data-dy="${mv.dy}"` : '';
+    return `<a class="ah-hit" href="${href(c, false)}" data-model="${esc(c.id)}" data-tip="${esc(tip)}" data-explorer="${esc(fg.ex ? fg.ex.family : 'cast')}" data-pose="${fg.pose}" data-on="${it.on}"${mvAttr} tabindex="-1" aria-hidden="true"><title>${esc(tip)}</title><g class="ah-mo"><g transform="translate(${f1(it.x)},${f1(it.y)}) scale(${Math.round(sc * 1000) / 1000})">${glow}${shadow}<g filter="url(#${uid}-${pale ? 'rim2' : 'rim'})">${figureImage(fg)}</g>${focus}</g></g></a>`;
   }).reverse().join('\n');
 
   // Flag on the summit, clear of the leader's own drawing.
@@ -722,7 +741,7 @@ function artScene(list, L, uid) {
       const dashes = Array.from({ length: v.dashes }, (_, k) => `<path d="M${f1(x - bandW / 2 + 3 * S + k * 3.6 * S)},${f1(by + bandH / 2)} h${f1(2 * S)}" stroke="${P.navy}" stroke-width="${f1(1.1 * S)}"/>`).join('');
       band = `<rect x="${f1(x - bandW / 2)}" y="${f1(by)}" width="${f1(bandW)}" height="${f1(bandH)}" rx="1" fill="${v.hex}" stroke="${P.navy}" stroke-width=".7"/>${dashes}`;
     }
-    return badge(x, y, it.i + 1, br) + band;
+    return `<g class="ah-bdg" data-for="${esc(it.c.id)}">${badge(x, y, it.i + 1, br)}${band}</g>`;
   }).join('');
 
   // ----- layers -----
@@ -756,7 +775,7 @@ ${summit}${snowHolds}
 ${gauge}${ticks.join('')}
 ${trails}
 ${whiskers.join('')}
-${flag}
+<g class="ah-flag">${flag}</g>
 </g>
 ${figures}
 <g aria-hidden="true" pointer-events="none">${badgeSvg}</g>`;
@@ -959,6 +978,7 @@ function boardClimbers(d, task, previous) {
         vs: standing.short(m, r, i === 0), vsText: standing.phrase(m, r, i === 0), behind: standing.tableCell(m, r, i === 0),
         price: m.price?.blended_per_mtok ?? null,
         move: j >= 0 ? j - i : 0, oldRank: j >= 0 ? j + 1 : null, isNew: !!isNew, isValue: m.id === valueId && i > 0,
+        compared: !!old,
       };
     });
 }
@@ -1054,6 +1074,35 @@ var tb=document.querySelector('.ah-table');if(tb){tb.addEventListener('pointerov
 tb.addEventListener('pointerleave',hide);tb.addEventListener('focusin',function(e){var l=e.target.closest('a[data-model]');if(l)show(fig(l.getAttribute('data-model')))});tb.addEventListener('focusout',hide)}
 addEventListener('resize',hide)})();`;
 
+/**
+ * Motion: explorers move only when the standings changed since the comparison
+ * snapshot. Each one with data-mv walks from its old spot to today's (climb in
+ * short steps, descend more slowly, a new #1 raises the flag, a new model fades
+ * in at its rank), once per change set per visitor. Otherwise they stand still,
+ * apart from a rare small shift of weight. Nothing moves for prefers-reduced-motion.
+ */
+const MOTION_JS = `(function(){var art=document.querySelector('.ah-art');if(!art||!art.animate)return;
+var rm=matchMedia('(prefers-reduced-motion: reduce)');if(rm.matches)return;
+var sig=art.getAttribute('data-moves')||'',btn=document.querySelector('.ah-replay'),K='alb-hero-moves';
+function svgs(){return [].slice.call(art.querySelectorAll('svg')).filter(function(s){return s.getBoundingClientRect().width>0})}
+function steps(dx,dy,n,up){var f=[],k;for(k=0;k<=n;k++){var p=1-k/n,o=k/n;f.push({transform:'translate('+(dx*p).toFixed(1)+'px,'+(dy*p).toFixed(1)+'px)',offset:Math.min(1,o*0.92+(k?0.08:0)),easing:'ease-in-out'});
+if(k<n){var q=1-(k+0.7)/n;f.push({transform:'translate('+(dx*q).toFixed(1)+'px,'+(dy*q-(up?1.4:0)).toFixed(1)+'px)',offset:Math.min(1,(k+0.7)/n*0.92+0.08),easing:'ease-out'})}}
+f[0].offset=0;f[f.length-1].offset=1;return f}
+var busy=false;
+function play(){if(busy)return;busy=true;var end=0;svgs().forEach(function(svg){var mv=[].slice.call(svg.querySelectorAll('a.ah-hit[data-mv]'));
+mv.forEach(function(a,k){var kind=a.getAttribute('data-mv'),dx=+a.getAttribute('data-dx')||0,dy=+a.getAttribute('data-dy')||0;
+var g=a.querySelector('.ah-mo'),b=svg.querySelector('.ah-bdg[data-for="'+a.getAttribute('data-model')+'"]'),els=[g,b].filter(Boolean),delay=300+k*180,dur;
+if(kind==='arrive'){dur=1400;delay+=500;els.forEach(function(e){e.animate([{opacity:0,transform:'translate(0,7px)'},{opacity:1,transform:'translate(0,0)'}],{duration:dur,delay:delay,easing:'ease-out',fill:'backwards'})})}
+else{var n=Math.max(2,Math.min(6,Math.round(Math.hypot(dx,dy)/22))),up=kind!=='descend';dur=n*(up?620:820);
+var fr=steps(dx,dy,n,up);els.forEach(function(e){e.animate(fr,{duration:dur,delay:delay,fill:'backwards'})});
+if(kind==='summit'){var fl=svg.querySelector('.ah-flag');if(fl)fl.animate([{transform:'scaleY(.05)',opacity:.2},{transform:'scaleY(1)',opacity:1}],{duration:900,delay:delay+dur,easing:'ease-out',fill:'backwards'})}}
+end=Math.max(end,delay+dur+900)})});setTimeout(function(){busy=false},end)}
+if(sig){var seen=null;try{seen=localStorage.getItem(K)}catch(e){}
+if(btn){btn.hidden=false;btn.addEventListener('click',play)}
+if(seen!==sig){setTimeout(play,250);try{localStorage.setItem(K,sig)}catch(e){}}}
+setInterval(function(){if(document.hidden||busy||rm.matches)return;var s=svgs()[0];if(!s)return;var all=s.querySelectorAll('a.ah-hit:not(.ah-on) .ah-mo');if(!all.length)return;
+var g=all[Math.floor(Math.random()*all.length)];g.animate([{transform:'translate(0,0)'},{transform:'translate(.7px,-.5px)'},{transform:'translate(0,0)'}],{duration:1800,easing:'ease-in-out'})},11000)})();`;
+
 /** The five answers as HTML: label over value, values wrap instead of being cut. */
 const factsHtml = (facts) => `<dl class="ah-facts">${facts.map(([k, v]) => `<div><dt>${esc(k.charAt(0) + k.slice(1).toLowerCase())}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`;
 
@@ -1067,10 +1116,14 @@ function heroInline(d, task = 'agentic', previous = null) {
   const exMap = explorerMap(climbers.slice(0, ART_WIDE.n));
   const fams = [...new Set([...exMap.values()].map(e => e.name))];
   const linen = SCENE ? ` style="background-image:url(${artHref('scene', 'linen')})"` : '';
+  // The moves this picture shows, as one signature: the page plays them once
+  // per visitor and plays again only when the set of moves changes.
+  const moved = climbers.slice(0, ART_WIDE.n).filter(c => c.oldRank !== c.rank && (c.oldRank != null || c.isNew));
+  const sig = previous ? moved.map(c => `${c.id}:${c.oldRank ?? 'new'}>${c.rank}`).join('|') : '';
   return `<figure class="climb-fig">
 <div class="ah-poster"${linen}>
 <div class="ah-grid">
-<div class="ah-art">
+<div class="ah-art"${sig ? ` data-moves="${esc(sig)}"` : ''}>
 ${wide.svg}
 ${narrow.svg}
 <div class="ah-tip" role="status" aria-live="polite" hidden></div>
@@ -1082,7 +1135,8 @@ ${standingsTable(climbers.slice(0, ART_WIDE.n), r, previous?.routes?.[task] ? pr
 ${factsHtml(optsW.story.facts)}
 </div>
 <script>${TIP_JS}</script>
-<figcaption class="src">Drawn from today's <a href="/best-model-for-${esc(task)}.html">${esc(r.label)}</a> board. Height on the mountain is ${standing.isElo(r) ? "each model's chance of beating the leader head-to-head" : "each model's gap to the leader in Arena agent score points"}; the thin bar beside each explorer is its 95% interval on the same scale. Where two bars overlap, the gap is within the measurement uncertainty, which is not proof the models are equal. Height shows today's standings only: the leader is always at the summit, so it can't show progress over time. ${fams.length ? `Each company has its own original machine explorer (${fams.join(', ')}); the stitched band under a rank badge, also beside the name in the table, tells one company's models apart (colour = model line, dashes = version). Other companies keep a climber until their machine is drawn. ` : ''}A red ring marks where a model stood a week ago when it moved 3 or more points. Click or tap any explorer or row for details. Redrawn daily. <a href="/hero/${esc(task)}.svg">Image file</a>.</figcaption>
+<figcaption class="src">${sig ? '<button type="button" class="ah-replay" hidden>Replay this week\'s moves</button> ' : ''}Drawn from today's <a href="/best-model-for-${esc(task)}.html">${esc(r.label)}</a> board. Height on the mountain is ${standing.isElo(r) ? "each model's chance of beating the leader head-to-head" : "each model's gap to the leader in Arena agent score points"}; the thin bar beside each explorer is its 95% interval on the same scale. Where two bars overlap, the gap is within the measurement uncertainty, which is not proof the models are equal. Height shows today's standings only: the leader is always at the summit, so it can't show progress over time. ${fams.length ? `Each company has its own original machine explorer (${fams.join(', ')}); the stitched band under a rank badge, also beside the name in the table, tells one company's models apart (colour = model line, dashes = version). Other companies keep a climber until their machine is drawn. ` : ''}A red ring marks where a model stood a week ago when it moved 3 or more points. Click or tap any explorer or row for details. Redrawn daily. <a href="/hero/${esc(task)}.svg">Image file</a>.</figcaption>
+<script>${MOTION_JS}</script>
 </figure>`;
 }
 
