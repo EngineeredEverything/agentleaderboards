@@ -125,6 +125,9 @@ section{margin-top:8px}
 .ah-poster::before{content:"";position:absolute;inset:4px;border:.8px dashed #1c2940;border-radius:3px;pointer-events:none}
 .ah-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(360px,440px);gap:4px 22px;align-items:start}
 .climb{display:block;width:100%;height:auto}
+.ah-art{position:relative}
+.ah-tip{position:absolute;z-index:2;pointer-events:none;background:#1c2940;color:#f2e8d5;font:600 13.5px/1.25 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:5px 9px;border-radius:5px;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.ah-tip[hidden]{display:none}
 .climb-narrow{display:none}
 .ah-side{padding:10px 2px 4px;min-width:0}
 .ah-table{width:100%;min-width:0;border-collapse:collapse;table-layout:fixed;font-size:15.5px;line-height:1.3;color:#141e30}

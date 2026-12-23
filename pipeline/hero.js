@@ -229,7 +229,7 @@ const STYLE = `
 .ah-trail{fill:none;stroke:${P.vermilionInk};stroke-width:2.2;stroke-dasharray:.1 5;stroke-linecap:round;opacity:.85}
 .ah-cross{fill:none;stroke:${P.vermilion};stroke-width:1.4;stroke-linecap:round}
 .ah-ghost{fill:none;stroke:${P.snow};stroke-width:1.3;stroke-dasharray:2 2;opacity:.75}
-a.ah-hit{cursor:pointer}a.ah-hit:focus{outline:none}a.ah-hit:hover .ah-focus{stroke:${P.vermilion};stroke-width:2.5}a.ah-hit:focus-visible .ah-focus{stroke:${P.vermilion};stroke-width:2.5}
+a.ah-hit{cursor:pointer}a.ah-hit:focus{outline:none}a.ah-hit:hover .ah-focus{stroke:${P.vermilion};stroke-width:2.5}a.ah-hit:focus-visible .ah-focus,a.ah-hit.ah-on .ah-focus{stroke:${P.vermilion};stroke-width:2.5}
 .ah-focus{fill:none;stroke:transparent;pointer-events:all}`;
 
 // ---------- helpers ----------
@@ -682,7 +682,8 @@ function artScene(list, L, uid) {
     const glow = pale
       ? `<ellipse cx="${f1(lx)}" cy="${f1(ly)}" rx="${f1(fg.w * 0.55)}" ry="${f1(fg.h * 0.56)}" fill="${P.navy}" fill-opacity=".2" filter="url(#${uid}-glow)"/>`
       : `<ellipse cx="${f1(lx)}" cy="${f1(ly)}" rx="${f1(fg.w * 0.62)}" ry="${f1(fg.h * 0.6)}" fill="${P.paper}" fill-opacity=".74" filter="url(#${uid}-glow)"/>`;
-    return `<a class="ah-hit" href="${href(c, false)}" data-model="${esc(c.id)}" data-explorer="${esc(fg.ex ? fg.ex.family : 'cast')}" data-pose="${fg.pose}" data-on="${it.on}" tabindex="-1" aria-hidden="true"><g transform="translate(${f1(it.x)},${f1(it.y)}) scale(${Math.round(sc * 1000) / 1000})">${glow}${shadow}<g filter="url(#${uid}-${pale ? 'rim2' : 'rim'})">${figureImage(fg)}</g>${focus}</g></a>`;
+    const tip = `#${i + 1} ${c.name} · ${c.behind ?? ''}`.replace(/ · $/, '');
+    return `<a class="ah-hit" href="${href(c, false)}" data-model="${esc(c.id)}" data-tip="${esc(tip)}" data-explorer="${esc(fg.ex ? fg.ex.family : 'cast')}" data-pose="${fg.pose}" data-on="${it.on}" tabindex="-1" aria-hidden="true"><title>${esc(tip)}</title><g transform="translate(${f1(it.x)},${f1(it.y)}) scale(${Math.round(sc * 1000) / 1000})">${glow}${shadow}<g filter="url(#${uid}-${pale ? 'rim2' : 'rim'})">${figureImage(fg)}</g>${focus}</g></a>`;
   }).reverse().join('\n');
 
   // Flag on the summit, clear of the leader's own drawing.
@@ -1025,6 +1026,27 @@ ${rows}
 <p class="ah-explain">${esc(T.explainer)}${since ? ` 7-day = places gained (▲) or lost (▼) since ${esc(since)}.` : ''}</p>`;
 }
 
+/**
+ * Name labels on the picture: hovering an explorer, or hovering or focusing its
+ * row in the standings, shows "#rank Name · gap" above that explorer and rings
+ * it. Clicks still open the model panel. Without JS the SVG <title> still gives
+ * the browser's own tooltip; with JS those are removed so only one label shows.
+ */
+const TIP_JS = `(function(){var art=document.querySelector('.ah-art');if(!art)return;var tip=art.querySelector('.ah-tip');
+art.querySelectorAll('a.ah-hit title').forEach(function(t){t.remove()});
+var cur=null;function vis(a){var r=a.getBoundingClientRect();return r.width>0&&r.height>0}
+function show(a){if(!a||!vis(a))return hide();if(cur)cur.classList.remove('ah-on');cur=a;a.classList.add('ah-on');
+var f=(a.querySelector('.ah-focus')||a).getBoundingClientRect(),b=art.getBoundingClientRect();tip.textContent=a.getAttribute('data-tip');tip.hidden=false;
+var w=tip.offsetWidth,h=tip.offsetHeight,x=f.left-b.left+f.width/2-w/2,y=f.top-b.top-h-6;
+x=Math.max(2,Math.min(b.width-w-2,x));if(y<2)y=f.bottom-b.top+6;tip.style.left=x+'px';tip.style.top=y+'px'}
+function hide(){if(cur)cur.classList.remove('ah-on');cur=null;tip.hidden=true}
+function fig(id){var all=art.querySelectorAll('a.ah-hit[data-model]');for(var k=0;k<all.length;k++)if(all[k].getAttribute('data-model')===id&&vis(all[k]))return all[k]}
+art.addEventListener('pointerover',function(e){var a=e.target.closest&&e.target.closest('a.ah-hit');if(a)show(a)});
+art.addEventListener('pointerout',function(e){var a=e.target.closest&&e.target.closest('a.ah-hit');if(a&&!(e.relatedTarget&&a.contains(e.relatedTarget)))hide()});
+var tb=document.querySelector('.ah-table');if(tb){tb.addEventListener('pointerover',function(e){var l=e.target.closest('tr')&&e.target.closest('tr').querySelector('a[data-model]');if(l)show(fig(l.getAttribute('data-model')))});
+tb.addEventListener('pointerleave',hide);tb.addEventListener('focusin',function(e){var l=e.target.closest('a[data-model]');if(l)show(fig(l.getAttribute('data-model')))});tb.addEventListener('focusout',hide)}
+addEventListener('resize',hide)})();`;
+
 /** The five answers as HTML: label over value, values wrap instead of being cut. */
 const factsHtml = (facts) => `<dl class="ah-facts">${facts.map(([k, v]) => `<div><dt>${esc(k.charAt(0) + k.slice(1).toLowerCase())}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`;
 
@@ -1044,6 +1066,7 @@ function heroInline(d, task = 'agentic', previous = null) {
 <div class="ah-art">
 ${wide.svg}
 ${narrow.svg}
+<div class="ah-tip" role="status" aria-live="polite" hidden></div>
 </div>
 <div class="ah-side">
 ${standingsTable(climbers.slice(0, ART_WIDE.n), r, previous?.routes?.[task] ? previous : null)}
@@ -1051,6 +1074,7 @@ ${standingsTable(climbers.slice(0, ART_WIDE.n), r, previous?.routes?.[task] ? pr
 </div>
 ${factsHtml(optsW.story.facts)}
 </div>
+<script>${TIP_JS}</script>
 <figcaption class="src">Drawn from today's <a href="/best-model-for-${esc(task)}.html">${esc(r.label)}</a> board. Height on the mountain is ${standing.isElo(r) ? "each model's chance of beating the leader head-to-head" : "each model's gap to the leader in Arena agent score points"}; the thin bar beside each explorer is its 95% interval on the same scale. Where two bars overlap, the gap is within the measurement uncertainty, which is not proof the models are equal. Height shows today's standings only: the leader is always at the summit, so it can't show progress over time. ${fams.length ? `Each company has its own original machine explorer (${fams.join(', ')}); the stitched band under a rank badge, also beside the name in the table, tells one company's models apart (colour = model line, dashes = version). Other companies keep a climber until their machine is drawn. ` : ''}A red ring marks where a model stood a week ago when it moved 3 or more points. Click or tap any explorer or row for details. Redrawn daily. <a href="/hero/${esc(task)}.svg">Image file</a>.</figcaption>
 </figure>`;
 }
