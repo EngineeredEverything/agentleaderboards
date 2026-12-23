@@ -326,6 +326,10 @@ const heroHtml = hero.heroInline(data, 'agentic', weekAgo);
 // The panel only needs the models the page actually links with data-model.
 const linked = new Set([...templates.indexPage(data, heroHtml).matchAll(/data-model="([^"]+)"/g)].map(x => x[1]));
 write('index.html', templates.indexPage(data, heroHtml + modelPages.modelPanel(data, new Set(data.models.map(m => m.id).filter(id => linked.has(templates.esc(id)))))));
+// Lab prototype (not linked, noindex): the living tapestry, woven from
+// data/weave/<board>-observations.json (written on the server by
+// pipeline/history-export.js), or from the labelled demonstration file.
+require('./weave').buildWeave(write, ROOT);
 const heroJson = hero.heroData(data, 'agentic', weekAgo);
 if (heroJson) write('api/v1/hero.json', JSON.stringify(heroJson, null, 2));
 write('frameworks.html', templates.frameworksPage(data));
