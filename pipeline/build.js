@@ -290,6 +290,7 @@ write('api/v1/index.json', JSON.stringify({
     '/api/v1/badges.json': 'Rank badge catalog for READMEs and model cards',
     '/api/v1/openapi.json': 'OpenAPI 3.1 description of this API',
     '/api/v1/status.json': 'Freshness of every source and its evidence class (verified, third-party measured, vendor reported)',
+    '/api/v1/hero.json': 'The homepage headline, its five answers and the top 10 standings it is drawn from',
   },
   downloads: {
     '/api/v1/models.csv': 'All tracked models as CSV',
@@ -321,7 +322,16 @@ write('sitemap.xml', templates.sitemap(data, [...growthPaths, ...modelPaths]));
 // least 7 days old, when the server's history archive has one.
 const weekAgo = growth.loadHistory(ROOT, data.generated_at, 7);
 hero.buildHeroFiles(data, write, weekAgo);
-write('index.html', templates.indexPage(data, hero.heroInline(data, 'agentic', weekAgo) + modelPages.modelPanel(data)));
+const heroHtml = hero.heroInline(data, 'agentic', weekAgo);
+// The panel only needs the models the page actually links with data-model.
+const linked = new Set([...templates.indexPage(data, heroHtml).matchAll(/data-model="([^"]+)"/g)].map(x => x[1]));
+write('index.html', templates.indexPage(data, heroHtml + modelPages.modelPanel(data, new Set(data.models.map(m => m.id).filter(id => linked.has(templates.esc(id)))))));
+// Lab prototype (not linked, noindex): the living tapestry, woven from
+// data/weave/<board>-observations.json (written on the server by
+// pipeline/history-export.js), or from the labelled demonstration file.
+require('./weave').buildWeave(write, ROOT);
+const heroJson = hero.heroData(data, 'agentic', weekAgo);
+if (heroJson) write('api/v1/hero.json', JSON.stringify(heroJson, null, 2));
 write('frameworks.html', templates.frameworksPage(data));
 write('methodology.html', templates.methodologyPage(data));
 write('conflicts.html', templates.conflictsPage(data));

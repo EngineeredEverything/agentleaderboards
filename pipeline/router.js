@@ -15,6 +15,8 @@
 // it everywhere it is used rather than hiding it inside a score.
 const BLEND_INPUT = 3, BLEND_OUTPUT = 1;
 
+const standing = require('./standing');
+
 const TASKS = [
   { id: 'coding', board: 'coding', label: 'Writing & editing code',
     blurb: 'General programming: writing functions, refactoring, explaining code, debugging.' },
@@ -119,47 +121,63 @@ function buildTask(task, boards, models, matcher, sources) {
   }
   markPareto(entries);
 
-  // "Capability retained vs the leader" — a scale-free 0-1 number so the picks
-  // do not depend on which weakest model happens to be tracked. On Elo boards it
-  // is the principled head-to-head win probability; on Bradley-Terry agent boards
-  // it is the score as a share of the leader's. Both are labelled in the payload.
+  // retention_vs_leader is kept for API compatibility. On Elo boards it is the
+  // principled head-to-head win probability. On agent boards (Arena's IPS agent
+  // score, an effect vs the average model) it is the score divided by the
+  // leader's, i.e. the share of the leader's edge over the average model: not a
+  // strength, and it goes negative below average. Nothing on the site ranks or
+  // picks by that ratio any more; see pipeline/standing.js for what is shown.
   for (const e of entries) {
     e.capability.retention_vs_leader = isElo
       ? e.capability.win_prob_vs_leader
       : (top.capability.score > 0 ? +(e.capability.score / top.capability.score).toFixed(4) : null);
+    e.capability.score_points_behind_leader = standing.pointsBehind(e, board);
+    e.capability.tier_vs_leader = standing.tierOf(e, top, isElo);
   }
 
   // The two board types use different scales, and pretending otherwise would be
   // the kind of invented composite this site exists to avoid. Elo boards report a
-  // head-to-head win probability where 0.50 is a DEAD TIE and is the ceiling;
-  // Bradley-Terry agent boards report a plain share of the leader's score.
+  // head-to-head win probability where 0.50 is even odds and is the ceiling;
+  // agent boards report a gap in score points (see standing.js).
   const parity = isElo ? 0.5 : 1.0;
+  const kind = isElo ? 'elo' : 'agent';
+  const rules = standing.RULES[kind];
   const retentionWord = isElo
-    ? 'the probability it beats the board leader in a head-to-head human vote — 0.50 means a dead tie and is the best possible value'
-    : "its score as a share of the board leader's score — 1.0 means parity";
+    ? 'the probability it beats the board leader in a head-to-head human vote — 0.50 means even odds (equal ratings) and is the best possible value'
+    : "its Arena agent score divided by the leader's score. The agent score is an effect relative to the average model (0 = average, negative = below average), so this ratio is the share of the leader's edge over the average model, not a strength: it is 1.0 for the leader, 0 for an average model and negative below average. Only differences between scores are directly comparable; use score_points_behind_leader for the gap and tier_vs_leader for whether a model's 95% interval overlaps the leader's";
 
   const cheapest = [...entries].sort((a, b) => a.price.blended_per_mtok - b.price.blended_per_mtok)[0];
+  // Cheapest model at or above a tier. Elo tiers are the long-standing 90% / 60%
+  // of parity on the win probability; agent tiers come from the confidence
+  // intervals Arena publishes (interval overlaps the leader's / measurably above average).
   const cheapestAtLeast = (floor, extra = () => true) => [...entries]
-    .filter(e => e.capability.retention_vs_leader != null && e.capability.retention_vs_leader >= floor && extra(e))
+    .filter(e => standing.atLeast(e.capability.tier_vs_leader, floor) && extra(e))
     .sort((a, b) => a.price.blended_per_mtok - b.price.blended_per_mtok)[0] || null;
 
   const savings = (e) => (e && top.price.blended_per_mtok > 0)
     ? Math.round(100 * (1 - e.price.blended_per_mtok / top.price.blended_per_mtok)) : null;
-  // Share of parity, so "94% as strong as the leader" reads correctly on both scales.
+  // retention as a share of parity. Kept in the picks for API compatibility; on
+  // agent boards it is the share of the leader's edge, so pages do not show it.
   const pct = (e) => e && e.capability.retention_vs_leader != null
     ? Math.round((e.capability.retention_vs_leader / parity) * 100) : null;
   const pick = (e, why) => e ? { id: e.id, name: e.name, provider: e.provider, why,
     capability_score: e.capability.score, retention_vs_leader: e.capability.retention_vs_leader,
     strength_vs_leader_pct: pct(e), blended_per_mtok: e.price.blended_per_mtok,
     cheaper_than_leader_pct: savings(e), points_behind_leader: e.capability.points_behind_leader,
+    score_points_behind_leader: e.capability.score_points_behind_leader,
+    win_prob_vs_leader: e.capability.win_prob_vs_leader ?? null,
+    tier_vs_leader: e.capability.tier_vs_leader,
+    vs_leader: standing.short(e, board, e === top),
     context_length: e.context_length, tool_calling: e.tool_calling } : null;
 
-  // Thresholds are expressed as a fraction of parity so they mean the same thing
-  // on both scales: 90% of parity = near-parity, 60% of parity = budget.
-  const NEAR = 0.90 * parity, BUDGET = 0.60 * parity;
-  const value = cheapestAtLeast(NEAR);
-  const budget = cheapestAtLeast(BUDGET);
-  const agentReady = cheapestAtLeast(NEAR, e => e.tool_calling) || entries.filter(e => e.tool_calling)[0];
+  const value = cheapestAtLeast('near_parity');
+  const budget = cheapestAtLeast('budget_tier');
+  const agentReady = cheapestAtLeast('near_parity', e => e.tool_calling) || entries.filter(e => e.tool_calling)[0];
+  const gap = (e) => standing.phrase(e, board, e === top);
+  // How the near-parity rule reads in a pick's "why", by board type.
+  const nearWhy = isElo ? `close to the leader (${rules.near_parity})`
+    : "with a 95% interval that overlaps the leader's, so this data can't separate it from the leader (overlap is not proof that they are equal)";
+  const cheapestWhy = `Lowest blended price of any model we track with a score on this board (${gap(cheapest)}${!isElo && cheapest.capability.score < 0 ? ', and below the average model' : ''}). Check that before using it for hard work.`;
 
   return {
     task: task.id,
@@ -167,11 +185,13 @@ function buildTask(task, boards, models, matcher, sources) {
     description: task.blurb,
     capability_metric: {
       name: `Arena ${board.board}${board.category !== 'overall' ? ' / ' + board.category : ''}`,
-      scale: board.scale === 'elo' ? 'Elo rating (higher is better)' : 'Bradley-Terry score (higher is better)',
+      scale: board.scale === 'elo' ? 'Elo rating (higher is better)' : "Arena agent score (higher is better; 0 = the average model's effect)",
       published: board.published,
       source: sources.lmarena.url,
       license: 'CC-BY-4.0',
-      note: 'Human pairwise preference votes. Measures perceived answer quality on this category, not correctness on a fixed test set.',
+      note: isElo
+        ? 'Human pairwise preference votes. Measures perceived answer quality on this category, not correctness on a fixed test set.'
+        : "Arena Agent Arena: the estimated effect of choosing this model on outcomes in real agent sessions, relative to the average model (inverse-propensity weighting, 95% confidence interval). Not a fixed test set, and not a pairwise Elo rating.",
     },
     price_metric: {
       name: 'Blended price per million tokens',
@@ -182,20 +202,40 @@ function buildTask(task, boards, models, matcher, sources) {
     model_count: entries.length,
     retention: {
       field: 'retention_vs_leader',
-      definition: `For each model this is ${retentionWord}.`,
+      definition: `For each model this is ${retentionWord}. The picks use tiers, published per model as tier_vs_leader: near-parity (best_value, best_for_agents) means ${rules.near_parity}; budget means ${rules.budget_tier}.`,
       parity_value: parity,
-      strength_of_parity_note: `strength_vs_leader_pct in the picks below rescales this so 100% = parity with the leader.`,
+      strength_of_parity_note: isElo
+        ? 'strength_vs_leader_pct in the picks rescales this so 100% = parity with the leader (it is 2 x the head-to-head win probability; 96 means a 48% win chance, not 96% as good).'
+        : "strength_vs_leader_pct in the picks is this ratio x 100: the share of the leader's edge over the average model, not a strength. Kept for compatibility; prefer score_points_behind_leader.",
+    },
+    standing: {
+      kind,
+      display: isElo ? 'win_prob_vs_leader' : 'score_points_behind_leader',
+      unit: isElo ? 'head-to-head win chance against the leader (0.50 = even odds)' : 'agent score points behind the leader (score x 100)',
+      meaning: standing.MEANING[kind],
+      tiers: {
+        field: 'tier_vs_leader',
+        values: standing.TIERS,
+        near_parity: rules.near_parity,
+        budget_tier: rules.budget_tier,
+        labels: standing.LABELS[kind],
+        meaning: standing.TIER_MEANING,
+      },
+      // Distance behind the leader describes today's standings only.
+      limits: "Points behind the leader (or win chance against it) describe today's standings only. The leader always reads 0, so this number can't show whether models got better in absolute terms over time, and a rank history is an ordering, not a measure of capability.",
     },
     picks: {
       best_capability: pick(top, 'Highest measured capability on this board, price ignored.'),
       best_value: pick(value, value && value.id !== top.id
-        ? `Near-parity pick: the cheapest model still measuring at least 90% as strong as the leader — about ${savings(value)}% cheaper at ${pct(value)}% of the leader's strength.`
-        : 'The capability leader is also the cheapest model at 90% or more of leader strength on this board.'),
+        ? `${isElo ? 'Near-parity' : 'Overlap'} pick: the cheapest model ${nearWhy}. About ${savings(value)}% cheaper than the leader; ${gap(value)}.`
+        : `No cheaper model qualifies (${rules.near_parity}), so the leader is also the value pick.`),
       budget: pick(budget, budget && budget.id !== top.id
-        ? `Budget pick: the cheapest model still measuring at least 60% as strong as the leader — about ${savings(budget)}% cheaper at ${pct(budget)}% of the leader's strength.`
-        : 'No cheaper model reaches 60% of leader strength on this board.'),
-      cheapest_tracked: pick(cheapest, `Lowest blended price of any model we track with a score on this board (${pct(cheapest)}% of leader strength). Check that before using it for hard work.`),
-      best_for_agents: pick(agentReady, 'Cheapest model with native tool calling (required by agent frameworks) that still measures at least 90% as strong as the leader.'),
+        ? `Budget pick: the cheapest model in the budget tier or better (budget tier: ${rules.budget_tier}). About ${savings(budget)}% cheaper than the leader; ${gap(budget)}.`
+        : `No cheaper model reaches the budget tier (${rules.budget_tier}) on this board.`),
+      cheapest_tracked: pick(cheapest, cheapestWhy),
+      best_for_agents: pick(agentReady, agentReady && standing.atLeast(agentReady.capability.tier_vs_leader, 'near_parity')
+        ? `Cheapest model with native tool calling (required by agent frameworks) that is the leader or one ${nearWhy}.`
+        : `No model with native tool calling qualifies (${rules.near_parity}), so this is the highest-scoring model with tool calling.`),
     },
     pareto_frontier: entries.filter(e => e.pareto).map(e => e.id),
     models: entries,

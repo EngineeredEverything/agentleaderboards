@@ -1,0 +1,182 @@
+{
+ "belayer-celebrating": {
+  "foot_x": 0.333,
+  "h": 259,
+  "w": 96
+ },
+ "belayer-climbing": {
+  "foot_x": 0.159,
+  "h": 239,
+  "w": 113
+ },
+ "belayer-scrambling": {
+  "foot_x": 0.046,
+  "h": 168,
+  "w": 209
+ },
+ "cartographer-celebrating": {
+  "foot_x": 0.588,
+  "h": 264,
+  "w": 112
+ },
+ "cartographer-climbing": {
+  "foot_x": 0.163,
+  "h": 232,
+  "w": 114
+ },
+ "cartographer-scrambling": {
+  "foot_x": 0.093,
+  "h": 193,
+  "w": 181
+ },
+ "engineer-celebrating": {
+  "foot_x": 0.358,
+  "h": 276,
+  "w": 120
+ },
+ "engineer-climbing": {
+  "foot_x": 0.208,
+  "h": 243,
+  "w": 125
+ },
+ "engineer-scrambling": {
+  "foot_x": 0.084,
+  "h": 180,
+  "w": 208
+ },
+ "fast-packer-celebrating": {
+  "foot_x": 0.509,
+  "h": 248,
+  "w": 99
+ },
+ "fast-packer-climbing": {
+  "foot_x": 0.27,
+  "h": 223,
+  "w": 133
+ },
+ "fast-packer-scrambling": {
+  "foot_x": 0.13,
+  "h": 179,
+  "w": 188
+ },
+ "guide-celebrating": {
+  "foot_x": 0.735,
+  "h": 273,
+  "w": 108
+ },
+ "guide-climbing": {
+  "foot_x": 0.215,
+  "h": 217,
+  "w": 111
+ },
+ "guide-scrambling": {
+  "foot_x": 0.086,
+  "h": 192,
+  "w": 190
+ },
+ "night-climber-celebrating": {
+  "foot_x": 0.616,
+  "h": 273,
+  "w": 108
+ },
+ "night-climber-climbing": {
+  "foot_x": 0.662,
+  "h": 267,
+  "w": 135
+ },
+ "night-climber-scrambling": {
+  "foot_x": 0.066,
+  "h": 202,
+  "w": 211
+ },
+ "outfitter-celebrating": {
+  "foot_x": 0.609,
+  "h": 272,
+  "w": 132
+ },
+ "outfitter-climbing": {
+  "foot_x": 0.228,
+  "h": 236,
+  "w": 123
+ },
+ "outfitter-scrambling": {
+  "foot_x": 0.097,
+  "h": 201,
+  "w": 210
+ },
+ "prospector-celebrating": {
+  "foot_x": 0.353,
+  "h": 271,
+  "w": 97
+ },
+ "prospector-climbing": {
+  "foot_x": 0.828,
+  "h": 225,
+  "w": 132
+ },
+ "prospector-scrambling": {
+  "foot_x": 0.062,
+  "h": 171,
+  "w": 208
+ },
+ "scout-celebrating": {
+  "foot_x": 0.546,
+  "h": 265,
+  "w": 133
+ },
+ "scout-climbing": {
+  "foot_x": 0.192,
+  "h": 232,
+  "w": 115
+ },
+ "scout-scrambling": {
+  "foot_x": 0.434,
+  "h": 185,
+  "w": 211
+ },
+ "stargazer-celebrating": {
+  "foot_x": 0.415,
+  "h": 277,
+  "w": 118
+ },
+ "stargazer-climbing": {
+  "foot_x": 0.167,
+  "h": 237,
+  "w": 118
+ },
+ "stargazer-scrambling": {
+  "foot_x": 0.06,
+  "h": 198,
+  "w": 201
+ },
+ "surveyor-celebrating": {
+  "foot_x": 0.445,
+  "h": 249,
+  "w": 119
+ },
+ "surveyor-climbing": {
+  "foot_x": 0.195,
+  "h": 239,
+  "w": 118
+ },
+ "surveyor-scrambling": {
+  "foot_x": 0.086,
+  "h": 197,
+  "w": 201
+ },
+ "wind-runner-celebrating": {
+  "foot_x": 0.49,
+  "h": 279,
+  "w": 153
+ },
+ "wind-runner-climbing": {
+  "foot_x": 0.366,
+  "h": 238,
+  "w": 153
+ },
+ "wind-runner-scrambling": {
+  "foot_x": 0.085,
+  "h": 196,
+  "w": 199
+ }
+}

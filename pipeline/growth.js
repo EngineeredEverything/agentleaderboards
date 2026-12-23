@@ -16,7 +16,10 @@ const { layout, breadcrumbLd, esc, num, usd, day, ctx } = require('./templates')
 
 const SITE = 'https://agentleaderboards.com';
 
-const strength = (m, r) => Math.round((m.capability.retention_vs_leader / r.retention.parity_value) * 100);
+const standing = require('./standing');
+// Gap to the board leader in that board's own terms: "−5.3 pts" on agent boards,
+// "48% win" (head-to-head vs the leader) on Elo boards. Never "% of leader".
+const vsLeader = (m, r, i) => standing.short(m, r, i === 0);
 const slug = id => String(id).toLowerCase().replace(/[^a-z0-9.]+/g, '-').replace(/^-|-$/g, '');
 
 // ---------------------------------------------------------------- badges
@@ -152,7 +155,7 @@ function comparableModels(d, limit = 14) {
 function modelRanks(d, id) {
   return Object.values(d.routes).map(r => {
     const i = r.models.findIndex(m => m.id === id);
-    return { task: r.task, label: r.label, rank: i >= 0 ? i + 1 : null, of: r.models.length, strength: i >= 0 ? strength(r.models[i], r) : null };
+    return { task: r.task, label: r.label, rank: i >= 0 ? i + 1 : null, of: r.models.length, vs: i >= 0 ? vsLeader(r.models[i], r, i) : null };
   });
 }
 
@@ -163,7 +166,7 @@ function modelPairPage(d, a, b) {
     const y = rb[i];
     const w = x.rank && y.rank ? (x.rank < y.rank ? 'a' : 'b') : x.rank ? 'a' : y.rank ? 'b' : '';
     if (x.rank && y.rank) (w === 'a' ? winsA++ : winsB++);
-    const cell = (r, me) => r.rank ? `<td class="r"${w === me ? ' style="font-weight:700"' : ''} data-v="${r.rank}">#${r.rank} <span class="src">(${r.strength}%)</span></td>` : '<td class="r" data-v="999">no score</td>';
+    const cell = (r, me) => r.rank ? `<td class="r"${w === me ? ' style="font-weight:700"' : ''} data-v="${r.rank}">#${r.rank} <span class="src">(${esc(r.vs)})</span></td>` : '<td class="r" data-v="999">no score</td>';
     return `<tr><td><a href="/best-model-for-${esc(x.task)}.html">${esc(x.label)}</a></td>${cell(x, 'a')}${cell(y, 'b')}</tr>`;
   }).join('');
   const pa = a.price_blended_per_mtok, pb = b.price_blended_per_mtok;
@@ -197,7 +200,7 @@ function modelPairPage(d, a, b) {
 </div></header>
 <div class="wrap">
 <section><h2>Rank on each task board</h2>
-<p class="sub">Rank among models with a published score on that board; strength in brackets is the share of the leader's strength (100% = parity). Bold marks the higher rank.</p>
+<p class="sub">Rank among models with a published score on that board; in brackets is the gap to that board's leader: points of Arena's agent score behind on agent boards, the chance of winning a head-to-head vote against the leader on the others (50% = even odds). Bold marks the higher rank.</p>
 <div class="tablewrap"><table><thead><tr><th class="sort">Task</th><th class="r sort">${esc(a.name)}</th><th class="r sort">${esc(b.name)}</th></tr></thead><tbody>${rows}</tbody></table></div></section>
 <section><h2>Price and specs</h2>
 <div class="tablewrap"><table><thead><tr><th></th><th class="r">${esc(a.name)}</th><th class="r">${esc(b.name)}</th></tr></thead><tbody>${facts}</tbody></table></div>
@@ -360,6 +363,7 @@ function buildChanges(d, root) {
   const body = `
 <header class="hero"><div class="wrap"><h1>What moved in AI model and agent rankings</h1>
 <p class="sub">New leaders, big climbers, new models and price changes, worked out automatically from our daily snapshots. Free to quote with a link.</p>
+<p class="sub">A rank change is a change in ordering, not in capability: a model can move because others moved, and a gap to the leader describes that day's standings only.</p>
 <p class="stamp">Updated <b>${esc(day(d.generated_at))}</b></p></div></header>
 <div class="wrap">${changesSection('This week', week)}${changesSection('This month', month)}
 <div class="card note">Also as JSON: <a href="/api/v1/changes.json">/api/v1/changes.json</a>.</div></div>`;

@@ -4,7 +4,8 @@ write a normalized snapshot to data/sources/lmarena.json.
 
 The dataset ships one parquet per board; we take the `latest` split, which is
 the currently published leaderboard. Text boards carry Elo `rating`; agent
-boards carry a Bradley-Terry style `score`. We keep them as separate scales and
+boards carry Arena's agent `score` (an IPS effect estimate vs the average model,
+0 = average, can be negative). We keep them as separate scales and
 never mix them into one number.
 
 Source: https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset (CC-BY-4.0)
@@ -102,7 +103,7 @@ def main():
     except Exception as e:
         print(f"  lmarena text FAILED: {e}", file=sys.stderr)
 
-    # --- agent boards (Bradley-Terry score scale) ---
+    # --- agent boards (Arena agent score: IPS effect vs the average model) ---
     for board, slug in AGENT_BOARDS.items():
         try:
             df = fetch_parquet(f"{board}/latest-00000-of-00001.parquet")
