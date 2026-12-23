@@ -5,7 +5,7 @@
 //
 //  * Elo boards (text categories): the rating gap converts to a head-to-head
 //    win chance against the leader (Elo's own logistic, 400-point scale). 50%
-//    means a dead tie and is the best possible value.
+//    means even odds (equal ratings) and is the best possible value.
 //  * Agent boards (Agent Arena): the score is an IPS estimate of the effect of
 //    choosing that model versus the average model (0 = average, negative =
 //    below average), with a 95% CI. Only differences are comparable and no win
@@ -16,7 +16,8 @@
 // Tiers used by the picks, also published per model in the API:
 //   leader       rank 1
 //   near_parity  Elo: wins >= 45% of head-to-head votes vs the leader.
-//                Agent: its 95% CI overlaps the leader's (statistically tied).
+//                Agent: its 95% CI overlaps the leader's. Overlap means this
+//                data can't separate the two; it is not proof they are equal.
 //   budget_tier  Elo: wins >= 30% vs the leader.
 //                Agent: the lower end of its 95% CI is above 0, i.e. it is
 //                measurably better than the average model on that board.
@@ -69,7 +70,7 @@ function phrase(m, r, isLeader) {
   }
   const p = pointsBehind(m, r);
   return p == null ? 'it has no comparison available'
-    : isZero(p) ? "it has the same Arena agent score as the leader" : `it is ${fmtPts(p)} points behind the leader on Arena's agent score`;
+    : isZero(p) ? "it is less than 0.1 points behind the leader on Arena's agent score" : `it is ${fmtPts(p)} points behind the leader on Arena's agent score`;
 }
 
 /** Sort value for "closest to the leader" within one board (higher = closer). */
@@ -92,19 +93,29 @@ function tierOf(e, top, elo) {
 const atLeast = (tier, floor) => TIERS.indexOf(tier) <= TIERS.indexOf(floor);
 
 const MEANING = {
-  elo: "Elo boards: the gap to the leader is stated as a head-to-head win chance (Elo's logistic on the rating gap). 50% means a dead tie with the leader and is the best possible value; it is not a percentage of the leader's quality. score_points_behind_leader on these boards is the gap in Elo points.",
-  agent: "Agent boards: Arena's agent score is an estimate of the effect of choosing this model versus the average model (0 = average, negative = below average), with a 95% confidence interval. Only differences between scores are comparable, so the gap to the leader is stated in score points (score x 100). Points measure a different outcome on each agent board, so compare them only within one board. A ratio of two scores is not a strength.",
+  elo: "Elo boards: the gap to the leader is stated as a head-to-head win chance (Elo's logistic on the rating gap). 50% means even odds against the leader (equal ratings) and is the best possible value; it is not a percentage of the leader's quality. score_points_behind_leader on these boards is the gap in Elo points.",
+  agent: "Agent boards: Arena's agent score is an estimate of the effect of choosing this model versus the average model (0 = average, negative = below average), with a 95% confidence interval. Only differences between scores are comparable, so the gap to the leader is stated in score points (score x 100). Points measure a different outcome on each agent board, so compare them only within one board. A ratio of two scores is not a strength. When two models' 95% intervals overlap, this data can't separate them; that is not proof they are equal.",
 };
 
 const RULES = {
   elo: {
-    near_parity: 'it wins at least 45% of head-to-head votes against the leader (50% = a dead tie)',
+    near_parity: 'it wins at least 45% of head-to-head votes against the leader, where 50% is even odds',
     budget_tier: 'it wins at least 30% of head-to-head votes against the leader',
   },
   agent: {
-    near_parity: "its 95% confidence interval overlaps the leader's, so it is statistically tied with the leader",
+    near_parity: "its 95% confidence interval overlaps the leader's, so this data can't separate it from the leader (overlap is not proof that they are equal)",
     budget_tier: 'the lower end of its 95% confidence interval is above 0, so it is measurably better than the average model on this board',
   },
 };
 
-module.exports = { isElo, pointsBehind, winChance, short, phrase, closeness, tierOf, atLeast, fmtPts, fmtElo, TIERS, MEANING, RULES, ELO_NEAR, ELO_BUDGET };
+// Short human labels for the tiers, by board type. The API values in TIERS stay
+// as they are for compatibility; these say what each tier's rule actually is.
+const LABELS = {
+  elo: { leader: 'leader', near_parity: 'close to the leader (45%+ head-to-head)', budget_tier: 'budget (30%+ head-to-head)', below: 'below the budget tier' },
+  agent: { leader: 'leader', near_parity: "interval overlaps the leader's", budget_tier: 'interval above the average model', below: 'not measurably above the average model' },
+};
+
+// What tier_vs_leader does and doesn't say, for the API and the methodology.
+const TIER_MEANING = "tier_vs_leader groups models by the rule written under near_parity and budget_tier. On agent boards near_parity only says the model's 95% interval overlaps the leader's: the gap is within the measurement uncertainty, not shown to be zero. It is not a claim that the two models are equal.";
+
+module.exports = { LABELS, TIER_MEANING, isElo, pointsBehind, winChance, short, phrase, closeness, tierOf, atLeast, fmtPts, fmtElo, TIERS, MEANING, RULES, ELO_NEAR, ELO_BUDGET };

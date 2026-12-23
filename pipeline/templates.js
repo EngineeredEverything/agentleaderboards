@@ -19,7 +19,7 @@ const modelSlug = id => String(id).toLowerCase().replace(/[^a-z0-9.]+/g, '-').re
 const vsLeader = (m, r, i) => standing.short(m, r, i === 0);
 const vsSort = (m, r) => +standing.closeness(m, r).toFixed(4);
 const vsHead = r => standing.isElo(r) ? 'Win vs #1' : 'Pts behind #1';
-const VS_NOTE = '“Pts behind #1” (agent boards) is the gap to the leader in points of Arena\'s agent score (score × 100; 0 = the average model). “Win vs #1” (Elo boards) is the chance of beating the leader in a head-to-head human vote, where 50% is a dead tie. Neither is a percentage of the leader\'s quality.';
+const VS_NOTE = '“Pts behind #1” (agent boards) is the gap to the leader in points of Arena\'s agent score (score × 100; 0 = the average model). “Win vs #1” (Elo boards) is the chance of beating the leader in a head-to-head human vote, where 50% is even odds. Neither is a percentage of the leader\'s quality.';
 
 const modelLink = m => `<a href="/model/${modelSlug(m.id)}.html" data-model="${esc(m.id)}">${esc(m.name)}</a>`;
 
@@ -329,7 +329,7 @@ function routerPage(d, routes) {
   <div class="ctl"><label for="r-budget">Max blended price <span id="r-budget-out" class="out"></span></label>
     <input type="range" id="r-budget" min="0.1" max="30" step="0.1" value="30"></div>
   <div class="ctl"><label for="r-tier">How close to the leader</label>
-    <select id="r-tier"><option value="3" selected>Any model</option><option value="2">Budget tier or better</option><option value="1">Near-parity with the leader</option></select></div>
+    <select id="r-tier"><option value="3" selected>Any model</option><option value="2">Budget tier or better</option><option value="1">Close to the leader (see methodology)</option></select></div>
   <div class="ctl chk"><label><input type="checkbox" id="r-tools" checked> Must support tool calling</label>
     <span class="hint">Required by every agent framework</span></div>
 </div>
@@ -338,7 +338,7 @@ function routerPage(d, routes) {
 <div id="r-answer" class="picks"></div>
 
 <section><h2><span id="r-count">${(cod?.models ?? []).length}</span> models measured · <span id="r-metric">${esc(cod?.capability_metric.name ?? '')}</span></h2>
-<p class="sub">Rows on the <span class="tag yes">frontier</span> are Pareto-optimal: nothing we track is both higher-scoring and cheaper. ${esc(VS_NOTE)} Near-parity and budget tiers: see <a href="/methodology.html#vs-leader">methodology</a>.</p>
+<p class="sub">Rows on the <span class="tag yes">frontier</span> are Pareto-optimal: nothing we track is both higher-scoring and cheaper. ${esc(VS_NOTE)} What the "close to the leader" and budget tiers mean: see <a href="/methodology.html#vs-leader">methodology</a>.</p>
 <div class="tablewrap"><table><thead><tr><th>#</th><th class="sort">Model</th><th class="sort">Provider</th><th class="r sort">Score</th><th class="r sort" id="r-vs-h">${esc(cod ? vsHead(cod) : 'vs #1')}</th><th class="r sort">$/1M</th><th class="r sort">Context</th><th>Tools</th><th>Frontier</th></tr></thead>
 <tbody id="r-tbody">${staticRows}</tbody></table></div>
 <p class="src">Capability: <a href="${esc(d.sources.lmarena?.url ?? '#')}">Arena leaderboard dataset</a> (CC-BY-4.0), published ${esc(cod?.capability_metric.published ?? '—')}. Pricing: <a href="${esc(d.sources.openrouter.url)}">OpenRouter</a>, retrieved ${esc(day(d.sources.openrouter.retrieved_at))}. Blended price = (input×3 + output×1) ÷ 4.</p>
@@ -348,8 +348,8 @@ function routerPage(d, routes) {
 
 <section><h2>How to read this honestly</h2><div class="card"><ul>
 <li><b>Capability here is human preference, not correctness.</b> Arena scores say which answer people preferred in head-to-head votes on that category. A model can be preferred and still be wrong.</li>
-<li><b>Elo boards and agent boards use different scales, and we never mix them.</b> On the Elo boards we show the chance of beating the leader in a head-to-head vote (50% = a dead tie). On the agent boards the score is Arena's agent score, an effect measured against the average model (0 = average, negative = below average), so we show how many points (score × 100) a model is behind the leader. A ratio of two agent scores is not a strength, so we don't show one. Raw scores and confidence intervals are in the API.</li>
-<li><b>"Near-parity" and "budget" mean different things by board type.</b> Elo boards: near-parity wins at least 45% of head-to-head votes against the leader, budget at least 30%. Agent boards: near-parity means the model's 95% confidence interval overlaps the leader's (a statistical tie); budget means the low end of its interval is above 0, so it is measurably better than the average model.</li>
+<li><b>Elo boards and agent boards use different scales, and we never mix them.</b> On the Elo boards we show the chance of beating the leader in a head-to-head vote (50% = even odds). On the agent boards the score is Arena's agent score, an effect measured against the average model (0 = average, negative = below average), so we show how many points (score × 100) a model is behind the leader. A ratio of two agent scores is not a strength, so we don't show one. Raw scores and confidence intervals are in the API.</li>
+<li><b>"Near-parity" and "budget" mean different things by board type.</b> Elo boards: near-parity wins at least 45% of head-to-head votes against the leader, budget at least 30%. Agent boards: near-parity means the model's 95% confidence interval overlaps the leader's, so the gap is within the measurement uncertainty (that is not proof the two are equal); budget means the low end of its interval is above 0, so it is measurably better than the average model.</li>
 <li><b>Models with no score on a board are left out</b> of that task rather than given an estimated one.</li>
 <li><b>Price is OpenRouter's listed price</b> at retrieval time; going direct to a provider can be cheaper or dearer.</li>
 </ul></div></section>
@@ -423,7 +423,7 @@ function answerCards(d) {
     const b = r.picks.best_capability, v = r.picks.best_value;
     const alt = (v && v.id !== b.id)
       ? `<div class="alt">Value pick: <b>${esc(v.name)}</b> at ${usd(v.blended_per_mtok)}/1M — ${v.cheaper_than_leader_pct}% cheaper, ${esc(standing.phrase(v, r, false).replace(/^it (is )?/, ''))}.</div>`
-      : `<div class="alt">Nothing cheaper is ${standing.isElo(r) ? 'near-parity with it (45%+ head-to-head)' : 'statistically tied with it'} on this board.</div>`;
+      : `<div class="alt">${standing.isElo(r) ? 'Nothing cheaper is near-parity with it (45%+ head-to-head)' : "No cheaper model's 95% interval overlaps its interval"} on this board.</div>`;
     return `<div class="ans"><h3>${esc(c.h)}</h3><div class="q">${esc(c.q)}</div>
 <div class="a">${esc(b.name)}</div>
 <div class="meta">${esc(b.provider)} · ${usd(b.blended_per_mtok)}/1M blended</div>${alt}</div>`;
@@ -583,12 +583,12 @@ ${answerLine(d, r)}
 <div class="picks">${card(b, 'best', 'Most capable')}${card(v, 'value', 'Best value')}${card(bud, '', 'Budget')}${card(ag, '', 'Best for agents')}</div>
 
 <section><h2>Top ${Math.min(25, r.models.length)} models for ${esc(r.label.toLowerCase())}</h2>
-<p class="sub">Rows marked <span class="tag yes">frontier</span> are Pareto-optimal — nothing we track is both higher-scoring and cheaper. ${esc(standing.isElo(r) ? '“Win vs #1” is the chance of beating the leader in a head-to-head human vote; 50% is a dead tie, not half as good.' : '“Pts behind #1” is the gap to the leader in points of Arena\'s agent score (score × 100). The score is an effect against the average model (0 = average), so only differences are meaningful.')}</p>
+<p class="sub">Rows marked <span class="tag yes">frontier</span> are Pareto-optimal — nothing we track is both higher-scoring and cheaper. ${esc(standing.isElo(r) ? '“Win vs #1” is the chance of beating the leader in a head-to-head human vote; 50% is even odds, not half as good.' : '“Pts behind #1” is the gap to the leader in points of Arena\'s agent score (score × 100). The score is an effect against the average model (0 = average), so only differences are meaningful.')}</p>
 <div class="tablewrap"><table><thead><tr><th>#</th><th class="sort">Model</th><th class="sort">Provider</th><th class="r sort">Score</th><th class="r sort">${vsHead(r)}</th><th class="r sort">$/1M</th><th class="r sort">Context</th><th>Tools</th></tr></thead><tbody>${rows}</tbody></table></div>
 <p class="src">Capability: <a href="${esc(r.capability_metric.source)}">Arena leaderboard dataset</a> (${esc(r.capability_metric.license)}), ${esc(r.capability_metric.name)}, published ${esc(r.capability_metric.published)}. Pricing: <a href="${esc(r.price_metric.source)}">OpenRouter</a>, retrieved ${esc(day(r.price_metric.retrieved_at))}. ${esc(r.price_metric.formula)}.</p>
 </section>
 
-<div class="card note"><b>What this measures:</b> ${esc(r.capability_metric.note)} ${esc(r.standing?.meaning ?? r.retention.definition)} <b>Picks:</b> near-parity (best value, best for agents) means ${esc(r.standing?.tiers?.near_parity ?? '—')}; budget means ${esc(r.standing?.tiers?.budget_tier ?? '—')}.</div>
+<div class="card note"><b>What this measures:</b> ${esc(r.capability_metric.note)} ${esc(r.standing?.meaning ?? r.retention.definition)} <b>Picks:</b> best value and best for agents are the cheapest models that meet this rule: ${esc(r.standing?.tiers?.near_parity ?? '—')}. Budget means ${esc(r.standing?.tiers?.budget_tier ?? '—')}. The gap to the leader describes today's standings only, not progress over time.</div>
 
 <section><h2>Get this as JSON</h2>
 <pre><code>curl -s https://agentleaderboards.com/api/v1/route/${esc(r.task)}.json | jq .picks</code></pre>
@@ -606,7 +606,7 @@ ${answerLine(d, r)}
 function answerLine(d, r) {
   const b = r.picks.best_capability, v = r.picks.best_value;
   if (!b) return '';
-  const val = v && v.id !== b.id ? ` Best value: <b>${esc(v.name)}</b>, ${standing.isElo(r) ? `which would win about ${Math.round(v.win_prob_vs_leader * 100)}% of head-to-head votes against it` : `statistically tied with it on Arena's agent score (${standing.fmtPts(v.score_points_behind_leader)} points behind)`}, for ${usd(v.blended_per_mtok)} per million tokens against ${usd(b.blended_per_mtok)}.` : '';
+  const val = v && v.id !== b.id ? ` Best value: <b>${esc(v.name)}</b>, ${standing.isElo(r) ? `which would win about ${Math.round(v.win_prob_vs_leader * 100)}% of head-to-head votes against it` : `${standing.fmtPts(v.score_points_behind_leader)} points behind it on Arena's agent score, with 95% intervals that overlap`}, for ${usd(v.blended_per_mtok)} per million tokens against ${usd(b.blended_per_mtok)}.` : '';
   return `<p class="answer">As of ${esc(day(d.generated_at))}, the strongest model for ${esc(r.label.toLowerCase())} on this board is <b>${esc(b.name)}</b> (${esc(b.provider)}).${val}</p>`;
 }
 
@@ -804,10 +804,12 @@ ${d.sources.or_categories ? `<div class="card"><h3 style="margin-top:0">OpenRout
 <section id="vs-leader"><h2>How we compare a model with the board leader</h2><div class="card">
 <p class="sub">Arena publishes two kinds of board, on different scales. We state the gap to the leader in each board's own terms and never as "% of the leader's strength".</p>
 <ul style="margin-top:10px">
-<li><b>Elo boards</b> (coding, reasoning, writing and the other text categories): the rating gap converts to the chance of beating the leader in a head-to-head human vote, using Elo's own formula. 50% is a dead tie and the best possible value. We show it as "Win vs #1".</li>
+<li><b>Elo boards</b> (coding, reasoning, writing and the other text categories): the rating gap converts to the chance of beating the leader in a head-to-head human vote, using Elo's own formula. 50% is even odds and the best possible value. We show it as "Win vs #1".</li>
 <li><b>Agent boards</b> (autonomous agent work, tool-call reliability, following operator instructions, recovering from shell errors): Arena's agent score is an inverse-propensity estimate of the effect of choosing that model versus the average model in real agent sessions, with a 95% confidence interval. 0 means average and negative means below average. Only differences between scores are comparable, and Arena defines no win chance, so we show the gap as points of agent score behind the leader (score × 100, "Pts behind #1"). Each agent board measures a different outcome, so points are comparable within one board only. Dividing one agent score by another gives the share of the leader's edge over the average model, which is not a strength; the API keeps that ratio (<code>retention_vs_leader</code>, <code>strength_vs_leader_pct</code>) for compatibility and labels it so.</li>
-<li><b>Picks.</b> "Best value" and "best for agents" are the cheapest near-parity models; "budget" is the cheapest model in the budget tier or better. On Elo boards near-parity means at least a 45% chance of beating the leader and budget at least 30% (unchanged). On agent boards near-parity means the model's 95% confidence interval overlaps the leader's, a statistical tie, and budget means the low end of its interval is above 0, so it is measurably better than the average model. Both rules use only what Arena publishes; a fixed number of points would mean different things on different agent boards. Each model's tier is in the API as <code>tier_vs_leader</code>.</li>
-<li><b>The hero chart</b> uses the same measures for altitude: win chance against the leader on Elo boards, agent score points behind the leader on agent boards.</li>
+<li><b>Picks.</b> "Best value" and "best for agents" are the cheapest near-parity models; "budget" is the cheapest model in the budget tier or better. On Elo boards near-parity means at least a 45% chance of beating the leader and budget at least 30% (unchanged). On agent boards near-parity means the model's 95% confidence interval overlaps the leader's, and budget means the low end of its interval is above 0, so it is measurably better than the average model. Both rules use only what Arena publishes; a fixed number of points would mean different things on different agent boards. Each model's tier is in the API as <code>tier_vs_leader</code>.</li>
+<li><b>The hero chart</b> uses the same measures for altitude: win chance against the leader on Elo boards, agent score points behind the leader on agent boards. The stitched bar beside each climber is that model's 95% interval drawn on the same scale.</li>
+<li><b>What the uncertainty does and doesn't say.</b> When two models' 95% intervals overlap, the gap between them is within the measurement uncertainty and this data can't separate them; that is not proof they are equal, so we never call it a tie. The API's tier value <code>near_parity</code> keeps its name for compatibility, and <code>standing.tiers.labels</code> gives a plain label for each tier.</li>
+<li><b>What the gap to the leader can't show.</b> Distance behind the leader describes one day's standings. The leader always reads 0, so the gap can't show whether models got better in absolute terms over time. A rank history is an ordering, not a measure of capability.</li>
 </ul></div></section>
 
 <section><h2>Roadmap</h2><div class="card"><ul>
@@ -842,8 +844,8 @@ ${bv ? `<pre><code>$ curl -s https://agentleaderboards.com/api/v1/route/coding.j
   "blended_per_mtok": ${bv.blended_per_mtok},
   "cheaper_than_leader_pct": ${bv.cheaper_than_leader_pct},
   "tool_calling": ${bv.tool_calling},
-  "why": "Near-parity pick: the cheapest model where it wins at least 45% of
-          head-to-head votes against the leader (50% = a dead tie)…"
+  "why": "Near-parity pick: the cheapest model close to the leader (it wins
+          at least 45% of head-to-head votes against the leader…"
 }</code></pre>` : ''}
 <div class="tablewrap"><table><thead><tr><th>Endpoint</th><th class="wide">Contents</th></tr></thead><tbody>
 <tr><td><code>/api/v1/route/index.json</code></td><td class="wide">All ${routes.length} task types, what each measures, and its endpoint</td></tr>
@@ -949,8 +951,10 @@ Attribution required: link to https://agentleaderboards.com when reusing data. C
 ## Known limits, stated plainly
 
 - Capability scores are human preference votes, which measure which answer people preferred — not correctness.
-- Elo boards and agent boards use different scales and are never mixed. On Elo boards we state the gap to the leader as a head-to-head win chance (50% = a dead tie). Agent boards use Arena's agent score, an effect vs the average model (0 = average, negative = below average), so we state the gap in score points (score x 100, "pts behind #1"); a ratio of two agent scores is not a strength. In the API, use score_points_behind_leader and tier_vs_leader; strength_vs_leader_pct is kept for compatibility and on agent boards is the share of the leader's edge over the average model.
+- Elo boards and agent boards use different scales and are never mixed. On Elo boards we state the gap to the leader as a head-to-head win chance (50% = even odds). Agent boards use Arena's agent score, an effect vs the average model (0 = average, negative = below average), so we state the gap in score points (score x 100, "pts behind #1"); a ratio of two agent scores is not a strength. In the API, use score_points_behind_leader and tier_vs_leader; strength_vs_leader_pct is kept for compatibility and on agent boards is the share of the leader's edge over the average model.
 - Models with no published score on a board are omitted from it rather than estimated.
+- Overlapping 95% intervals mean this data can't separate two models; that is not proof they are equal, so we never call it a tie. The API tier value near_parity keeps its name for compatibility; standing.tiers.labels says what each tier's rule is.
+- The gap to the leader describes today's standings only. The leader always reads 0, so it can't show absolute progress over time, and a rank history is an ordering, not a measure of capability.
 - Disclosure: gcrab (gcrab.com) is built by this site's operators and is labelled as such wherever it appears.
 `;
 }
@@ -1018,7 +1022,7 @@ Generated: ${d.generated_at} · https://agentleaderboards.com/router.html
 
 Capability comes from Arena human-preference boards (CC-BY-4.0), price from the OpenRouter catalog, retrieved ${day(d.sources.openrouter.retrieved_at)}. Blended price = (input×3 + output×1) ÷ 4 USD per million tokens.
 
-The gap to each board's leader is stated in that board's own terms. Elo boards: "Win vs #1", the chance of beating the leader in a head-to-head vote (50% = a dead tie). Agent boards: "Pts behind #1", points of Arena's agent score (score x 100) behind the leader; the score is an effect vs the average model (0 = average), so only differences are meaningful. Near-parity picks: Elo, at least a 45% win chance; agent, a 95% confidence interval overlapping the leader's. Budget picks: Elo, at least 30%; agent, the low end of the interval above 0 (measurably better than the average model). Models with no published score on a board are omitted rather than estimated.
+The gap to each board's leader is stated in that board's own terms. Elo boards: "Win vs #1", the chance of beating the leader in a head-to-head vote (50% = even odds). Agent boards: "Pts behind #1", points of Arena's agent score (score x 100) behind the leader; the score is an effect vs the average model (0 = average), so only differences are meaningful. Near-parity picks: Elo, at least a 45% win chance; agent, a 95% confidence interval overlapping the leader's (this data can't separate the two, which is not proof they are equal). Budget picks: Elo, at least 30%; agent, the low end of the interval above 0 (measurably better than the average model). Models with no published score on a board are omitted rather than estimated. The gap to the leader describes today's standings only; it can't show absolute progress over time.
 
 Every task as JSON in one fetch: https://agentleaderboards.com/api/v1/route/all.json
 
