@@ -131,19 +131,115 @@ test('methodology change is a visible seam; corrections are versioned and reprod
   assert.strictEqual(at1.days.find(d => d.date === c.date).models.find(m => m.id === c.model_id).score, c.from);
 });
 
+/** The demo with two explorers' models 0.3 points apart (OpenAI demo A and Google demo A). */
+function closeScores(o) {
+  const c = clone(o);
+  const last = c.days[c.days.length - 1];
+  const a = last.models.find(m => m.id === 'demo/openai-a'), b = last.models.find(m => m.id === 'demo/google-a');
+  b.score = +(a.score - 0.003).toFixed(4);
+  return c;
+}
+const REAL_FILE = path.join(ROOT, 'data', 'weave', 'agentic-observations.json');
+const real = fs.existsSync(REAL_FILE) ? JSON.parse(fs.readFileSync(REAL_FILE, 'utf8')) : null;
+
 test('close scores stay exactly positioned while labels never collide', () => {
-  for (const layout of ['wide', 'narrow']) {
-    const { meta } = weave.render(obs, layout);
-    const { items, yOf } = meta.ascent;
-    assert(items.length >= 3);
-    for (const it of items) assert.strictEqual(it.y, yOf(it.t.pts ?? 0), `${layout}: feet at the exact score gap`);
-    for (let i = 1; i < items.length; i++) {
-      assert(items[i].y >= items[i - 1].y, `${layout}: altitude follows rank`);
-      assert(items[i].tagY >= items[i - 1].tagY + meta.box.tagH, `${layout}: tag ${i} overlaps tag ${i - 1}`);
+  for (const data of [obs, closeScores(obs)]) {
+    for (const layout of ['wide', 'narrow', 'print']) {
+      const { meta } = weave.render(data, layout);
+      const { items, yOf, tagH } = meta.ascent;
+      assert(items.length === 3, `${layout}: three explorers`);
+      for (const it of items) assert.strictEqual(it.y, yOf(it.t.pts ?? 0), `${layout}: feet at the exact score gap`);
+      for (let i = 1; i < items.length; i++) {
+        assert(items[i].t.rank > items[i - 1].t.rank && items[i].y >= items[i - 1].y, `${layout}: altitude follows rank`);
+        assert(items[i].tagY >= items[i - 1].tagY + tagH, `${layout}: tag ${i} overlaps tag ${i - 1}`);
+      }
+      // Sprites never overlap each other's bodies much, however close the scores.
+      for (let i = 0; i < items.length; i++) for (let j = i + 1; j < items.length; j++) {
+        const A = items[i], B = items[j];
+        const hx = Math.min(A.x + (1 - A.fx) * A.w, B.x + (1 - B.fx) * B.w) - Math.max(A.x - A.fx * A.w, B.x - B.fx * B.w);
+        const hy = Math.min(A.y, B.y) - Math.max(A.y - A.h, B.y - B.h);
+        assert(!(hx > Math.min(A.w, B.w) * 0.18 && hy > Math.min(A.h, B.h) * 0.3), `${layout}: explorers ${i} and ${j} collide`);
+      }
     }
-    const two = items.find(i => i.t.rank === 2), three = items.find(i => i.t.rank === 3);
-    assert(Math.abs(two.t.pts - three.t.pts) <= 0.31 && two.y !== three.y, `${layout}: 0.3-point gap keeps distinct exact heights`);
   }
+  const { meta } = weave.render(closeScores(obs), 'wide');
+  const two = meta.ascent.items.find(i => i.t.id === 'demo/openai-a'), four = meta.ascent.items.find(i => i.t.id === 'demo/google-a');
+  assert(Math.abs(Math.abs(two.t.pts - four.t.pts) - 0.3) < 1e-6 && two.y !== four.y, '0.3-point gap keeps distinct exact heights');
+});
+
+test("every explorer's feet land within 1 unit of the ridge or a foothold", () => {
+  const sets = [['demo', obs], ['close', closeScores(obs)], ...(real ? [['real', real]] : [])];
+  let checked = 0;
+  for (const [label, data] of sets) {
+    for (const layout of ['wide', 'narrow', 'print']) {
+      const { meta } = weave.render(data, layout);
+      for (const it of meta.ascent.items) {
+        const onRidge = weave.distToPolyline(meta.ridgeDrawn, it.x, it.y);
+        const onHold = Math.min(Infinity, ...meta.footholds.map(h => weave.distToPolyline([[h.x0, h.y], [h.x1, h.y]], it.x, it.y)));
+        assert(Math.min(onRidge, onHold) <= 1, `${label} ${layout}: ${it.t.id} feet ${Math.min(onRidge, onHold).toFixed(2)} units off`);
+        // Both feet on level ground: the tread or foothold spans the foot width.
+        if (it.on === 'step') assert(meta.ascent.steps.some(s => Math.abs(s.y - it.y) < 1e-9 && s.x0 <= it.x - it.footW / 2 + 1e-6 && s.x1 >= it.x + it.footW / 2 - 1e-6), `${label} ${layout}: tread under both feet`);
+        checked++;
+      }
+    }
+  }
+  assert(checked >= 27, `checked ${checked} placements`);
+});
+
+test('each explorer is joined to its strand: the thread runs from its last stitch to its feet', () => {
+  for (const data of [obs, ...(real ? [real] : [])]) {
+    for (const layout of ['wide', 'narrow']) {
+      const { svg, meta } = weave.render(data, layout);
+      const X = (date) => (W.dayNum(date) - W.dayNum(weave.WEAVE_EPOCH) + 0.5) * weave.LAYOUTS[layout].dayW;
+      for (const it of meta.ascent.items) {
+        const key = W.strandKey(it.t.id);
+        const m = svg.match(new RegExp(`<g data-m="${key}" class="thread"><path class="c" d="M([\\d.-]+) ([\\d.-]+)[^"]*?([\\d.-]+) ([\\d.-]+)"`));
+        assert(m, `${layout}: thread for ${key}`);
+        const [sx, sy] = meta.geo.toS(X(meta.present), (it.t.rank - 0.5) * weave.LAYOUTS[layout].rowH);
+        assert(Math.hypot(+m[1] - sx, +m[2] - sy) < 0.2, `${layout}: ${key} thread starts at its present stitch`);
+        assert(Math.hypot(+m[3] - it.x, +m[4] - it.y) <= it.footW * 0.35 + 1, `${layout}: ${key} thread ends at its feet`);
+      }
+      // Every other model on today's board ends in a knot at the present edge.
+      const ends = (svg.match(/class="end"/g) || []).length;
+      assert.strictEqual(ends, meta.standing.length - meta.ascent.items.length, `${layout}: one end knot per strand without an explorer`);
+    }
+  }
+});
+
+test('real agentic data: three machine explorers, no demo label, leader at the summit, no sticker filter', () => {
+  if (!real) { console.log('  (no real agentic file; skipped)'); return; }
+  assert.strictEqual(real.demo, false);
+  const r = weave.render(real, 'wide');
+  assert(!/DEMONSTRATION/.test(r.svg), 'real data carries no demo label');
+  const fams = r.meta.ascent.items.map(i => i.ex.family);
+  assert.deepStrictEqual([...fams].sort(), ['alidade', 'epicycle', 'refractor']);
+  const top = r.meta.ascent.items[0];
+  assert(top.t.rank === 1 && top.pose === 'summit' && top.on === 'plateau', 'the #1 stands in its summit pose on the plateau');
+  assert(!/feMorphology|-appl/.test(r.svg), 'no dilate (appliqué) filter: no white sticker edge');
+  const man = JSON.parse(fs.readFileSync(path.join(ROOT, 'art', 'machines', 'manifest.json'), 'utf8'));
+  for (const it of r.meta.ascent.items) {
+    assert(fs.existsSync(path.join(ROOT, 'art', 'machines', `${it.key}.webp`)) && fs.existsSync(path.join(ROOT, 'art', 'machines', `${it.key}@2x.webp`)), `${it.key} sprites`);
+    const m = man[it.key];
+    assert(m.foot_y > 0.95 && m.foot_y <= 1 && m.foot_x > 0 && m.foot_x < 1 && m.foot_w > 0, `${it.key}: measured foot anchor`);
+  }
+  // Stable explorer per model: the variant comes from the id, not the rank.
+  const chars = JSON.parse(fs.readFileSync(path.join(ROOT, 'art', 'weave', 'characters.json'), 'utf8'));
+  const m = real.days[real.days.length - 1].models[0];
+  assert.deepStrictEqual(weave.explorerFor(chars, m), weave.explorerFor(chars, { ...m, rank: 9 }));
+});
+
+test('phone: at most three explorers, strands at least 4 px apart at 390 px wide, standings right below', () => {
+  for (const data of [obs, ...(real ? [real] : [])]) {
+    const { meta } = weave.render(data, 'narrow');
+    assert(meta.ascent.items.length <= 3);
+    const px = weave.LAYOUTS.narrow.rowH * 390 / meta.width;
+    assert(px >= 4, `strand spacing ${px.toFixed(2)} px`);
+  }
+  const html = weave.page(real || obs);
+  const fig = html.indexOf('<figure class="art">'), side = html.indexOf('<div class="side">'), ctl = html.indexOf('<div class="ctl">');
+  assert(fig < side && side < ctl, 'standings follow the figure directly in the page order');
+  for (const h of ['Behind #1', '95% interval', '$/M', 'Week']) assert(html.includes(h), `standings column ${h}`);
+  assert(!/statistical tie|too close to call/i.test(html), 'no tie wording');
 });
 
 test('every demonstration render carries a visible label', () => {

@@ -1,21 +1,11 @@
 {
-  "placeholder": true,
-  "note": "PLACEHOLDER. The Woven Atlas expedition cast (art/climbers) stands in for the machine characters being designed separately. To slot the new characters in, point sprite_dir at their folder (with a manifest.json of w, h and foot_x like art/climbers/manifest.json) and change the sprite keys below; pipeline/weave.js reads nothing else. Keys are provider slugs from config.providers; by_model overrides one model.",
-  "sprite_dir": "climbers",
-  "default": "scout-climbing",
-  "by_provider": {
-    "anthropic": "cartographer-climbing",
-    "openai": "guide-climbing",
-    "google": "surveyor-climbing",
-    "x-ai": "stargazer-climbing",
-    "deepseek": "prospector-climbing",
-    "qwen": "outfitter-climbing",
-    "moonshotai": "night-climber-climbing",
-    "mistralai": "wind-runner-climbing",
-    "z-ai": "engineer-climbing",
-    "minimax": "fast-packer-climbing",
-    "cohere": "belayer-climbing"
+  "note": "Machine explorers for the living tapestry. families maps a provider slug (config.providers) to its explorer family; sprites are art/<sprite_dir>/<family>-<pose>.webp with art/<sprite_dir>/manifest.json (w, h, foot_x, foot_y, foot_w, facing, mirrored), made by art/build_machines.py. Poses: summit (the #1), scrambling (gained 2+ places this week), climbing (gained 1), standing (held or lost). A model's variant (stitched band colour from its model line, 1 to 3 dashes from its version) comes from its id in pipeline/weave.js explorerFor; by_model pins family, line, color or generation for one model id. Providers without a family stay strands that end in a knot until their explorer is drawn (DeepSeek: a compact indigo submersible; Mistral: a wind-driven sail machine).",
+  "sprite_dir": "machines",
+  "families": {
+    "anthropic": { "family": "alidade", "name": "the Alidade" },
+    "openai": { "family": "epicycle", "name": "the Epicycle" },
+    "google": { "family": "refractor", "name": "the Refractor" }
   },
-  "leader": { "anthropic": "cartographer-celebrating", "openai": "guide-celebrating", "google": "surveyor-celebrating", "x-ai": "stargazer-celebrating", "deepseek": "prospector-celebrating", "qwen": "outfitter-celebrating", "moonshotai": "night-climber-celebrating", "mistralai": "wind-runner-celebrating", "z-ai": "engineer-celebrating", "minimax": "fast-packer-celebrating", "cohere": "belayer-celebrating" },
+  "variant_colors": ["brass", "cornflower", "glacier", "copper", "snow"],
   "by_model": {}
 }

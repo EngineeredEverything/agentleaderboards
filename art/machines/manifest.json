@@ -1,0 +1,155 @@
+{
+ "_": {
+  "nominal": {
+   "alidade": 1.0,
+   "epicycle": 0.95,
+   "refractor": 0.82
+  },
+  "note": "Machine explorers, cut by art/build_machines.py from art/machines/*.png on the art/batch1-lineup branch. w and h are the 1x sprite size in px (@2x doubles both); foot_x, foot_y and foot_w are fractions of the sprite measured from its alpha; unit_px is 1x pixels per nominal height (scale every sprite by the same units-per-px, so families keep their relative sizes). facing is as drawn; mirrored says whether the renderer must flip it to climb up to the right.",
+  "unit_px": 240
+ },
+ "alidade-climbing": {
+  "facing": "right",
+  "family": "alidade",
+  "foot_w": 0.9436,
+  "foot_x": 0.4756,
+  "foot_y": 0.9981,
+  "h": 204,
+  "mirrored": false,
+  "pose": "climbing",
+  "scale": 0.19417,
+  "w": 103
+ },
+ "alidade-scrambling": {
+  "facing": "right",
+  "family": "alidade",
+  "foot_w": 0.6609,
+  "foot_x": 0.3326,
+  "foot_y": 0.9981,
+  "h": 203,
+  "mirrored": false,
+  "pose": "scrambling",
+  "scale": 0.19417,
+  "w": 181
+ },
+ "alidade-standing": {
+  "facing": "right",
+  "family": "alidade",
+  "foot_w": 0.7525,
+  "foot_x": 0.4638,
+  "foot_y": 0.9984,
+  "h": 240,
+  "mirrored": false,
+  "pose": "standing",
+  "scale": 0.19417,
+  "w": 78
+ },
+ "alidade-summit": {
+  "facing": "right",
+  "family": "alidade",
+  "foot_w": 0.5743,
+  "foot_x": 0.5038,
+  "foot_y": 0.9969,
+  "h": 248,
+  "mirrored": false,
+  "pose": "summit",
+  "scale": 0.19417,
+  "w": 77
+ },
+ "epicycle-climbing": {
+  "facing": "right",
+  "family": "epicycle",
+  "foot_w": 0.7283,
+  "foot_x": 0.3923,
+  "foot_y": 0.9908,
+  "h": 218,
+  "mirrored": false,
+  "pose": "climbing",
+  "scale": 0.2,
+  "w": 171
+ },
+ "epicycle-scrambling": {
+  "facing": "right",
+  "family": "epicycle",
+  "foot_w": 0.9934,
+  "foot_x": 0.4986,
+  "foot_y": 0.997,
+  "h": 133,
+  "mirrored": false,
+  "pose": "scrambling",
+  "scale": 0.2,
+  "w": 213
+ },
+ "epicycle-standing": {
+  "facing": "right",
+  "family": "epicycle",
+  "foot_w": 0.7165,
+  "foot_x": 0.4673,
+  "foot_y": 0.9956,
+  "h": 228,
+  "mirrored": false,
+  "pose": "standing",
+  "scale": 0.2,
+  "w": 64
+ },
+ "epicycle-summit": {
+  "facing": "right",
+  "family": "epicycle",
+  "foot_w": 0.3776,
+  "foot_x": 0.4149,
+  "foot_y": 0.9985,
+  "h": 262,
+  "mirrored": false,
+  "pose": "summit",
+  "scale": 0.2,
+  "w": 96
+ },
+ "refractor-climbing": {
+  "facing": "right",
+  "family": "refractor",
+  "foot_w": 0.9486,
+  "foot_x": 0.4796,
+  "foot_y": 0.9897,
+  "h": 192,
+  "mirrored": false,
+  "pose": "climbing",
+  "scale": 0.19879,
+  "w": 151
+ },
+ "refractor-scrambling": {
+  "facing": "right",
+  "family": "refractor",
+  "foot_w": 0.9944,
+  "foot_x": 0.4991,
+  "foot_y": 0.9905,
+  "h": 125,
+  "mirrored": false,
+  "pose": "scrambling",
+  "scale": 0.19879,
+  "w": 212
+ },
+ "refractor-standing": {
+  "facing": "right",
+  "family": "refractor",
+  "foot_w": 0.8085,
+  "foot_x": 0.4195,
+  "foot_y": 0.9899,
+  "h": 197,
+  "mirrored": false,
+  "pose": "standing",
+  "scale": 0.19879,
+  "w": 117
+ },
+ "refractor-summit": {
+  "facing": "right",
+  "family": "refractor",
+  "foot_w": 0.3795,
+  "foot_x": 0.4464,
+  "foot_y": 0.9923,
+  "h": 181,
+  "mirrored": false,
+  "pose": "summit",
+  "scale": 0.19879,
+  "w": 178
+ }
+}
