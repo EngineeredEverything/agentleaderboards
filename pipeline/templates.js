@@ -8,7 +8,14 @@ const standing = require('./standing');
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const num = n => n == null ? '—' : n.toLocaleString('en-US');
-const usd = n => n == null ? '—' : (n === 0 ? 'free' : '$' + n.toFixed(2));
+// Prices under $1 keep 3 significant digits ($0.0248, $0.175), so cheap models
+// aren't all shown as $0.02; $1 and up keep cents.
+const priceStr = n => {
+  if (n >= 1) return n.toFixed(2);
+  const t = String(+n.toPrecision(3));
+  return (t.split('.')[1] || '').length < 2 ? (+t).toFixed(2) : t;
+};
+const usd = n => n == null ? '—' : (n === 0 ? 'free' : '$' + priceStr(n));
 const day = iso => iso ? String(iso).slice(0, 10) : '—';
 const ctx = n => n == null ? '—' : n >= 1e6 ? (+(n / 1048576 >= 0.999 && n % 1048576 === 0 ? n / 1048576 : n / 1e6).toFixed(1)).toString().replace(/\.0$/, '') + 'M' : Math.round(n / 1000) + 'K';
 // Same rule as growth.js slug(): a model's page lives at /model/<modelSlug(id)>.html.
@@ -36,6 +43,13 @@ body{background-color:var(--bg);color:var(--text);font:16px/1.6 var(--sans)}
 h1,h2,h3{font-family:var(--serif);font-weight:700;letter-spacing:-.005em}
 ::selection{background:var(--accent);color:var(--bg)}
 a{color:var(--accent2);text-decoration:none}a:hover{text-decoration:underline}
+/* links inside running text are underlined, so they don't rely on colour alone */
+p a:not(.btn),li a:not(.btn),figcaption a,dd a,.card>a:not(.btn),.note a,td.wide>a{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:2px}
+body{overflow-wrap:break-word}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.skip{position:absolute;left:-999px;top:8px;z-index:50;padding:8px 14px;background:var(--panel);border:1px solid var(--accent);border-radius:6px;color:var(--text)}.skip:focus{left:12px}
+.tag.nc{border-color:var(--warn);color:var(--warn)}
+.ow-table{min-width:0}.ow-table td,.ow-table th{white-space:normal}.ow-table td.r{white-space:nowrap}@media(max-width:600px){.ow-table .hide-sm{display:none}.ow-table td,.ow-table th{padding-left:8px;padding-right:8px}}
 .wrap{max-width:1150px;margin:0 auto;padding:0 20px}
 nav{position:sticky;top:0;background:var(--panel);border-bottom:1px solid var(--border);z-index:10}
 nav .wrap{display:flex;align-items:center;gap:22px;padding:13px 20px;flex-wrap:wrap}
@@ -86,14 +100,14 @@ pre code{background:none;padding:0}
 .ctl .out{color:var(--accent);text-transform:none;letter-spacing:0}
 .ctl.chk label{text-transform:none;letter-spacing:0;color:var(--text);font-size:.95rem;font-weight:500}
 .ctl .hint{display:block;color:var(--muted);font-size:.78rem;margin-top:4px}
-.picks{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:16px}
+.picks{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-top:16px}
 .pickcard{border:1px solid var(--border);border-radius:10px;background:var(--panel);padding:16px 18px}
 .pickcard.best{border-color:var(--accent)}.pickcard.value{border-color:var(--good)}
 .pk-tag{font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:700}
 .pickcard.best .pk-tag{color:var(--accent)}.pickcard.value .pk-tag{color:var(--good)}
 .pk-name{font-size:1.15rem;font-weight:700;margin-top:6px}
 .pk-prov{color:var(--muted);font-size:.85rem}
-.pk-price{font-size:1.5rem;font-weight:700;margin-top:10px}.pk-price span{font-size:.78rem;font-weight:400;color:var(--muted)}
+.pk-price{font-size:1.5rem;font-weight:700;margin-top:10px;line-height:1.2}.pk-price span{font-size:.78rem;font-weight:400;color:var(--muted);white-space:nowrap;display:inline-block;margin-left:.3em}
 .pk-bar{height:6px;border-radius:3px;background:var(--panel2);margin-top:10px;overflow:hidden}
 .pk-bar i{display:block;height:100%;background:var(--accent2)}
 .pk-note{font-size:.82rem;color:var(--muted);margin-top:6px}
@@ -180,9 +194,9 @@ section{margin-top:8px}
 @media (max-width:480px){.ah-poster{padding:8px 10px 8px}.ah-table{font-size:13.5px}.ah-table th,.ah-table td{padding:7px 4px}.ah-table .c-rk{width:22px}.ah-table .c-gap{width:70px}.ah-table .c-mv{width:46px}.ah-table .c-pr{width:60px}}
 `;
 
-const SORT_JS = `document.querySelectorAll('th.sort').forEach(function(th){th.addEventListener('click',function(){
+const SORT_JS = `document.querySelectorAll('th.sort').forEach(function(th){th.tabIndex=0;th.title='Sort by this column';th.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();th.click();}});th.addEventListener('click',function(){
 var t=th.closest('table'),tb=t.tBodies[0],i=Array.prototype.indexOf.call(th.parentNode.children,th);
-var asc=th.dataset.asc!=='1';th.dataset.asc=asc?'1':'0';
+var asc=th.dataset.asc!=='1';th.dataset.asc=asc?'1':'0';th.parentNode.querySelectorAll('th.sort').forEach(function(o){o.removeAttribute('aria-sort')});th.setAttribute('aria-sort',asc?'ascending':'descending');
 Array.prototype.slice.call(tb.rows).sort(function(a,b){
 var x=a.cells[i].dataset.v??a.cells[i].textContent,y=b.cells[i].dataset.v??b.cells[i].textContent;
 var nx=parseFloat(x),ny=parseFloat(y);
@@ -203,6 +217,8 @@ function layout(title, desc, active, body, data, canonicalPath, extraHead = '') 
   // into the section's main page and never index them.
   const canonical = canonicalPath ?? { models: '', router: 'router.html', frameworks: 'frameworks.html', methodology: 'methodology.html', api: 'api.html', conflicts: 'conflicts.html' }[active];
   const url = `https://agentleaderboards.com/${canonical ?? ''}`;
+  // Code blocks scroll sideways on phones, so they must take keyboard focus.
+  body = body.replace(/<pre>/g, '<pre tabindex="0">');
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -233,13 +249,14 @@ function layout(title, desc, active, body, data, canonicalPath, extraHead = '') 
 <style>${CSS}</style>
 </head>
 <body>
+<a class="skip" href="#main">Skip to content</a>
 <nav><div class="wrap"><a class="logo" href="/"><img src="/icon-192.png" alt="" width="30" height="30"><b>Agent<span>Leaderboards</span></b></a>${nav}<a class="item" href="/llms.txt">llms.txt</a></div></nav>
 <main id="main">
 ${body}
 </main>
 <footer><div class="wrap">
 <p>AgentLeaderboards — live, source-linked standings for AI models and agent frameworks. Data refreshed daily; generated ${esc(day(data.generated_at))} UTC.</p>
-<p style="margin-top:6px"><a href="/compare/">Compare models and agents</a> · <a href="/changes.html">What moved this week</a> · <a href="/badges.html">Rank badges</a> · <a href="/embed.html">Embed a leaderboard</a></p>
+<p style="margin-top:6px"><a href="/compare/">Compare models and agents</a> · <a href="/best-open-weight-models.html">Best open-weight models</a> · <a href="/changes.html">What moved this week</a> · <a href="/badges.html">Rank badges</a> · <a href="/embed.html">Embed a leaderboard</a></p>
 <p style="margin-top:6px">Machine-readable: <a href="/api/v1/index.json">JSON API</a> · <a href="/llms.txt">llms.txt</a> · <a href="/leaderboard.md">leaderboard.md</a> · <a href="/.well-known/agent.json">agent.json</a>. Free with attribution.</p>
 <p style="margin-top:6px">Disclosure: <a href="https://gcrab.com">gcrab</a>, listed on the frameworks page, is built by this site's operators, and links marked Affiliate earn us a commission. Neither affects any ranking — see our <a href="/conflicts.html">conflicts of interest</a> page for both and every source's known bias. Free to reuse with attribution.</p>
 </div></footer>
@@ -288,7 +305,7 @@ const ROUTER_JS = `
 (function(){
 var D=window.__ROUTE__,M=D.models,T=D.tasks;
 var $=function(id){return document.getElementById(id)};
-var fmtP=function(v){return v==null?'—':(v===0?'free':'$'+(v<1?v.toFixed(3):v.toFixed(2)))};
+var fmtP=function(v){if(v==null)return '—';if(v===0)return 'free';if(v>=1)return '$'+v.toFixed(2);var t=String(+v.toPrecision(3));return '$'+((t.split('.')[1]||'').length<2?(+t).toFixed(2):t)};
 var fmtC=function(n){return n==null?'—':n>=1e6?(n/1e6)+'M':Math.round(n/1000)+'K'};
 function render(){
   var key=$('r-task').value,t=T[key];if(!t)return;
@@ -521,7 +538,7 @@ function modelRow(m) {
   const scored = cod || gen || aa;
   const w = m.weights;
   const weights = m.open_weight
-    ? `<span class="tag open"${w?.licence ? ` title="Licence: ${esc(w.licence)}"` : ''}>open</span>${w?.licence ? ` <span class="lic">${esc(w.licence)}</span>` : ''}`
+    ? `<span class="tag open"${w?.licence ? ` title="Licence: ${esc(w.licence_name || w.licence)}"` : ''}>open</span>${w?.licence ? ` <span class="lic">${esc(w.licence === 'other' ? 'own licence' : (w.licence_name || w.licence))}</span>` : ''}${w?.non_commercial ? ' <span class="tag nc" title="The licence does not allow commercial use">non-commercial</span>' : ''}`
     : '<span class="tag">API only</span>';
   return `
 <tr data-search="${esc((m.name + ' ' + m.id + ' ' + m.provider_name + (m.open_weight ? ' open weights open-weight' : '')).toLowerCase())}" data-tools="${m.tool_calling ? 1 : 0}" data-scored="${scored ? 1 : 0}" data-cheap="${(m.price_blended_per_mtok ?? 99) <= 1 ? 1 : 0}" data-open="${m.open_weight ? 1 : 0}" data-closed="${m.open_weight ? 0 : 1}">
@@ -561,6 +578,7 @@ function modelsPage(d) {
 <h1>All AI models</h1>
 <p class="answer">Every text model in the OpenRouter catalog: ${d.models.length} models from ${new Set(d.models.map(m => m.provider)).size} providers, ${nOpen} of them with open weights.</p>
 <p class="sub">${WEIGHTS_NOTE}</p>
+<p class="sub"><a href="/best-open-weight-models.html"><b>Best open-weight model for each task →</b></a></p>
 </div></header>
 <div class="wrap">
 <section><h2>Models <span id="m-count">${d.models.length}</span></h2>
@@ -573,6 +591,43 @@ ${FILTERS(true)}
   return layout(`All ${d.models.length} AI models, open-weight and API, compared — AgentLeaderboards`,
     `Every text AI model we track: ${d.models.length} models, ${nOpen} with open weights. Filter by open weights, tool calling, price and score. Updated daily.`,
     'models', body, d, 'models.html');
+}
+
+/** One page answering "best open-weight model for X", across every task board. */
+function openWeightPage(d) {
+  const byId = new Map(d.models.map(m => [m.id, m]));
+  const rows = Object.values(d.routes ?? {}).map(r => {
+    const p = r.picks.best_open_weight;
+    if (!p) return `<tr><td><a href="/best-model-for-${esc(r.task)}.html">${esc(r.label)}</a></td><td colspan="5" class="muted">No open-weight model has a published score on this board yet.</td></tr>`;
+    const m = byId.get(p.id) || p;
+    const rank = r.models.findIndex(x => x.id === p.id) + 1;
+    const w = m.weights || {};
+    const lic = w.licence ? (w.licence === 'other' ? "maker's own" : (w.licence_name || w.licence)) : 'see model card';
+    return `<tr><td><a href="/best-model-for-${esc(r.task)}.html">${esc(r.label)}</a></td>
+<td><b>${modelLink(m)}</b><br><span class="muted">${esc(p.provider)}</span></td>
+<td class="r hide-sm" data-v="${rank}">#${rank} <span class="rank">of ${r.model_count}</span></td>
+<td class="r">${p.id === r.picks.best_capability.id ? 'leader' : esc(standing.short(p, r, false))}</td>
+<td class="r" data-v="${p.blended_per_mtok}">${usd(p.blended_per_mtok)}</td>
+<td class="hide-sm">${esc(lic)}${w.non_commercial ? ' <span class="tag nc">non-commercial</span>' : ''}</td></tr>`;
+  }).join('');
+  const n = d.models.filter(m => m.open_weight).length;
+  const body = `
+<header class="hero"><div class="wrap">
+<h1>Best open-weight AI models, by task</h1>
+<p class="answer">The highest-scoring model you can download and run yourself, for each of our ${Object.keys(d.routes ?? {}).length} task boards. ${n} of the ${d.models.length} models we track publish their weights.</p>
+<p class="sub">${WEIGHTS_NOTE}</p>
+<p class="stamp">Scores from Arena, published ${esc(Object.values(d.routes ?? {})[0]?.capability_metric.published ?? day(d.generated_at))} · prices retrieved ${esc(day(d.sources.openrouter.retrieved_at))}</p>
+</div></header>
+<div class="wrap">
+<section><h2>Top open-weight pick on each board</h2>
+<p class="sub">“vs leader” compares it with the best model of any kind on that board: on agent boards, points of Arena's agent score behind the leader; on the other boards, its chance of winning a head-to-head vote against the leader (50% is even odds). The price is the hosted API price; running it yourself costs whatever your hardware costs.</p>
+<div class="tablewrap"><table class="ow-table"><thead><tr><th class="sort">Task</th><th>Best open-weight model</th><th class="r sort hide-sm">Rank</th><th class="r">vs leader</th><th class="r sort">$/1M</th><th class="hide-sm">Licence</th></tr></thead><tbody>${rows}</tbody></table></div>
+<p class="src">Read a licence before you use a model commercially: “maker's own” means the model card links the maker's terms. Every open-weight model, with filters: <a href="/models.html">all models</a>. As JSON: <code>picks.best_open_weight</code> in each <a href="/api/v1/route/all.json">/api/v1/route/*.json</a>.</p></section>
+</div>`;
+  return layout('Best open-weight AI models by task, ranked daily — AgentLeaderboards',
+    `The best open-source (open-weight) AI model for coding, agents, writing, math and ${Math.max(0, Object.keys(d.routes ?? {}).length - 4)} more tasks, with licence and price. Updated daily from Arena scores.`,
+    'models', body, d, 'best-open-weight-models.html',
+    breadcrumbLd([['AgentLeaderboards', ''], ['All models', 'models.html'], ['Best open-weight models', 'best-open-weight-models.html']]));
 }
 
 function indexPage(d, heroHtml = '') {
@@ -613,7 +668,7 @@ ${d.new_releases.length ? `<section><h2>New releases <span class="tag">last 3 we
 <p class="sub"><b>General</b> and <b>Coding</b> are Arena Elo for that category — human preference votes, higher is better. <b>AA</b> is the Artificial Analysis Intelligence Index, a benchmark-based composite on a different scale; it's shown beside the Elo columns as an independent cross-check, never blended with them. Blank means no published score, never an estimate. Price is blended (input×3 + output×1) ÷ 4 per million tokens${nVaries ? `; ${nVaries} models tagged <span class="tag">varies</span> are priced differently by UTC day or hour, and the full schedule is in the API` : ''}. Click any header to sort.</p>
 ${FILTERS(false)}
 <div class="tablewrap"><table><thead>${MODEL_HEAD}</thead><tbody id="m-body">${modelRows}</tbody></table></div>
-<p class="sub" style="margin-top:10px"><a href="/models.html"><b>See all ${d.models.length} models →</b></a> including ${d.models.filter(m => m.open_weight).length} with open weights, with filters for open weights, tools and price.</p>
+<p class="sub" style="margin-top:10px"><a href="/models.html"><b>See all ${d.models.length} models →</b></a> including ${d.models.filter(m => m.open_weight).length} with open weights, with filters for open weights, tools and price. · <a href="/best-open-weight-models.html">best open-weight model for each task</a></p>
 <p class="src">Pricing: <a href="${esc(or.url)}">${esc(or.label)}</a>, retrieved ${esc(day(or.retrieved_at))}. Elo capability: <a href="${esc(lm?.url ?? '#')}">Arena leaderboard dataset</a> (CC-BY-4.0)${lm ? `, retrieved ${esc(day(lm.retrieved_at))}` : ''}${d.sources.artificial_analysis ? `. AA index: <a href="https://artificialanalysis.ai/">Artificial Analysis</a>, republished in the OpenRouter catalog` : ''}.</p></section>
 
 <section><h2>Top agent harnesses on SWE-bench Verified</h2>
@@ -685,7 +740,7 @@ ${affiliateBox()}
  */
 function taskPage(d, r) {
   const openIds = new Set(d.models.filter(x => x.open_weight).map(x => x.id));
-  const b = r.picks.best_capability, v = r.picks.best_value, bud = r.picks.budget, ag = r.picks.best_for_agents;
+  const b = r.picks.best_capability, v = r.picks.best_value, bud = r.picks.budget, ag = r.picks.best_for_agents, ow = r.picks.best_open_weight;
   const rows = r.models.slice(0, 25).map((m, i) => `
 <tr${r.pareto_frontier.includes(m.id) ? ' class="spotrow"' : ''}><td class="rank">${i + 1}</td>
 <td class="wide"><b>${esc(m.name)}</b>${openIds.has(m.id) ? ' <span class="tag open" title="Open weights: downloadable and self-hostable">open</span>' : ''}<br><code>${esc(m.id)}</code></td><td>${esc(m.provider)}</td>
@@ -705,16 +760,16 @@ ${standing.isElo(r) ? `<div class="pk-bar"><i style="width:${Math.min(100, p.str
 <header class="hero"><div class="wrap">
 <h1>Best AI model for ${esc(r.label.toLowerCase())}</h1>
 ${answerLine(d, r)}
-<p class="sub">${esc(r.description)} Ranked by ${esc(r.capability_metric.name)}, priced against live API rates. ${r.model_count} models have a published score on this board.</p>
+<p class="sub">${esc(r.description)} Ranked by ${esc(r.capability_metric.name.replace(/_/g, ' '))}, priced against live API rates. ${r.model_count} models have a published score on this board.</p>
 <p class="stamp">Capability published <b>${esc(r.capability_metric.published)}</b> · pricing retrieved ${esc(day(d.sources.openrouter.retrieved_at))}</p>
 </div></header>
 <div class="wrap">
-<div class="picks">${card(b, 'best', 'Most capable')}${card(v, 'value', 'Best value')}${card(bud, '', 'Budget')}${card(ag, '', 'Best for agents')}</div>
+<div class="picks">${card(b, 'best', 'Most capable')}${card(v, 'value', 'Best value')}${card(bud, '', 'Budget')}${card(ag, '', 'Best for agents')}${ow && ow.id !== b.id ? card(ow, 'openpk', 'Best open-weight') : ''}</div>
 
 <section><h2>Top ${Math.min(25, r.models.length)} models for ${esc(r.label.toLowerCase())}</h2>
 <p class="sub">Rows marked <span class="tag yes">frontier</span> are Pareto-optimal — nothing we track is both higher-scoring and cheaper. <span class="tag open">open</span> marks open-weight models you can also run yourself (<a href="/models.html">all models</a>). ${esc(standing.isElo(r) ? '“Win vs #1” is the chance of beating the leader in a head-to-head human vote; 50% is even odds, not half as good.' : '“Pts behind #1” is the gap to the leader in points of Arena\'s agent score (score × 100). The score is an effect against the average model (0 = average), so only differences are meaningful.')}</p>
 <div class="tablewrap"><table><thead><tr><th>#</th><th class="sort">Model</th><th class="sort">Provider</th><th class="r sort">Score</th><th class="r sort">${vsHead(r)}</th><th class="r sort">$/1M</th><th class="r sort">Context</th><th>Tools</th></tr></thead><tbody>${rows}</tbody></table></div>
-<p class="src">Capability: <a href="${esc(r.capability_metric.source)}">Arena leaderboard dataset</a> (${esc(r.capability_metric.license)}), ${esc(r.capability_metric.name)}, published ${esc(r.capability_metric.published)}. Pricing: <a href="${esc(r.price_metric.source)}">OpenRouter</a>, retrieved ${esc(day(r.price_metric.retrieved_at))}. ${esc(r.price_metric.formula)}.</p>
+<p class="src">Capability: <a href="${esc(r.capability_metric.source)}">Arena leaderboard dataset</a> (${esc(r.capability_metric.license)}), ${esc(r.capability_metric.name.replace(/_/g, ' '))}, published ${esc(r.capability_metric.published)}. Pricing: <a href="${esc(r.price_metric.source)}">OpenRouter</a>, retrieved ${esc(day(r.price_metric.retrieved_at))}. ${esc(r.price_metric.formula)}.</p>
 </section>
 
 <div class="card note"><b>What this measures:</b> ${esc(r.capability_metric.note)} ${esc(r.standing?.meaning ?? r.retention.definition)} <b>Picks:</b> best value and best for agents are the cheapest models that meet this rule: ${esc(r.standing?.tiers?.near_parity ?? '—')}. Budget means ${esc(r.standing?.tiers?.budget_tier ?? '—')}. The gap to the leader describes today's standings only, not progress over time.</div>
@@ -814,7 +869,7 @@ a{color:var(--acc);text-decoration:none}a:hover{text-decoration:underline}
 <body>
 <h1>Best AI models — ${esc(r.label.toLowerCase())}</h1>
 <div class="sub">Capability vs blended price per 1M tokens · ${esc(r.capability_metric.published)}</div>
-<table><thead><tr><th></th><th>Model</th><th class="r">${vsHead(r)}</th><th class="r">$/1M</th></tr></thead><tbody>${rows}</tbody></table>
+<table><thead><tr><th>#</th><th>Model</th><th class="r">${vsHead(r)}</th><th class="r">$/1M</th></tr></thead><tbody>${rows}</tbody></table>
 <footer>Data from <a href="https://agentleaderboards.com/best-model-for-${esc(r.task)}.html" target="_blank" rel="noopener">AgentLeaderboards.com</a> · updated daily</footer>
 </body></html>`;
 }
@@ -1019,7 +1074,7 @@ function llmsTxt(d) {
   const routes = Object.values(d.routes ?? {});
   const answers = routes.slice(0, 6).map(r => {
     const b = r.picks.best_capability, v = r.picks.best_value;
-    return `- **${r.label}** — most capable: ${b.name} ($${b.blended_per_mtok}/1M). Best value: ${v.name} ($${v.blended_per_mtok}/1M${v.id === b.id ? ', same model' : `, ${standing.short(v, r, false)} vs the leader`}). Full table: /api/v1/route/${r.task}.json`;
+    return `- **${r.label}** — most capable: ${b.name} ($${b.blended_per_mtok}/1M). Best value: ${v.name} ($${v.blended_per_mtok}/1M${v.id === b.id ? ', same model' : `, ${standing.short(v, r, false)} vs the leader`}).${r.picks.best_open_weight && r.picks.best_open_weight.id !== b.id ? ` Best open-weight: ${r.picks.best_open_weight.name} (${standing.short(r.picks.best_open_weight, r, false)} vs the leader).` : ''} Full table: /api/v1/route/${r.task}.json`;
   }).join('\n');
 
   return `# AgentLeaderboards
@@ -1043,6 +1098,7 @@ ${answers}
 ## Other machine-readable data (no key, CORS *)
 
 - [Full leaderboard JSON](https://agentleaderboards.com/api/v1/leaderboard.json): models + frameworks + SWE-bench + routing + provenance
+- [Best open-weight model per task](https://agentleaderboards.com/best-open-weight-models.html): the top downloadable model on each board, with licence; JSON field picks.best_open_weight in each route file
 - [Models JSON](https://agentleaderboards.com/api/v1/models.json): pricing per 1M tokens, context, modalities, tool calling, capability scores
 - [Frameworks JSON](https://agentleaderboards.com/api/v1/frameworks.json): GitHub stars/forks/last-push per agent framework
 - [SWE-bench JSON](https://agentleaderboards.com/api/v1/swebench.json): Verified/Lite/Multilingual/bash-only extracts
@@ -1216,7 +1272,7 @@ Sitemap: https://agentleaderboards.com/sitemap.xml
 function sitemap(d, extra = []) {
   const today = day(d.generated_at);
   const taskPages = Object.values(d.routes ?? {}).map(r => `best-model-for-${r.task}.html`);
-  const urls = ['', 'models.html', 'router.html', 'frameworks.html', 'methodology.html', 'conflicts.html', 'api.html',
+  const urls = ['', 'models.html', 'best-open-weight-models.html', 'router.html', 'frameworks.html', 'methodology.html', 'conflicts.html', 'api.html',
     ...taskPages, ...extra, 'llms.txt', 'leaderboard.md']
     .map(u => `  <url><loc>https://agentleaderboards.com/${u}</loc><lastmod>${today}</lastmod><changefreq>daily</changefreq></url>`).join('\n');
   return `<?xml version="1.0" encoding="UTF-8"?>
@@ -1226,4 +1282,4 @@ ${urls}
 `;
 }
 
-module.exports = { breadcrumbLd, ldScript, layout, esc, num, usd, day, ctx, modelSlug, modelLink, indexPage, modelsPage, routerPage, taskPage, conflictsPage, routerMd, embedWidget, embedIndexPage, frameworksPage, methodologyPage, apiPage, llmsTxt, leaderboardMd, agentManifest, robotsTxt, sitemap };
+module.exports = { breadcrumbLd, ldScript, layout, esc, num, usd, day, ctx, modelSlug, modelLink, indexPage, modelsPage, openWeightPage, routerPage, taskPage, conflictsPage, routerMd, embedWidget, embedIndexPage, frameworksPage, methodologyPage, apiPage, llmsTxt, leaderboardMd, agentManifest, robotsTxt, sitemap };

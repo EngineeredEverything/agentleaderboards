@@ -49,6 +49,20 @@ function providerName(slug, m) {
   return pre ? pre[1].trim() : slug;
 }
 
+// USD per million tokens, kept to 4 decimals so cheap models aren't rounded
+// away ($0.02475 used to read $0.02). A negative catalog price means "varies",
+// and a model billed per request with zero token prices has no per-token price:
+// both are null, never shown as free.
+const licenceNames = require('./licences');
+function perMtok(pricing, key) {
+  if (!pricing || pricing[key] == null) return null;
+  const v = parseFloat(pricing[key]);
+  if (!Number.isFinite(v) || v < 0) return null;
+  const perRequest = parseFloat(pricing.request || 0) > 0;
+  if (v === 0 && perRequest && !(parseFloat(pricing.prompt) > 0 || parseFloat(pricing.completion) > 0)) return null;
+  return +(v * 1e6).toFixed(4);
+}
+
 function buildModels(snap) {
   const seen = new Map(); // provider -> models
   const licences = loadLicences();
@@ -60,6 +74,9 @@ function buildModels(snap) {
     if (m.expiration_date && new Date(m.expiration_date) < new Date()) continue; // retired by its host
     const arch = m.architecture || {};
     if (!(arch.output_modalities || []).includes('text')) continue;
+    // Routers (OpenRouter Auto, Fusion, Switchyard, ...) pick another model per
+    // request. They are not models, and the catalog prices them at -1 ("varies").
+    if (arch.tokenizer === 'Router') continue;
     const sp = m.supported_parameters || [];
     // OpenRouter republishes Artificial Analysis indices for some models. Kept as
     // a separate, separately-attributed signal — never merged into the arena
@@ -76,8 +93,8 @@ function buildModels(snap) {
       released: new Date(m.created * 1000).toISOString().slice(0, 10),
       context_length: m.context_length || null,
       input_modalities: arch.input_modalities || ['text'],
-      price_input_per_mtok: m.pricing ? +(parseFloat(m.pricing.prompt) * 1e6).toFixed(2) : null,
-      price_output_per_mtok: m.pricing ? +(parseFloat(m.pricing.completion) * 1e6).toFixed(2) : null,
+      price_input_per_mtok: perMtok(m.pricing, 'prompt'),
+      price_output_per_mtok: perMtok(m.pricing, 'completion'),
       // Open weights: the catalog's own flag plus the Hugging Face repo it names.
       // The price below is still the hosted API price; self-hosting cost depends
       // on your hardware, so we don't invent one.
@@ -86,6 +103,8 @@ function buildModels(snap) {
         hf_id: m.hugging_face_id,
         url: `https://huggingface.co/${m.hugging_face_id}`,
         licence: licences[m.hugging_face_id]?.license ?? null,
+        licence_name: licenceNames.name(licences[m.hugging_face_id]?.license),
+        non_commercial: licenceNames.nonCommercial(licences[m.hugging_face_id]?.license),
         gated: licences[m.hugging_face_id]?.gated ?? null,
         licence_source: licences[m.hugging_face_id] ? 'Hugging Face model card' : null,
       } : null,
@@ -375,6 +394,7 @@ if (Object.keys(routes).length) {
 write('frameworks.html', templates.frameworksPage(data));
 write('methodology.html', templates.methodologyPage(data));
 write('models.html', templates.modelsPage(data));
+write('best-open-weight-models.html', templates.openWeightPage(data));
 write('conflicts.html', templates.conflictsPage(data));
 write('api.html', templates.apiPage(data));
 if (Object.keys(routes).length) {

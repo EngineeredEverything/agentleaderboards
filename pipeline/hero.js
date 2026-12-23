@@ -236,7 +236,7 @@ a.ah-hit{cursor:pointer}a.ah-hit:focus{outline:none}a.ah-hit:hover .ah-focus{str
 
 const f1 = n => (Math.round(n * 10) / 10).toString();
 const clip = (s, n) => s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s;
-const usdShort = n => n == null ? '—' : n >= 10 ? `$${Math.round(n)}` : n >= 1 ? `$${n.toFixed(1).replace(/\.0$/, '')}` : `$${n.toFixed(2)}`;
+const usdShort = n => n == null ? '—' : n >= 10 ? `$${Math.round(n)}` : n >= 1 ? `$${n.toFixed(1).replace(/\.0$/, '')}` : n >= 0.1 ? `$${n.toFixed(2)}` : `$${+n.toPrecision(2)}`;
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const shortDate = iso => { const t = String(iso || '').slice(0, 10).split('-'); return t.length === 3 ? `${MONTHS[+t[1] - 1]} ${+t[2]}` : String(iso || '—'); };
 const href = (c, abs) => `${abs ? 'https://agentleaderboards.com' : ''}/model/${modelSlug(c.id)}.html`;

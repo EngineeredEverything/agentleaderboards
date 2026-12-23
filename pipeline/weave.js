@@ -884,7 +884,7 @@ function legendSvg(g, x0, y0, maxW) {
 
 // ---------- stage 4: accessible labels and exports ----------
 
-const money = (v) => v == null ? "—" : `$${v.toFixed(2)}`;
+const money = (v) => v == null ? "—" : v >= 1 ? `$${v.toFixed(2)}` : `$${(t => (t.split(".")[1] || "").length < 2 ? (+t).toFixed(2) : t)(String(+v.toPrecision(3)))}`;
 
 /** HTML standings: the complete text equivalent of the picture, plus price and the week's move. */
 function standingsHtml(g, opts = {}) {

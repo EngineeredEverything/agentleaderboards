@@ -203,7 +203,7 @@ function modelPairPage(d, a, b) {
 <p class="sub">Rank among models with a published score on that board; in brackets is the gap to that board's leader: points of Arena's agent score behind on agent boards, the chance of winning a head-to-head vote against the leader on the others (50% = even odds). Bold marks the higher rank.</p>
 <div class="tablewrap"><table><thead><tr><th class="sort">Task</th><th class="r sort">${esc(a.name)}</th><th class="r sort">${esc(b.name)}</th></tr></thead><tbody>${rows}</tbody></table></div></section>
 <section><h2>Price and specs</h2>
-<div class="tablewrap"><table><thead><tr><th></th><th class="r">${esc(a.name)}</th><th class="r">${esc(b.name)}</th></tr></thead><tbody>${facts}</tbody></table></div>
+<div class="tablewrap"><table><thead><tr><th><span class="sr">Fact</span></th><th class="r">${esc(a.name)}</th><th class="r">${esc(b.name)}</th></tr></thead><tbody>${facts}</tbody></table></div>
 <p class="src">Capability: Arena leaderboard dataset (CC-BY-4.0). Pricing: OpenRouter, retrieved ${esc(day(d.sources.openrouter.retrieved_at))}. See <a href="/methodology.html">methodology</a>.</p></section>
 <section><h2>Pick by budget instead</h2><div class="card">Two models are rarely the whole choice. <a href="/router.html">Set a task and a price ceiling</a> to see every model on the capability-versus-cost frontier, or fetch <code>/api/v1/route/coding.json</code>. <a href="/compare/">More comparisons</a>.</div></section>
 </div>`;
@@ -250,7 +250,7 @@ function agentPairPage(d, a, b) {
 <p class="stamp">GitHub data retrieved <b>${esc(day(d.sources.github.retrieved_at))}</b></p>
 </div></header>
 <div class="wrap">
-<section><h2>Adoption</h2><div class="tablewrap"><table><thead><tr><th></th><th class="r">${esc(a.name)}</th><th class="r">${esc(b.name)}</th></tr></thead><tbody>${facts}</tbody></table></div>
+<section><h2>Adoption</h2><div class="tablewrap"><table><thead><tr><th><span class="sr">Fact</span></th><th class="r">${esc(a.name)}</th><th class="r">${esc(b.name)}</th></tr></thead><tbody>${facts}</tbody></table></div>
 <p class="src">Source: GitHub REST API, retrieved ${esc(day(d.sources.github.retrieved_at))}.</p></section>
 <section><h2>Published benchmark results</h2>
 <div class="grid"><div class="card"><h3 style="margin-top:0">${esc(a.name)}</h3>${sw(a)}</div><div class="card"><h3 style="margin-top:0">${esc(b.name)}</h3>${sw(b)}</div></div>
@@ -333,7 +333,9 @@ function diff(cur, old) {
   const prices = [];
   for (const m of cur.models) {
     const o = old.models.find(x => x.id === m.id);
-    if (o && o.price_blended_per_mtok && m.price_blended_per_mtok != null && o.price_blended_per_mtok !== m.price_blended_per_mtok) {
+    // Older snapshots kept prices to the cent, so compare at that precision:
+    // a price shown more exactly today is not a price change.
+    if (o && o.price_blended_per_mtok && m.price_blended_per_mtok != null && Math.abs(o.price_blended_per_mtok - m.price_blended_per_mtok) >= 0.01) {
       prices.push({ name: m.name, from: o.price_blended_per_mtok, to: m.price_blended_per_mtok, pct: Math.round((m.price_blended_per_mtok / o.price_blended_per_mtok - 1) * 100) });
     }
   }

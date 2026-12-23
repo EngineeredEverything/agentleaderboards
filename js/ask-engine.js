@@ -70,7 +70,7 @@
     .replace(/[^a-z0-9.$]+/g, ' ')
     .split(' ').map(t => t.replace(/^\.+|\.+$/g, '')).filter(Boolean);
   const pct = v => `${Math.round(v * 100)}%`;
-  const usd = v => (v == null ? 'price not listed' : v === 0 ? 'listed free' : `$${v < 1 ? (+v).toFixed(2) : (+v).toFixed(v < 10 ? 2 : 0).replace(/\.00$/, '')} per 1M tokens`);
+  const usd = v => (v == null ? 'price not listed' : v === 0 ? 'listed free' : `$${v < 1 ? ((t) => (t.split('.')[1] || '').length < 2 ? (+t).toFixed(2) : t)(String(+(+v).toPrecision(3))) : (+v).toFixed(v < 10 ? 2 : 0).replace(/\.00$/, '')} per 1M tokens`);
   const ctxText = n => (n == null ? 'context not listed' : n >= 1e6 ? `${+(n / 1e6).toFixed(1)}M-token context` : `${Math.round(n / 1000)}K-token context`);
   const day = iso => (iso ? String(iso).slice(0, 10) : 'unknown date');
   const overlap = (a, b) => !!(a && b && a[0] <= b[1] && b[0] <= a[1]);
@@ -297,7 +297,7 @@
         ? 'No cheaper model is close to it on this board, so it is also the value pick.'
         : 'No cheaper model that fits is as close to #1, so it is also the value pick.';
       if (role === 'value' && rec.strongest.price && row.price != null) {
-        const save = Math.round((1 - row.price / rec.strongest.price) * 100);
+        const save = Math.min(row.price > 0 ? 99 : 100, Math.round((1 - row.price / rec.strongest.price) * 100));
         if (save > 0) why = `About ${save}% cheaper than ${P.byId.get(rec.strongest.id).name} and still close to #1 (${t.kind === 'elo' ? 'it wins 45% or more of head-to-head votes against #1' : 'its 95% interval overlaps #1\u2019s'}).`;
       }
       if (role === 'middle') { if (rec.value && rec.value.id !== s.id) continue; why = `The cheapest of the ten strongest${filters.length ? ' that fit' : ''}.`; }
@@ -320,7 +320,7 @@
     const m = P.byId.get(q.models[0]);
     const blocks = [], picks = [{ role: 'asked', id: m.id, name: m.name, href: m.page }];
     const ranks = index.tasks.map(t => ({ t, row: t.rows.find(r => r.id === m.id) })).filter(x => x.row);
-    const weights = m.open ? `open weights${m.licence ? ' (' + m.licence + ' licence)' : ', licence not listed'}; ` : '';
+    const weights = m.open ? `open weights${m.licence ? (m.licence === 'other' ? " (maker's own licence)" : ' (' + (m.licence_name || m.licence) + ' licence)') : ', licence not listed'}${m.non_commercial ? ', non-commercial use only' : ''}; ` : '';
     const facts = `${m.provider}; ${weights}${usd(m.blended)} (input $${m.in}, output $${m.out}); ${ctxText(m.ctx)}; ${m.tools ? 'tool calling' : 'no tool calling'}; ${m.images ? 'takes images' : 'text only'}; listed ${day(m.released)}.`;
     blocks.push([mlink(P, m.id), `: ${facts}`, ...(m.open && m.weights_url ? [' ', { text: 'Download page', href: m.weights_url }, '.'] : [])]);
     let tasksUsed = [];
