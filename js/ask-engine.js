@@ -21,7 +21,7 @@
   else root.ALBAsk = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
-  const ENGINE = 'ask-engine/0.1';
+  const ENGINE = 'ask-engine/0.2';
   const MAX_Q = 400;
 
   // ---------- words that pick a board ----------
@@ -58,7 +58,7 @@
   };
 
   const UNSUPPORTED = [
-    [/\b(open[ -]?source|open[ -]?weights?|self[ -]?host(ed|ing)?|run (it )?local(ly)?|on[ -]prem|offline|ollama)\b/, 'Our data doesn\u2019t record which models have open weights or can run locally, so I can\u2019t filter on that.'],
+    [/\b(self[ -]?host(ed|ing)?|run (it )?local(ly)?|on[ -]prem|offline|ollama|my (own )?(gpu|hardware|laptop|machine))\b/, 'Open weights means you can download the model; whether it fits your hardware depends on its size, which we don\u2019t track yet. Prices shown are for its hosted API.'],
     [/\b(fast|faster|fastest|speed|latency|tokens per second|tps|quick(est)?)\b/, 'We don\u2019t measure speed or latency yet, so this answer ignores it.'],
     [/\b(privacy|data retention|retain|hipaa|gdpr|soc ?2|train on my data)\b/, 'We don\u2019t track providers\u2019 privacy or data-retention terms; check each provider\u2019s own policy.'],
     [/\b(spanish|french|german|japanese|chinese|korean|hindi|arabic|portuguese|italian|russian|multilingual|non[- ]english)\b/, 'There is no per-language board in our data; the ranking below mixes languages.'],
@@ -159,6 +159,7 @@
     if (m1) c.maxPrice = +m1[1];
     if (/\b(cheap|cheaper|cheapest|budget|low[- ]cost|inexpensive|afford|affordable|save money|lowest price|least expensive|free)\b/.test(low)) c.cheap = true;
     if (/\b(best|strongest|most capable|smartest|top|highest|most powerful)\b/.test(low)) c.best = true;
+    if (/\b(open[ -]?source|open[ -]?weights?|open models?|self[ -]?host(ed|ing)?|run (it )?local(ly)?|on[ -]prem|offline|ollama|download(able)?)\b/.test(low)) c.open = true;
     if (/\b(images?|vision|screenshots?|photos?|pictures?|diagrams?|charts?|ocr|visual)\b/.test(low)) c.images = true;
     if (/\b(tool|function)[ -]?call/.test(low)) c.tools = c.toolsAsked = true;
     else if (task && AGENT_TASKS.has(task)) c.tools = true; // agents need tools; said only if it removes a model
@@ -198,6 +199,7 @@
       const m = P.byId.get(r.id);
       if (!m) return false;
       if (want.images && !m.images) return false;
+      if (want.open && !m.open) return false;
       if (want.tools && !m.tools) return false;
       if (want.minCtx && !(m.ctx >= want.minCtx)) return false;
       if (want.provider && m.provider !== want.provider) return false;
@@ -222,12 +224,15 @@
   }
 
   // ---------- wording ----------
+  // Places are on OUR board (row.rank, 1..rows), the same numbers the board page
+  // shows, never Arena's full-board rank, which counts models we don't list.
+  const place = (t, row) => `#${row.rank} of ${t.rows.length}`;
   function standingText(t, row) {
     if (!row) return '';
-    if (row.rank === 1) return t.kind === 'elo' ? `#1, rated ${Math.round(row.score)} Elo` : '#1 on the board';
-    if (t.kind === 'elo' && row.win != null) return `#${row.rank}, wins about ${pct(row.win)} of head-to-head votes against #1`;
-    if (row.behind != null) return Math.abs(row.behind) < 0.05 ? `#${row.rank}, level with #1 after rounding` : `#${row.rank}, ${(+row.behind).toFixed(1)} pts behind #1`;
-    return `#${row.rank}`;
+    if (row.rank === 1) return t.kind === 'elo' ? `${place(t, row)}, rated ${Math.round(row.score)} Elo` : `${place(t, row)} on the board`;
+    if (t.kind === 'elo' && row.win != null) return `${place(t, row)}, wins about ${pct(row.win)} of head-to-head votes against #1`;
+    if (row.behind != null) return Math.abs(row.behind) < 0.05 ? `${place(t, row)}, level with #1 after rounding` : `${place(t, row)}, ${(+row.behind).toFixed(1)} pts behind #1`;
+    return place(t, row);
   }
   const mlink = (P, id) => { const m = P.byId.get(id); return m ? { text: m.name, href: m.page } : id; };
   const taskLink = t => ({ text: t.label.toLowerCase(), href: t.page });
@@ -247,6 +252,7 @@
     const f = [];
     if (provider) f.push(`from ${provider}`);
     if (c.maxPrice != null) f.push(`costing at most $${c.maxPrice} per 1M tokens`);
+    if (c.open) f.push('with open weights');
     if (c.images) f.push('that take images');
     if (c.toolsAsked) f.push('with tool calling');
     if (c.minCtx) f.push(`with at least a ${ctxText(c.minCtx)}`);
@@ -314,8 +320,9 @@
     const m = P.byId.get(q.models[0]);
     const blocks = [], picks = [{ role: 'asked', id: m.id, name: m.name, href: m.page }];
     const ranks = index.tasks.map(t => ({ t, row: t.rows.find(r => r.id === m.id) })).filter(x => x.row);
-    const facts = `${m.provider}; ${usd(m.blended)} (input $${m.in}, output $${m.out}); ${ctxText(m.ctx)}; ${m.tools ? 'tool calling' : 'no tool calling'}; ${m.images ? 'takes images' : 'text only'}; listed ${day(m.released)}.`;
-    blocks.push([mlink(P, m.id), `: ${facts}`]);
+    const weights = m.open ? `open weights${m.licence ? ' (' + m.licence + ' licence)' : ', licence not listed'}; ` : '';
+    const facts = `${m.provider}; ${weights}${usd(m.blended)} (input $${m.in}, output $${m.out}); ${ctxText(m.ctx)}; ${m.tools ? 'tool calling' : 'no tool calling'}; ${m.images ? 'takes images' : 'text only'}; listed ${day(m.released)}.`;
+    blocks.push([mlink(P, m.id), `: ${facts}`, ...(m.open && m.weights_url ? [' ', { text: 'Download page', href: m.weights_url }, '.'] : [])]);
     let tasksUsed = [];
     if (q.task) {
       const t = P.tasks.get(q.task), row = t.rows.find(r => r.id === m.id);
@@ -331,7 +338,7 @@
     } else if (ranks.length) {
       const top = ranks.sort((a, b) => a.row.rank - b.row.rank).slice(0, 3);
       tasksUsed = top.map(x => x.t);
-      blocks.push([`Its best boards: `, ...top.flatMap((x, i) => [i ? '; ' : '', taskLink(x.t), ` (#${x.row.rank})`]), '.']);
+      blocks.push([`Its best boards: `, ...top.flatMap((x, i) => [i ? '; ' : '', taskLink(x.t), ` (${place(x.t, x.row)})`]), '.']);
     } else blocks.push([`It isn\u2019t on any capability board yet, only in the price catalog.`]);
     if (m.price_varies) blocks.push([`Its price changes by time of day, so the figure above is the listed base price.`]);
     return { blocks, picks, tasksUsed, confidence: 'high' };
@@ -381,7 +388,7 @@
 
   const FOLLOWUPS = {
     general: ['Which model is best for coding?', 'What is the cheapest good model for agents?', 'Which model handles long documents?'],
-    coding: ['Cheapest model for coding that is still near the top?', 'Which coding model takes screenshots?', 'Which model is best for agents?'],
+    coding: ['Best open-weight model for coding?', 'Which coding model takes screenshots?', 'Which model is best for agents?'],
     agentic: ['Which model is most reliable at tool calls?', 'Cheapest good model for agents?', 'Which agent frameworks are most used?'],
   };
 

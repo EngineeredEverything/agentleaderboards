@@ -7,7 +7,7 @@ our own boards, with links to each board, model page and upstream source.
 
 | Piece | File | What it does |
 |---|---|---|
-| Ask index | `pipeline/ask-index.js` → `/api/v1/ask-index.json` | Written by the nightly build from `data/leaderboard.json`: every board's rows (rank, score, 95% interval, tier, price), models, frameworks, source dates. ~150 KB, ~24 KB gzipped. |
+| Ask index | `pipeline/ask-index.js` → `/api/v1/ask-index.json` | Written by the nightly build from `data/leaderboard.json`: every board's rows (rank, score, 95% interval, tier, price), models, frameworks, source dates. ~490 KB, ~80 KB gzipped with all 358 models. |
 | Answer engine | `js/ask-engine.js` | Reads a question with fixed word lists (18 boards, model and brand names, price cap, images, context size, tool calling), then fills sentences from the index. Same file runs in the browser and in Node. |
 | Page | `pipeline/ask-page.js` → `/ask.html`, `js/ask.js` | Answers in the browser. No server call, no model call. The question lives in the URL fragment (`#q=`), which is never sent to a server, so it never reaches an access log. |
 | Endpoint (not deployed) | `server/ask-server.js` | `GET/POST /api/v1/ask` for API users, bots and the planned MCP server. Rate limits, no question storage, optional language-model step with a monthly cap. |
@@ -23,8 +23,12 @@ feature earns. So:
   `test/ask.test.js` checks every link and every quoted price against it.
 * Uncertainty is stated from the data: when other models sit inside the
   leader's 95% interval, the answer says the data can't separate them.
-* What we don't measure is said, not guessed: open weights, speed, privacy
-  terms, per-language quality.
+* Places are on our own board ("#5 of 128"), the numbers the board pages
+  show, never Arena's full-board rank, which counts models we don't list.
+* Open-weight questions filter to open-weight models (catalog flag, licence
+  from the Hugging Face model card when known).
+* What we don't measure is said, not guessed: speed, hardware needs for
+  self-hosting, privacy terms, per-language quality.
 * Off-topic questions get a one-line "I only answer about AI models".
   Questions containing keys, emails or phone numbers are refused and never
   echoed.

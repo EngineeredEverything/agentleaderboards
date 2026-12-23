@@ -28,7 +28,7 @@ const QUESTIONS = [
 ];
 const pages = new Set(idx.models.map(m => m.page));
 const taskPages = new Set(idx.tasks.map(t => t.page));
-const srcUrls = new Set([...idx.tasks.map(t => t.metric.source), ...Object.values(idx.sources).map(s => s.url), ...idx.frameworks.flatMap(f => [f.repo, f.homepage])]);
+const srcUrls = new Set([...idx.models.map(m => m.weights_url).filter(Boolean), ...idx.tasks.map(t => t.metric.source), ...Object.values(idx.sources).map(s => s.url), ...idx.frameworks.flatMap(f => [f.repo, f.homepage])]);
 const SITE_PAGES = new Set(['/router.html', '/methodology.html', '/conflicts.html', '/frameworks.html', '/api.html']);
 const links = a => a.blocks.flat().filter(s => s && s.href).concat(a.sources);
 
@@ -65,6 +65,27 @@ const links = a => a.blocks.flat().filter(s => s && s.href).concat(a.sources);
       if (r.value) assert(['leader', 'near_parity'].includes(r.value.tier), `${t.id}: value tier ${r.value.tier}`);
       if (r.budget) assert(r.budget.price <= (r.value || r.budget).price, `${t.id}: budget dearer than value`);
     }
+  });
+
+  await test('places are on our board ("#N of M", N <= M = rows shown), never Arena\'s full-board rank', () => {
+    const sizes = new Set(idx.tasks.map(t => t.rows.length));
+    for (const q of QUESTIONS) {
+      const text = Ask.toMarkdown(Ask.answer(q, idx));
+      for (const m of text.matchAll(/#(\d+)(?: of (\d+))?/g)) {
+        if (m[1] === '1' && !m[2]) continue; // "behind #1", "against #1"
+        assert(m[2], `${q}: bare place #${m[1]}`);
+        assert(+m[1] <= +m[2] && sizes.has(+m[2]), `${q}: #${m[1]} of ${m[2]}`);
+      }
+    }
+    for (const t of idx.tasks) t.rows.forEach((r, i) => assert.strictEqual(r.rank, i + 1, `${t.id} row ${i}`));
+  });
+
+  await test('open-weight questions filter to open-weight models', () => {
+    const q = Ask.parse('best open source model for coding', idx);
+    assert(q.constraints.open);
+    const a = Ask.answer('best open source model for coding', idx);
+    assert(a.picks.length > 0);
+    for (const p of a.picks) assert(idx.models.find(m => m.id === p.id).open, p.id);
   });
 
   await test('filters hold: images, price cap and provider', () => {

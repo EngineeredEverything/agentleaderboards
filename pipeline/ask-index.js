@@ -18,12 +18,17 @@ function buildAskIndex(data) {
   const rankByModel = {};
   for (const r of Object.values(routes)) {
     const elo = standing.isElo(r);
-    const rows = (r.models || []).map(m => {
+    // rank = the model's place on OUR board (1..rows), as the board page shows
+    // it. arena_rank = its place on Arena's full board, which also ranks models
+    // we don't list, so it can read "#150" on a 37-row board: kept for reference.
+    const sorted = (r.models || []).slice().sort((a, b) => (a.capability?.rank_on_board ?? 1e9) - (b.capability?.rank_on_board ?? 1e9));
+    const rows = sorted.map((m, i) => {
       const c = m.capability || {};
-      (rankByModel[m.id] ||= {})[r.task] = c.rank_on_board ?? null;
+      (rankByModel[m.id] ||= {})[r.task] = i + 1;
       return {
         id: m.id,
-        rank: c.rank_on_board ?? null,
+        rank: i + 1,
+        arena_rank: c.rank_on_board ?? null,
         score: r2(c.score),
         ci: c.ci_lower != null && c.ci_upper != null ? [r2(c.ci_lower), r2(c.ci_upper)] : null,
         tier: c.tier_vs_leader || null,
@@ -32,7 +37,7 @@ function buildAskIndex(data) {
         price: m.price ? m.price.blended_per_mtok : null,
         pareto: !!m.pareto,
       };
-    }).sort((a, b) => (a.rank ?? 1e9) - (b.rank ?? 1e9));
+    });
     const pick = p => (p ? { id: p.id, why: p.why } : null);
     tasks.push({
       id: r.task,
@@ -66,6 +71,9 @@ function buildAskIndex(data) {
     images: (m.input_modalities || []).includes('image'),
     released: m.released,
     price_varies: !!m.price_varies_by_schedule,
+    open: m.open_weight === true,
+    licence: m.weights?.licence ?? null,
+    weights_url: m.weights?.url ?? null,
   }));
   const frameworks = (data.frameworks || []).map(f => ({
     id: f.id, name: f.name, category: f.category, language: f.language,
@@ -74,7 +82,8 @@ function buildAskIndex(data) {
   }));
   const src = data.sources || {};
   return {
-    schema: 'ask-index/1',
+    schema: 'ask-index/1.1',
+    rank_note: 'rows[].rank is the place on this site\'s board (1 = top); rows[].arena_rank is the place on Arena\'s full board, which includes models this site does not list.',
     generated_at: data.generated_at,
     data_as_of: {
       capability_published: tasks.map(t => t.metric.published).filter(Boolean).sort().pop() || null,

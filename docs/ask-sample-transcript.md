@@ -8,13 +8,13 @@ _Read as: Writing & editing code · confidence high_
 
 For [writing & editing code](https://agentleaderboards.com/best-model-for-coding.html), here is what our data shows today:
 
-**Strongest**: [GPT-6.3 Astra](https://agentleaderboards.com/model/openai-gpt-6.3-astra.html) (#1, rated 1562 Elo; $16 per 1M tokens). 
+**Strongest**: [GPT-6.3 Astra](https://agentleaderboards.com/model/openai-gpt-6.3-astra.html) (#1 of 128, rated 1562 Elo; $16 per 1M tokens). 
 
-**Best value**: [Gemini Helium](https://agentleaderboards.com/model/google-gemini-helium.html) (#5, wins about 47% of head-to-head votes against #1; $3 per 1M tokens). About 81% cheaper than GPT-6.3 Astra and still close to #1 (it wins 45% or more of head-to-head votes against #1).
+**Best value**: [Gemini Helium](https://agentleaderboards.com/model/google-gemini-helium.html) (#5 of 128, wins about 47% of head-to-head votes against #1; $3 per 1M tokens). About 81% cheaper than GPT-6.3 Astra and still close to #1 (it wins 45% or more of head-to-head votes against #1).
 
-**Budget**: [GLM 5.3 Flash](https://agentleaderboards.com/model/z-ai-glm-5.3-flash.html) (#21, wins about 42% of head-to-head votes against #1; $0.07 per 1M tokens). The cheapest model that still wins 30% or more of head-to-head votes against #1.
+**Budget**: [GLM 5.3 Flash](https://agentleaderboards.com/model/z-ai-glm-5.3-flash.html) (#14 of 128, wins about 42% of head-to-head votes against #1; $0.07 per 1M tokens). The cheapest model that still wins 30% or more of head-to-head votes against #1.
 
-Uncertainty: 5 other models are within the 95% interval of #1 (Gemini 4 Neon, Gemini 4 Carbon, Gemini Helium, and more), so this data can’t separate them from the leader.
+Uncertainty: 8 other models are within the 95% interval of #1 (Gemini 4 Neon, Gemini 4 Carbon, Gemini 4 Argon, and more), so this data can’t separate them from the leader.
 
 This board is human preference votes, not a pass/fail test, so treat small gaps as noise.
 
@@ -29,11 +29,11 @@ _Read as: Autonomous agent work, cheapest first · confidence high_
 
 For [autonomous agent work](https://agentleaderboards.com/best-model-for-agentic.html), here is what our data shows today:
 
-**Budget**: [Mistral 5 Flash](https://agentleaderboards.com/model/mistralai-mistral-5-flash.html) (#26, 28.6 pts behind #1; $0.12 per 1M tokens). The cheapest model that is measurably better than the average model on this board.
+**Budget**: [Mistral 5 Flash](https://agentleaderboards.com/model/mistralai-mistral-5-flash.html) (#21 of 49, 28.6 pts behind #1; $0.12 per 1M tokens). The cheapest model that is measurably better than the average model on this board.
 
-**Middle ground**: [Gemini Helium](https://agentleaderboards.com/model/google-gemini-helium.html) (#9, 16.4 pts behind #1; $3 per 1M tokens). The cheapest of the ten strongest.
+**Middle ground**: [Gemini Helium](https://agentleaderboards.com/model/google-gemini-helium.html) (#7 of 49, 16.4 pts behind #1; $3 per 1M tokens). The cheapest of the ten strongest.
 
-**Strongest**: [Claude Fable 5.2](https://agentleaderboards.com/model/anthropic-claude-fable-5.2.html) (#1 on the board; $16 per 1M tokens). No cheaper model is close to it on this board, so it is also the value pick.
+**Strongest**: [Claude Fable 5.2](https://agentleaderboards.com/model/anthropic-claude-fable-5.2.html) (#1 of 49 on the board; $16 per 1M tokens). No cheaper model is close to it on this board, so it is also the value pick.
 
 Agent scores compare each model with the average model on real agent sessions; points are only comparable within this board.
 
@@ -48,9 +48,9 @@ _Read as: Tool-call reliability, with tool calling · confidence high_
 
 For [tool-call reliability](https://agentleaderboards.com/best-model-for-agent-tool-reliability.html), here is what our data shows today:
 
-**Strongest**: [GLM 5.3](https://agentleaderboards.com/model/z-ai-glm-5.3.html) (#1 on the board; $0.40 per 1M tokens). 
+**Strongest**: [GLM 5.3](https://agentleaderboards.com/model/z-ai-glm-5.3.html) (#1 of 41 on the board; $0.40 per 1M tokens). 
 
-**Best value**: [GLM 5.3 Flash](https://agentleaderboards.com/model/z-ai-glm-5.3-flash.html) (#2, level with #1 after rounding; $0.07 per 1M tokens). About 81% cheaper than GLM 5.3 and still close to #1 (its 95% interval overlaps #1’s).
+**Best value**: [GLM 5.3 Flash](https://agentleaderboards.com/model/z-ai-glm-5.3-flash.html) (#2 of 41, level with #1 after rounding; $0.07 per 1M tokens). About 81% cheaper than GLM 5.3 and still close to #1 (its 95% interval overlaps #1’s).
 
 Agent scores compare each model with the average model on real agent sessions; points are only comparable within this board.
 
@@ -65,9 +65,9 @@ _Read as: Comparison · confidence high_
 
 On [autonomous agent work](https://agentleaderboards.com/best-model-for-agentic.html):
 
-[Claude Fable 5.2](https://agentleaderboards.com/model/anthropic-claude-fable-5.2.html): #1 on the board; $16 per 1M tokens.
+[Claude Fable 5.2](https://agentleaderboards.com/model/anthropic-claude-fable-5.2.html): #1 of 49 on the board; $16 per 1M tokens.
 
-[GPT-6.3 Astra](https://agentleaderboards.com/model/openai-gpt-6.3-astra.html): #2, 5.3 pts behind #1; $16 per 1M tokens.
+[GPT-6.3 Astra](https://agentleaderboards.com/model/openai-gpt-6.3-astra.html): #2 of 49, 5.3 pts behind #1; $16 per 1M tokens.
 
 Claude Fable 5.2 is ahead beyond the measurement uncertainty. 
 
@@ -80,11 +80,11 @@ Sources:
 
 _Read as: Writing & editing code, costing at most $4 per 1M tokens, that take images · confidence high_
 
-For [writing & editing code](https://agentleaderboards.com/best-model-for-coding.html), filtered to models costing at most $4 per 1M tokens, that take images (21 of 38 on the board):
+For [writing & editing code](https://agentleaderboards.com/best-model-for-coding.html), filtered to models costing at most $4 per 1M tokens, that take images (63 of 128 on the board):
 
-**Strongest**: [Gemini Helium](https://agentleaderboards.com/model/google-gemini-helium.html) (#5, wins about 47% of head-to-head votes against #1; $3 per 1M tokens). No cheaper model that fits is as close to #1, so it is also the value pick.
+**Strongest**: [Gemini Helium](https://agentleaderboards.com/model/google-gemini-helium.html) (#5 of 128, wins about 47% of head-to-head votes against #1; $3 per 1M tokens). No cheaper model that fits is as close to #1, so it is also the value pick.
 
-**Budget**: [GLM 5.3 Flash](https://agentleaderboards.com/model/z-ai-glm-5.3-flash.html) (#21, wins about 42% of head-to-head votes against #1; $0.07 per 1M tokens). The cheapest model that still wins 30% or more of head-to-head votes against #1.
+**Budget**: [GLM 5.3 Flash](https://agentleaderboards.com/model/z-ai-glm-5.3-flash.html) (#14 of 128, wins about 42% of head-to-head votes against #1; $0.07 per 1M tokens). The cheapest model that still wins 30% or more of head-to-head votes against #1.
 
 The board’s overall #1, [GPT-6.3 Astra](https://agentleaderboards.com/model/openai-gpt-6.3-astra.html), doesn’t fit your conditions.
 
@@ -101,7 +101,7 @@ _Read as: About one model · confidence high_
 
 [Gemini Helium](https://agentleaderboards.com/model/google-gemini-helium.html): Google; $3 per 1M tokens (input $1.5, output $7.5); 1M-token context; tool calling; takes images; listed 2026-12-18.
 
-On [mathematics](https://agentleaderboards.com/best-model-for-math.html): #13, wins about 39% of head-to-head votes against #1.
+On [mathematics](https://agentleaderboards.com/best-model-for-math.html): #12 of 126, wins about 39% of head-to-head votes against #1.
 
 The leader there is [GPT-6.3 Astra](https://agentleaderboards.com/model/openai-gpt-6.3-astra.html) ($16 per 1M tokens).
 
@@ -116,7 +116,7 @@ _Read as: Price of one model · confidence high_
 
 [Claude Haiku 5.5](https://agentleaderboards.com/model/anthropic-claude-haiku-5.5.html): Anthropic; $0.20 per 1M tokens (input $0.1, output $0.5); 1M-token context; tool calling; takes images; listed 2026-10-07.
 
-Its best boards: [autonomous agent work](https://agentleaderboards.com/best-model-for-agentic.html) (#39); [following operator instructions](https://agentleaderboards.com/best-model-for-agent-steerability.html) (#40); [tool-call reliability](https://agentleaderboards.com/best-model-for-agent-tool-reliability.html) (#56).
+Its best boards: [autonomous agent work](https://agentleaderboards.com/best-model-for-agentic.html) (#28 of 49); [following operator instructions](https://agentleaderboards.com/best-model-for-agent-steerability.html) (#29 of 51); [tool-call reliability](https://agentleaderboards.com/best-model-for-agent-tool-reliability.html) (#38 of 41).
 
 Its price changes by time of day, so the figure above is the listed base price.
 
@@ -133,11 +133,13 @@ Sources:
 
 _Read as: Long inputs, from Anthropic · confidence high_
 
-For [long inputs](https://agentleaderboards.com/best-model-for-long-input.html), filtered to models from Anthropic (5 of 38 on the board):
+For [long inputs](https://agentleaderboards.com/best-model-for-long-input.html), filtered to models from Anthropic (16 of 128 on the board):
 
-**Strongest**: [Claude Opus 5.5](https://agentleaderboards.com/model/anthropic-claude-opus-5.5.html) (#5, wins about 46% of head-to-head votes against #1; $8 per 1M tokens). No cheaper model that fits is as close to #1, so it is also the value pick.
+**Strongest**: [Claude Opus 5.5](https://agentleaderboards.com/model/anthropic-claude-opus-5.5.html) (#5 of 128, wins about 46% of head-to-head votes against #1; $8 per 1M tokens). No cheaper model that fits is as close to #1, so it is also the value pick.
 
-**Budget**: [Claude Sonnet 5.5](https://agentleaderboards.com/model/anthropic-claude-sonnet-5.5.html) (#25, wins about 40% of head-to-head votes against #1; $4 per 1M tokens). The cheapest model that still wins 30% or more of head-to-head votes against #1.
+**Middle ground**: [Claude Sonnet 5.5](https://agentleaderboards.com/model/anthropic-claude-sonnet-5.5.html) (#19 of 128, wins about 40% of head-to-head votes against #1; $4 per 1M tokens). The cheapest of the ten strongest that fit.
+
+**Budget**: [Claude Haiku 4.5](https://agentleaderboards.com/model/anthropic-claude-haiku-4.5.html) (#66 of 128, wins about 32% of head-to-head votes against #1; $2 per 1M tokens). The cheapest model that still wins 30% or more of head-to-head votes against #1.
 
 The board’s overall #1, [Gemini 4 Carbon](https://agentleaderboards.com/model/google-gemini-4-carbon.html), doesn’t fit your conditions.
 
@@ -152,11 +154,11 @@ Sources:
 
 _Read as: Long multi-turn chat, costing at most $1 per 1M tokens · confidence high_
 
-For [long multi-turn chat](https://agentleaderboards.com/best-model-for-long-conversation.html), filtered to models costing at most $1 per 1M tokens (10 of 38 on the board):
+For [long multi-turn chat](https://agentleaderboards.com/best-model-for-long-conversation.html), filtered to models costing at most $1 per 1M tokens (61 of 128 on the board):
 
-**Strongest**: [GLM 5.3](https://agentleaderboards.com/model/z-ai-glm-5.3.html) (#32, wins about 38% of head-to-head votes against #1; $0.40 per 1M tokens). 
+**Strongest**: [GLM 5.3](https://agentleaderboards.com/model/z-ai-glm-5.3.html) (#22 of 128, wins about 38% of head-to-head votes against #1; $0.40 per 1M tokens). 
 
-**Budget**: [GLM 5.3 Flash](https://agentleaderboards.com/model/z-ai-glm-5.3-flash.html) (#37, wins about 37% of head-to-head votes against #1; $0.07 per 1M tokens). The cheapest model that still wins 30% or more of head-to-head votes against #1.
+**Budget**: [GLM 5.3 Flash](https://agentleaderboards.com/model/z-ai-glm-5.3-flash.html) (#25 of 128, wins about 37% of head-to-head votes against #1; $0.07 per 1M tokens). The cheapest model that still wins 30% or more of head-to-head votes against #1.
 
 None of the models that fit is close to #1 on this board.
 
@@ -169,27 +171,40 @@ Sources:
 - [Arena text / multi_turn, published 2026-12-18](https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset)
 - [Prices: OpenRouter model catalog, read 2026-12-20](https://openrouter.ai/api/v1/models)
 
-## Q: Best open source model for writing
+## Q: Best open source model for coding
 
-_Read as: Writing & language · confidence high_
+_Read as: Writing & editing code, with open weights · confidence high_
 
-For [writing & language](https://agentleaderboards.com/best-model-for-writing.html), here is what our data shows today:
+For [writing & editing code](https://agentleaderboards.com/best-model-for-coding.html), filtered to models with open weights (53 of 128 on the board):
 
-**Strongest**: [Gemini 4 Carbon](https://agentleaderboards.com/model/google-gemini-4-carbon.html) (#1, rated 1552 Elo; $8 per 1M tokens). 
+**Strongest**: [GLM 5.3 Flash](https://agentleaderboards.com/model/z-ai-glm-5.3-flash.html) (#14 of 128, wins about 42% of head-to-head votes against #1; $0.07 per 1M tokens). 
 
-**Best value**: [Gemini 4 Neon](https://agentleaderboards.com/model/google-gemini-4-neon.html) (#3, wins about 47% of head-to-head votes against #1; $6 per 1M tokens). About 25% cheaper than Gemini 4 Carbon and still close to #1 (it wins 45% or more of head-to-head votes against #1).
+None of the models that fit is close to #1 on this board.
 
-**Budget**: [GLM 5.3 Flash](https://agentleaderboards.com/model/z-ai-glm-5.3-flash.html) (#42, wins about 37% of head-to-head votes against #1; $0.07 per 1M tokens). The cheapest model that still wins 30% or more of head-to-head votes against #1.
-
-Uncertainty: 2 other models are within the 95% interval of #1 (Gemini 4 Neon, GPT-6.3 Astra), so this data can’t separate them from the leader.
+The board’s overall #1, [GPT-6.3 Astra](https://agentleaderboards.com/model/openai-gpt-6.3-astra.html), doesn’t fit your conditions.
 
 This board is human preference votes, not a pass/fail test, so treat small gaps as noise.
 
-Our data doesn’t record which models have open weights or can run locally, so I can’t filter on that.
+Sources:
+- [Best model for writing & editing code](https://agentleaderboards.com/best-model-for-coding.html)
+- [Arena text / coding, published 2026-12-18](https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset)
+- [Prices: OpenRouter model catalog, read 2026-12-20](https://openrouter.ai/api/v1/models)
+
+## Q: Is GLM 5.3 Flash open weight?
+
+_Read as: About one model · confidence high_
+
+[GLM 5.3 Flash](https://agentleaderboards.com/model/z-ai-glm-5.3-flash.html): Z.ai (Zhipu); open weights, licence not listed; $0.07 per 1M tokens (input $0.04, output $0.18); 1M-token context; tool calling; takes images; listed 2026-08-26. [Download page](https://huggingface.co/zai-org/GLM-5.3-Flash).
+
+Its best boards: [tool-call reliability](https://agentleaderboards.com/best-model-for-agent-tool-reliability.html) (#2 of 41); [writing & editing code](https://agentleaderboards.com/best-model-for-coding.html) (#14 of 128); [mathematics](https://agentleaderboards.com/best-model-for-math.html) (#14 of 126).
 
 Sources:
-- [Best model for writing & language](https://agentleaderboards.com/best-model-for-writing.html)
-- [Arena text / industry_writing_and_literature_and_language, published 2026-12-18](https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset)
+- [Best model for tool-call reliability](https://agentleaderboards.com/best-model-for-agent-tool-reliability.html)
+- [Arena agent_tool_hallucination, published 2026-11-22](https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset)
+- [Best model for writing & editing code](https://agentleaderboards.com/best-model-for-coding.html)
+- [Arena text / coding, published 2026-12-18](https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset)
+- [Best model for mathematics](https://agentleaderboards.com/best-model-for-math.html)
+- [Arena text / math, published 2026-12-18](https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset)
 - [Prices: OpenRouter model catalog, read 2026-12-20](https://openrouter.ai/api/v1/models)
 
 ## Q: Fastest model for summarizing PDFs
@@ -198,13 +213,13 @@ _Read as: Long inputs · confidence high_
 
 For [long inputs](https://agentleaderboards.com/best-model-for-long-input.html), here is what our data shows today:
 
-**Strongest**: [Gemini 4 Carbon](https://agentleaderboards.com/model/google-gemini-4-carbon.html) (#1, rated 1557 Elo; $8 per 1M tokens). 
+**Strongest**: [Gemini 4 Carbon](https://agentleaderboards.com/model/google-gemini-4-carbon.html) (#1 of 128, rated 1557 Elo; $8 per 1M tokens). 
 
-**Best value**: [Gemini 4 Hydrogen](https://agentleaderboards.com/model/google-gemini-4-hydrogen.html) (#6, wins about 45% of head-to-head votes against #1; $3 per 1M tokens). About 63% cheaper than Gemini 4 Carbon and still close to #1 (it wins 45% or more of head-to-head votes against #1).
+**Best value**: [Gemini 4 Hydrogen](https://agentleaderboards.com/model/google-gemini-4-hydrogen.html) (#6 of 128, wins about 45% of head-to-head votes against #1; $3 per 1M tokens). About 63% cheaper than Gemini 4 Carbon and still close to #1 (it wins 45% or more of head-to-head votes against #1).
 
-**Budget**: [GLM 5.3 Flash](https://agentleaderboards.com/model/z-ai-glm-5.3-flash.html) (#34, wins about 39% of head-to-head votes against #1; $0.07 per 1M tokens). The cheapest model that still wins 30% or more of head-to-head votes against #1.
+**Budget**: [GLM 5.3 Flash](https://agentleaderboards.com/model/z-ai-glm-5.3-flash.html) (#26 of 128, wins about 39% of head-to-head votes against #1; $0.07 per 1M tokens). The cheapest model that still wins 30% or more of head-to-head votes against #1.
 
-Uncertainty: 2 other models are within the 95% interval of #1 (GPT-6.3 Astra, Gemini 4 Neon), so this data can’t separate them from the leader.
+Uncertainty: 3 other models are within the 95% interval of #1 (GPT-6.3 Astra, Gemini 4 Argon, Gemini 4 Neon), so this data can’t separate them from the leader.
 
 This board is human preference votes, not a pass/fail test, so treat small gaps as noise.
 
@@ -256,13 +271,13 @@ _Read as: General assistant · confidence low_
 
 For [general assistant](https://agentleaderboards.com/best-model-for-general.html), here is what our data shows today:
 
-**Strongest**: [GPT-6.3 Astra](https://agentleaderboards.com/model/openai-gpt-6.3-astra.html) (#1, rated 1545 Elo; $16 per 1M tokens). 
+**Strongest**: [GPT-6.3 Astra](https://agentleaderboards.com/model/openai-gpt-6.3-astra.html) (#1 of 128, rated 1545 Elo; $16 per 1M tokens). 
 
-**Best value**: [Gemini 4 Neon](https://agentleaderboards.com/model/google-gemini-4-neon.html) (#4, wins about 47% of head-to-head votes against #1; $6 per 1M tokens). About 63% cheaper than GPT-6.3 Astra and still close to #1 (it wins 45% or more of head-to-head votes against #1).
+**Best value**: [Gemini 4 Neon](https://agentleaderboards.com/model/google-gemini-4-neon.html) (#4 of 128, wins about 47% of head-to-head votes against #1; $6 per 1M tokens). About 63% cheaper than GPT-6.3 Astra and still close to #1 (it wins 45% or more of head-to-head votes against #1).
 
-**Budget**: [GLM 5.3 Flash](https://agentleaderboards.com/model/z-ai-glm-5.3-flash.html) (#38, wins about 39% of head-to-head votes against #1; $0.07 per 1M tokens). The cheapest model that still wins 30% or more of head-to-head votes against #1.
+**Budget**: [GLM 5.3 Flash](https://agentleaderboards.com/model/z-ai-glm-5.3-flash.html) (#26 of 128, wins about 39% of head-to-head votes against #1; $0.07 per 1M tokens). The cheapest model that still wins 30% or more of head-to-head votes against #1.
 
-Uncertainty: 1 other model is within the 95% interval of #1 (Gemini 4 Carbon), so this data can’t separate them from the leader.
+Uncertainty: 2 other models are within the 95% interval of #1 (Gemini 4 Carbon, Gemini 4 Argon), so this data can’t separate them from the leader.
 
 This board is human preference votes, not a pass/fail test, so treat small gaps as noise.
 
