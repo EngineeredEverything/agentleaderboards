@@ -9,7 +9,7 @@
 // Pure generation from the canonical data object. No network calls.
 
 const SITE = 'https://agentleaderboards.com';
-const SCHEMA_VERSION = '1.1';
+const SCHEMA_VERSION = '1.2'; // 1.2: adds score_points_behind_leader, tier_vs_leader, standing
 
 // ---------- CSV ----------
 
@@ -37,12 +37,17 @@ function modelsCsv(d) {
 
 function routeCsv(d, r) {
   const header = ['rank', 'id', 'name', 'provider', 'score', 'scale', 'ci_lower', 'ci_upper', 'votes', 'strength_vs_leader_pct',
-    'price_blended_per_mtok', 'context_length', 'tool_calling', 'pareto', 'measured_variant', 'board', 'board_published', 'generated_at'];
+    'price_blended_per_mtok', 'context_length', 'tool_calling', 'pareto', 'measured_variant', 'board', 'board_published', 'generated_at',
+    // Added in 1.2, at the end so column positions do not move. On agent boards
+    // strength_vs_leader_pct is the share of the leader's edge over the average
+    // model, not a strength; these say what the site shows instead.
+    'score_points_behind_leader', 'win_prob_vs_leader', 'tier_vs_leader'];
   const parity = r.retention?.parity_value || 1;
   const rows = r.models.map((m, i) => [i + 1, m.id, m.name, m.provider, m.capability.score, m.capability.scale,
     m.capability.ci_lower, m.capability.ci_upper, m.capability.votes,
     Math.round((m.capability.retention_vs_leader / parity) * 100), m.price?.blended_per_mtok, m.context_length,
-    m.tool_calling, !!m.pareto, m.capability.measured_variant, r.capability_metric.name, r.capability_metric.published, d.generated_at]);
+    m.tool_calling, !!m.pareto, m.capability.measured_variant, r.capability_metric.name, r.capability_metric.published, d.generated_at,
+    m.capability.score_points_behind_leader, m.capability.win_prob_vs_leader ?? null, m.capability.tier_vs_leader]);
   return csv(header, rows);
 }
 
@@ -117,7 +122,11 @@ function openapi(d) {
               score: { type: 'number' }, scale: { type: 'string' }, rank_on_board: { type: 'integer' },
               ci_lower: { type: ['number', 'null'] }, ci_upper: { type: ['number', 'null'] }, votes: { type: ['integer', 'null'] },
               measured_variant: { type: 'string', description: 'The exact published entry the score came from' },
-              retention_vs_leader: { type: 'number' } } },
+              points_behind_leader: { type: 'number', description: "Leader's score minus this model's, in the board's raw units (Elo points, or raw Arena agent score)" },
+              score_points_behind_leader: { type: ['number', 'null'], description: 'Gap to the leader as displayed: Elo points on Elo boards; Arena agent score x 100 on agent boards. Comparable only within one board.' },
+              win_prob_vs_leader: { type: 'number', description: 'Elo boards only: probability of beating the leader in a head-to-head vote (0.50 = dead tie)' },
+              tier_vs_leader: { type: 'string', enum: ['leader', 'near_parity', 'budget_tier', 'below'], description: "Tier used by the picks. Elo: near_parity = win chance >= 0.45, budget_tier >= 0.30. Agent: near_parity = 95% CI overlaps the leader's; budget_tier = lower CI bound above 0 (measurably better than the average model). See the route's standing object." },
+              retention_vs_leader: { type: ['number', 'null'], description: "Elo boards: win_prob_vs_leader. Agent boards: score / leader's score, i.e. the share of the leader's edge over the average model (1 = leader, 0 = average, negative below average); not a strength. Kept for compatibility." } } },
             price: { type: 'object', properties: { input_per_mtok: { type: 'number' }, output_per_mtok: { type: 'number' }, blended_per_mtok: { type: 'number' } } },
             context_length: { type: ['integer', 'null'] }, tool_calling: { type: 'boolean' }, pareto: { type: 'boolean' },
           },
@@ -126,7 +135,10 @@ function openapi(d) {
           type: 'object',
           properties: {
             generated_at: { type: 'string', format: 'date-time' }, task: { type: 'string' }, label: { type: 'string' }, description: { type: 'string' },
-            capability_metric: { type: 'object' }, picks: { type: 'object', description: 'best_capability, best_value, budget, cheapest_tracked, best_for_agents' },
+            capability_metric: { type: 'object' },
+            retention: { type: 'object', description: 'Definition of retention_vs_leader and strength_vs_leader_pct on this board' },
+            standing: { type: 'object', description: "How the gap to the leader is stated on this board: kind (elo or agent), display field, unit, meaning, and the tier rules the picks use" },
+            picks: { type: 'object', description: "best_capability, best_value, budget, cheapest_tracked, best_for_agents. Each carries strength_vs_leader_pct (retention_vs_leader as a share of parity; on agent boards the share of the leader's edge over the average model, not a strength), score_points_behind_leader, win_prob_vs_leader, tier_vs_leader and vs_leader (the display string, e.g. '−5.3 pts' or '48% win')" },
             pareto_frontier: { type: 'array', items: { type: 'string' } }, models: { type: 'array', items: ref('RouteModel') },
           },
         },

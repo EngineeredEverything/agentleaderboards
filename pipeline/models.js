@@ -1,7 +1,7 @@
 // One page per model, plus the homepage "inspect" panel.
 //
 //   /model/<slug>.html   everything we hold on one model: price, context,
-//                        features, its rank and strength on every task board,
+//                        features, its rank and gap to the leader on every task board,
 //                        independent indices, comparison pages, sources.
 //   modelPanel(d)        a <dialog> and a small script for the homepage: click
 //                        or tap any model (in the hero or the tables) to see
@@ -11,15 +11,16 @@
 // Pure generation from the canonical data object. No network calls.
 
 const { layout, breadcrumbLd, esc, usd, day, ctx, modelSlug } = require('./templates');
-
-const strengthOf = (m, r) => Math.round((m.capability.retention_vs_leader / (r.retention?.parity_value || 1)) * 100);
+const standing = require('./standing');
 
 /** Every board a model appears on, best rank first. */
 function boardsFor(d, id) {
   return Object.values(d.routes || {}).map(r => {
     const i = r.models.findIndex(m => m.id === id);
-    return i < 0 ? null : { task: r.task, label: r.label, rank: i + 1, of: r.models.length, strength: strengthOf(r.models[i], r), pareto: !!r.models[i].pareto };
-  }).filter(Boolean).sort((a, b) => a.rank - b.rank || b.strength - a.strength);
+    // vs: the gap to the board leader in that board's own terms (standing.js);
+    // boards use different scales, so ties in rank are broken by name, not gap.
+    return i < 0 ? null : { task: r.task, label: r.label, rank: i + 1, of: r.models.length, vs: i === 0 ? 'leader' : standing.short(r.models[i], r, false), pareto: !!r.models[i].pareto };
+  }).filter(Boolean).sort((a, b) => a.rank - b.rank || a.label.localeCompare(b.label));
 }
 
 function modelPage(d, m, comparePaths) {
@@ -27,7 +28,7 @@ function modelPage(d, m, comparePaths) {
   const aa = m.artificial_analysis;
   const s = modelSlug(m.id);
   const cmp = comparePaths.filter(p => p.includes(`/${s}-vs-`) || p.includes(`-vs-${s}.html`));
-  const rows = boards.map(b => `<tr><td><a href="/best-model-for-${esc(b.task)}.html">${esc(b.label)}</a></td><td class="r">#${b.rank} <span class="rank">of ${b.of}</span></td><td class="r">${b.rank === 1 ? 'leader' : `${b.strength}%`}</td><td>${b.pareto ? '<span class="tag yes">best for its price</span>' : ''}</td></tr>`).join('');
+  const rows = boards.map(b => `<tr><td><a href="/best-model-for-${esc(b.task)}.html">${esc(b.label)}</a></td><td class="r">#${b.rank} <span class="rank">of ${b.of}</span></td><td class="r">${esc(b.vs)}</td><td>${b.pareto ? '<span class="tag yes">best for its price</span>' : ''}</td></tr>`).join('');
   const isNew = d.new_releases.some(x => x.id === m.id);
   const body = `
 <header class="hero"><div class="wrap">
@@ -50,8 +51,8 @@ ${aa ? `<tr><td>Artificial Analysis indices</td><td>Intelligence ${aa.intelligen
 </tbody></table></div>
 <p class="src">Price and features: <a href="${esc(d.sources.openrouter.url)}">${esc(d.sources.openrouter.label)}</a>, retrieved ${esc(day(d.sources.openrouter.retrieved_at))} (vendor reported). ${aa ? 'Indices: Artificial Analysis, republished in the OpenRouter catalog (third-party measured).' : ''}</p></section>
 <section><h2>Where it ranks</h2>
-${rows ? `<p class="sub">Strength is the share of the board leader's score, from Arena human-preference votes (third-party measured). "Best for its price" means nothing tracked is both stronger and cheaper on that board.</p>
-<div class="tablewrap"><table><thead><tr><th>Task board</th><th class="r">Rank</th><th class="r">Strength</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>` : '<div class="card">No Arena board has a published score for this model yet. We leave it blank rather than estimate.</div>'}</section>
+${rows ? `<p class="sub">“vs leader” is the gap to the board's leader in that board's own terms (third-party measured by Arena): on agent boards, points of Arena's agent score behind the leader (“−5.3 pts”); on the other boards, the chance of winning a head-to-head human vote against the leader (“48% win”, where 50% is a tie). "Best for its price" means nothing tracked is both stronger and cheaper on that board.</p>
+<div class="tablewrap"><table><thead><tr><th>Task board</th><th class="r">Rank</th><th class="r">vs leader</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>` : '<div class="card">No Arena board has a published score for this model yet. We leave it blank rather than estimate.</div>'}</section>
 ${cmp.length ? `<section><h2>Compare</h2><div class="card"><ul style="columns:2;padding-left:18px">${cmp.map(p => `<li><a href="/${esc(p)}">${esc(p.replace('compare/', '').replace('.html', '').split('-vs-').join(' vs '))}</a></li>`).join('')}</ul></div></section>` : ''}
 <section><h2>Use this data</h2><div class="card">As JSON: <a href="/api/v1/models.json">/api/v1/models.json</a> (find <code>${esc(m.id)}</code>) · per-task boards under <a href="/api/v1/route/index.json">/api/v1/route/</a> · CSV: <a href="/api/v1/models.csv">/api/v1/models.csv</a>. ${boards.length ? `Rank badge: <a href="/badges.html">badges</a>.` : ''}</div></section>
 </div>`;
@@ -92,28 +93,33 @@ const PANEL_JS = `(function(){var D=JSON.parse(document.getElementById('mpanel-d
 function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e;}
 document.addEventListener('click',function(ev){var a=ev.target.closest&&ev.target.closest('[data-model]');if(!a||ev.metaKey||ev.ctrlKey||ev.shiftKey||ev.button)return;var m=D[a.getAttribute('data-model')];if(!m)return;ev.preventDefault();
 var h=dlg.querySelector('.mp-h'),b=dlg.querySelector('.mp-b');h.textContent='';b.textContent='';
-h.appendChild(el('h2',null,m.n));h.appendChild(el('div','mp-sub',m.p+' · released '+m.r+(m.new?' · new':'')));
+var t=el('h2',null,m.n);t.id='mpanel-title';h.appendChild(t);h.appendChild(el('div','mp-sub',m.p+' · released '+m.r+(m.new?' · new':'')));
 var dl=el('dl');[['Price, blended',m.pb+' per 1M tokens'],['Input / output',m.pi+' / '+m.po],['Context',m.c+' tokens'],['Tool calling',m.t?'yes':'no']].forEach(function(r){dl.appendChild(el('dt',null,r[0]));dl.appendChild(el('dd',null,r[1]));});b.appendChild(dl);
-if(m.b.length){b.appendChild(el('p','mp-sub','Best boards (rank · % of leader)'));var ol=el('ol');m.b.slice(0,5).forEach(function(x){var li=el('li');li.appendChild(el('span',null,x[0]));li.appendChild(el('span',null,'#'+x[1]+' · '+(x[1]===1?'leader':x[2]+'%')));ol.appendChild(li);});b.appendChild(ol);}
+if(m.b.length){b.appendChild(el('p','mp-sub','Best boards (rank · vs leader)'));var ol=el('ol');m.b.slice(0,5).forEach(function(x){var li=el('li');li.appendChild(el('span',null,x[0]));li.appendChild(el('span',null,'#'+x[1]+' · '+x[2]));ol.appendChild(li);});b.appendChild(ol);}
 else b.appendChild(el('p','mp-sub','No published capability score on our boards yet.'));
 dlg.querySelector('.mp-link').setAttribute('href',a.getAttribute('href'));dlg.showModal();});
 dlg.querySelector('.mp-close').addEventListener('click',function(){dlg.close();});
 dlg.addEventListener('click',function(e){if(e.target===dlg)dlg.close();});})();`;
 
-/** Homepage panel: data for every model, the <dialog>, its style and script. */
-function modelPanel(d) {
+/**
+ * Homepage panel: the <dialog>, its style and script, and data for the models
+ * the page links with data-model (pass their ids; without them, every model).
+ * The page links ~18 of 72 models, so this keeps ~22 KB of unused JSON out.
+ */
+function modelPanel(d, ids = null) {
   const data = {};
   for (const m of d.models) {
+    if (ids && !ids.has(m.id)) continue;
     data[m.id] = {
       n: m.name, p: m.provider_name, r: m.released, new: d.new_releases.some(x => x.id === m.id),
       pb: usd(m.price_blended_per_mtok), pi: usd(m.price_input_per_mtok), po: usd(m.price_output_per_mtok),
       c: ctx(m.context_length), t: !!m.tool_calling,
-      b: boardsFor(d, m.id).map(b => [b.label, b.rank, b.strength]),
+      b: boardsFor(d, m.id).map(b => [b.label, b.rank, b.vs]),
     };
   }
   const json = JSON.stringify(data).replace(/</g, '\\u003c');
   return `<style>${PANEL_CSS}</style>
-<dialog class="mpanel" id="mpanel" aria-label="Model details"><div class="mp-h"></div><div class="mp-b"></div>
+<dialog class="mpanel" id="mpanel" aria-labelledby="mpanel-title"><div class="mp-h"></div><div class="mp-b"></div>
 <div class="mp-f"><a class="mp-link" href="/">Full details and sources →</a><button class="mp-close" type="button">Close</button></div></dialog>
 <script type="application/json" id="mpanel-data">${json}</script>
 <script>${PANEL_JS}</script>`;

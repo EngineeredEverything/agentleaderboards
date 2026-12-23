@@ -4,6 +4,7 @@
 // pre-rendered tables without running any JS.
 
 const config = require('./config');
+const standing = require('./standing');
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const num = n => n == null ? '—' : n.toLocaleString('en-US');
@@ -13,6 +14,13 @@ const ctx = n => n == null ? '—' : n >= 1e6 ? (n / 1e6) + 'M' : Math.round(n /
 // Same rule as growth.js slug(): a model's page lives at /model/<modelSlug(id)>.html.
 const modelSlug = id => String(id).toLowerCase().replace(/[^a-z0-9.]+/g, '-').replace(/^-|-$/g, '');
 // A model name that opens the model's page, or its details panel on the homepage.
+// Gap to the leader in the board's own terms ("lead", "−5.3 pts", "48% win"), and
+// a sort value for it (higher = closer to the leader). See standing.js.
+const vsLeader = (m, r, i) => standing.short(m, r, i === 0);
+const vsSort = (m, r) => +standing.closeness(m, r).toFixed(4);
+const vsHead = r => standing.isElo(r) ? 'Win vs #1' : 'Pts behind #1';
+const VS_NOTE = '“Pts behind #1” (agent boards) is the gap to the leader in points of Arena\'s agent score (score × 100; 0 = the average model). “Win vs #1” (Elo boards) is the chance of beating the leader in a head-to-head human vote, where 50% is a dead tie. Neither is a percentage of the leader\'s quality.';
+
 const modelLink = m => `<a href="/model/${modelSlug(m.id)}.html" data-model="${esc(m.id)}">${esc(m.name)}</a>`;
 
 const CSS = `
@@ -100,10 +108,13 @@ section{margin-top:8px}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 /* ranking-driven hero scene (pipeline/hero.js) */
 .climb-fig{margin:22px 0 0}
-.climb{display:block;width:100%;height:auto;border:1px solid var(--border);border-radius:12px}
+.climb{display:block;width:100%;height:auto;border:1px solid var(--border);border-radius:4px;filter:brightness(.94)}
+@media (prefers-color-scheme: light){.climb{filter:none}}
 .climb-narrow{display:none}
 .climb-fig figcaption{max-width:80ch}
-@media (max-width:640px){.climb-wide{display:none}.climb-narrow{display:block}}
+/* The wide poster is 1200 units across: below ~900 px its text drops under 9 px,
+   so tablets get the narrow poster too, capped so it never reads oversized. */
+@media (max-width:900px){.climb-wide{display:none}.climb-narrow{display:block;max-width:480px;margin:0 auto}}
 `;
 
 const SORT_JS = `document.querySelectorAll('th.sort').forEach(function(th){th.addEventListener('click',function(){
@@ -197,7 +208,10 @@ function routerPayload(routes) {
       p: r.retention.parity_value,
       s: r.capability_metric.scale.startsWith('Elo') ? 'elo' : 'bt',
       f: r.pareto_frontier,
-      r: r.models.map(m => [idxOf(m), m.capability.score, m.capability.retention_vs_leader, m.capability.measured_variant]),
+      h: vsHead(r),
+      // [model, score, retention (compat), variant, tier 0..3, vs-leader label, vs-leader sort value]
+      r: r.models.map((m, i) => [idxOf(m), m.capability.score, m.capability.retention_vs_leader, m.capability.measured_variant,
+        Math.max(0, standing.TIERS.indexOf(m.capability.tier_vs_leader)), vsLeader(m, r, i), vsSort(m, r)]),
     };
   }
   return { models, tasks };
@@ -213,35 +227,35 @@ function render(){
   var key=$('r-task').value,t=T[key];if(!t)return;
   var maxP=parseFloat($('r-budget').value);
   var needTools=$('r-tools').checked;
-  var minS=parseFloat($('r-strength').value);
+  var minT=parseInt($('r-tier').value,10);
   $('r-budget-out').textContent=isFinite(maxP)?('$'+maxP+' / 1M'):'any';
-  $('r-strength-out').textContent=minS+'%';
   $('r-desc').textContent=t.d;
   $('r-metric').textContent=t.m;
+  $('r-vs-h').textContent=t.h;
   var rows=t.r.map(function(r){
     var m=M[r[0]];
     return {id:m[0],name:m[1],prov:m[2],pin:m[3],pout:m[4],bl:m[5],ctx:m[6],tools:m[7],
-            score:r[1],ret:r[2],variant:r[3],pct:Math.round((r[2]/t.p)*100),pareto:t.f.indexOf(m[0])>=0};
+            score:r[1],ret:r[2],variant:r[3],tier:r[4],vs:r[5],vsv:r[6],pareto:t.f.indexOf(m[0])>=0};
   }).filter(function(r){
     if(needTools&&!r.tools)return false;
     if(isFinite(maxP)&&r.bl>maxP)return false;
-    if(r.pct<minS)return false;
+    if(r.tier>minT)return false;
     return true;
   });
   rows.sort(function(a,b){return b.score-a.score});
   var best=rows[0];
   var cheap=rows.slice().sort(function(a,b){return a.bl-b.bl})[0];
-  var val=rows.filter(function(r){return r.pct>=90}).sort(function(a,b){return a.bl-b.bl})[0]||best;
+  var val=rows.filter(function(r){return r.tier<=1}).sort(function(a,b){return a.bl-b.bl})[0]||best;
   if(!rows.length){
-    $('r-answer').innerHTML='<div class="card"><b>No model matches those constraints.</b><p class="sub" style="margin-top:6px">Raise the budget or lower the minimum strength.</p></div>';
+    $('r-answer').innerHTML='<div class="card"><b>No model matches those constraints.</b><p class="sub" style="margin-top:6px">Raise the budget or relax how close to the leader a model must be.</p></div>';
     $('r-tbody').innerHTML='';$('r-count').textContent='0';return;
   }
   function card(cls,tag,r,note){
     return '<div class="pickcard '+cls+'"><div class="pk-tag">'+tag+'</div>'+
       '<div class="pk-name">'+r.name+'</div><div class="pk-prov">'+r.prov+'</div>'+
       '<div class="pk-price">'+fmtP(r.bl)+'<span> / 1M blended</span></div>'+
-      '<div class="pk-bar"><i style="width:'+Math.min(100,r.pct)+'%"></i></div>'+
-      '<div class="pk-note">'+r.pct+'% of leader strength'+(note?' · '+note:'')+'</div>'+
+      (t.s==='elo'?'<div class="pk-bar"><i style="width:'+Math.min(100,Math.round(r.ret*200))+'%"></i></div>':'')+
+      '<div class="pk-note">'+(r.tier===0?'leader':r.vs+' vs the leader')+(note?' · '+note:'')+'</div>'+
       '<code class="pk-id">'+r.id+'</code></div>';
   }
   var save=(best.bl>0&&val.id!==best.id)?Math.round(100*(1-val.bl/best.bl))+'% cheaper':'';
@@ -254,7 +268,7 @@ function render(){
       '<td class="wide"><b>'+r.name+'</b><br><code>'+r.id+'</code></td>'+
       '<td>'+r.prov+'</td>'+
       '<td class="r" data-v="'+r.score+'">'+(r.score>100?Math.round(r.score):r.score.toFixed(4))+'</td>'+
-      '<td class="r" data-v="'+r.pct+'">'+r.pct+'%</td>'+
+      '<td class="r" data-v="'+r.vsv+'">'+r.vs+'</td>'+
       '<td class="r" data-v="'+r.bl+'">'+fmtP(r.bl)+'</td>'+
       '<td class="r" data-v="'+(r.ctx||0)+'">'+fmtC(r.ctx)+'</td>'+
       '<td>'+(r.tools?'<span class="tag yes">tools</span>':'<span class="tag">—</span>')+'</td>'+
@@ -266,7 +280,7 @@ function syncUrl(){
   var p=new URLSearchParams();
   p.set('task',$('r-task').value);
   if($('r-budget').value!=='30')p.set('budget',$('r-budget').value);
-  if($('r-strength').value!=='0')p.set('min',$('r-strength').value);
+  if($('r-tier').value!=='3')p.set('tier',$('r-tier').value);
   if(!$('r-tools').checked)p.set('tools','0');
   history.replaceState(null,'','?'+p.toString());
 }
@@ -274,10 +288,11 @@ function restore(){
   var p=new URLSearchParams(location.search);
   if(p.get('task')&&T[p.get('task')])$('r-task').value=p.get('task');
   if(p.get('budget'))$('r-budget').value=p.get('budget');
-  if(p.get('min'))$('r-strength').value=p.get('min');
+  if(p.get('tier')&&/^[0-3]$/.test(p.get('tier')))$('r-tier').value=p.get('tier');
+  else if(p.get('min')){var mn=parseFloat(p.get('min'));$('r-tier').value=mn>=90?'1':mn>=60?'2':'3';}
   if(p.get('tools')==='0')$('r-tools').checked=false;
 }
-['r-task','r-budget','r-tools','r-strength'].forEach(function(id){
+['r-task','r-budget','r-tools','r-tier'].forEach(function(id){
   var el=$(id);
   el.addEventListener('input',function(){render();syncUrl()});
   el.addEventListener('change',function(){render();syncUrl()});
@@ -297,7 +312,7 @@ function routerPage(d, routes) {
 <tr${cod.pareto_frontier.includes(m.id) ? ' class="spotrow"' : ''}><td class="rank">${i + 1}</td>
 <td class="wide"><b>${modelLink(m)}</b><br><code>${esc(m.id)}</code></td><td>${esc(m.provider)}</td>
 <td class="r">${Math.round(m.capability.score)}</td>
-<td class="r">${Math.round((m.capability.retention_vs_leader / cod.retention.parity_value) * 100)}%</td>
+<td class="r" data-v="${vsSort(m, cod)}">${esc(vsLeader(m, cod, i))}</td>
 <td class="r">${usd(m.price.blended_per_mtok)}</td><td class="r">${ctx(m.context_length)}</td>
 <td>${m.tool_calling ? '<span class="tag yes">tools</span>' : '<span class="tag">—</span>'}</td>
 <td>${cod.pareto_frontier.includes(m.id) ? '<span class="tag yes">frontier</span>' : ''}</td></tr>`).join('');
@@ -313,8 +328,8 @@ function routerPage(d, routes) {
   <div class="ctl"><label for="r-task">Task</label><select id="r-task">${taskOpts}</select></div>
   <div class="ctl"><label for="r-budget">Max blended price <span id="r-budget-out" class="out"></span></label>
     <input type="range" id="r-budget" min="0.1" max="30" step="0.1" value="30"></div>
-  <div class="ctl"><label for="r-strength">Min strength vs leader <span id="r-strength-out" class="out"></span></label>
-    <input type="range" id="r-strength" min="0" max="100" step="5" value="0"></div>
+  <div class="ctl"><label for="r-tier">How close to the leader</label>
+    <select id="r-tier"><option value="3" selected>Any model</option><option value="2">Budget tier or better</option><option value="1">Near-parity with the leader</option></select></div>
   <div class="ctl chk"><label><input type="checkbox" id="r-tools" checked> Must support tool calling</label>
     <span class="hint">Required by every agent framework</span></div>
 </div>
@@ -323,8 +338,8 @@ function routerPage(d, routes) {
 <div id="r-answer" class="picks"></div>
 
 <section><h2><span id="r-count">${(cod?.models ?? []).length}</span> models measured · <span id="r-metric">${esc(cod?.capability_metric.name ?? '')}</span></h2>
-<p class="sub">Rows on the <span class="tag yes">frontier</span> are Pareto-optimal: nothing we track is both stronger and cheaper. "Strength vs leader" rescales the board so 100% = parity with the best model on it.</p>
-<div class="tablewrap"><table><thead><tr><th>#</th><th class="sort">Model</th><th class="sort">Provider</th><th class="r sort">Score</th><th class="r sort">Strength</th><th class="r sort">$/1M</th><th class="r sort">Context</th><th>Tools</th><th>Frontier</th></tr></thead>
+<p class="sub">Rows on the <span class="tag yes">frontier</span> are Pareto-optimal: nothing we track is both higher-scoring and cheaper. ${esc(VS_NOTE)} Near-parity and budget tiers: see <a href="/methodology.html#vs-leader">methodology</a>.</p>
+<div class="tablewrap"><table><thead><tr><th>#</th><th class="sort">Model</th><th class="sort">Provider</th><th class="r sort">Score</th><th class="r sort" id="r-vs-h">${esc(cod ? vsHead(cod) : 'vs #1')}</th><th class="r sort">$/1M</th><th class="r sort">Context</th><th>Tools</th><th>Frontier</th></tr></thead>
 <tbody id="r-tbody">${staticRows}</tbody></table></div>
 <p class="src">Capability: <a href="${esc(d.sources.lmarena?.url ?? '#')}">Arena leaderboard dataset</a> (CC-BY-4.0), published ${esc(cod?.capability_metric.published ?? '—')}. Pricing: <a href="${esc(d.sources.openrouter.url)}">OpenRouter</a>, retrieved ${esc(day(d.sources.openrouter.retrieved_at))}. Blended price = (input×3 + output×1) ÷ 4.</p>
 </section>
@@ -333,7 +348,8 @@ function routerPage(d, routes) {
 
 <section><h2>How to read this honestly</h2><div class="card"><ul>
 <li><b>Capability here is human preference, not correctness.</b> Arena scores say which answer people preferred in head-to-head votes on that category. A model can be preferred and still be wrong.</li>
-<li><b>Elo boards and agent boards use different scales.</b> On the Elo boards a dead tie with the leader is a 0.50 win probability; on the agent boards the score is Arena's agent score, an effect measured against the average model (0 = average), so "% of leader" there means the share of the leader's edge over the average model, and parity is 1.0. We rescale both to "% of leader" for display and publish the raw numbers in the API.</li>
+<li><b>Elo boards and agent boards use different scales, and we never mix them.</b> On the Elo boards we show the chance of beating the leader in a head-to-head vote (50% = a dead tie). On the agent boards the score is Arena's agent score, an effect measured against the average model (0 = average, negative = below average), so we show how many points (score × 100) a model is behind the leader. A ratio of two agent scores is not a strength, so we don't show one. Raw scores and confidence intervals are in the API.</li>
+<li><b>"Near-parity" and "budget" mean different things by board type.</b> Elo boards: near-parity wins at least 45% of head-to-head votes against the leader, budget at least 30%. Agent boards: near-parity means the model's 95% confidence interval overlaps the leader's (a statistical tie); budget means the low end of its interval is above 0, so it is measurably better than the average model.</li>
 <li><b>Models with no score on a board are left out</b> of that task rather than given an estimated one.</li>
 <li><b>Price is OpenRouter's listed price</b> at retrieval time; going direct to a provider can be cheaper or dearer.</li>
 </ul></div></section>
@@ -406,8 +422,8 @@ function answerCards(d) {
     if (!r) return '';
     const b = r.picks.best_capability, v = r.picks.best_value;
     const alt = (v && v.id !== b.id)
-      ? `<div class="alt">Value pick: <b>${esc(v.name)}</b> at ${usd(v.blended_per_mtok)}/1M — ${v.cheaper_than_leader_pct}% cheaper, ${v.strength_vs_leader_pct}% of leader strength.</div>`
-      : `<div class="alt">Nothing cheaper stays within 90% of it on this board.</div>`;
+      ? `<div class="alt">Value pick: <b>${esc(v.name)}</b> at ${usd(v.blended_per_mtok)}/1M — ${v.cheaper_than_leader_pct}% cheaper, ${esc(standing.phrase(v, r, false).replace(/^it (is )?/, ''))}.</div>`
+      : `<div class="alt">Nothing cheaper is ${standing.isElo(r) ? 'near-parity with it (45%+ head-to-head)' : 'statistically tied with it'} on this board.</div>`;
     return `<div class="ans"><h3>${esc(c.h)}</h3><div class="q">${esc(c.q)}</div>
 <div class="a">${esc(b.name)}</div>
 <div class="meta">${esc(b.provider)} · ${usd(b.blended_per_mtok)}/1M blended</div>${alt}</div>`;
@@ -545,15 +561,15 @@ function taskPage(d, r) {
 <tr${r.pareto_frontier.includes(m.id) ? ' class="spotrow"' : ''}><td class="rank">${i + 1}</td>
 <td class="wide"><b>${esc(m.name)}</b><br><code>${esc(m.id)}</code></td><td>${esc(m.provider)}</td>
 <td class="r">${m.capability.score > 100 ? Math.round(m.capability.score) : m.capability.score.toFixed(4)}</td>
-<td class="r">${Math.round((m.capability.retention_vs_leader / r.retention.parity_value) * 100)}%</td>
+<td class="r" data-v="${vsSort(m, r)}">${esc(vsLeader(m, r, i))}</td>
 <td class="r">${usd(m.price.blended_per_mtok)}</td><td class="r">${ctx(m.context_length)}</td>
 <td>${m.tool_calling ? '<span class="tag yes">tools</span>' : '<span class="tag">—</span>'}</td></tr>`).join('');
 
   const card = (p, cls, tag) => p ? `<div class="pickcard ${cls}"><div class="pk-tag">${tag}</div>
 <div class="pk-name">${esc(p.name)}</div><div class="pk-prov">${esc(p.provider)}</div>
 <div class="pk-price">${usd(p.blended_per_mtok)}<span> / 1M blended</span></div>
-<div class="pk-bar"><i style="width:${Math.min(100, p.strength_vs_leader_pct)}%"></i></div>
-<div class="pk-note">${p.strength_vs_leader_pct}% of leader strength${p.cheaper_than_leader_pct ? ` · ${p.cheaper_than_leader_pct}% cheaper` : ''}</div>
+${standing.isElo(r) ? `<div class="pk-bar"><i style="width:${Math.min(100, p.strength_vs_leader_pct)}%"></i></div>` : ''}
+<div class="pk-note">${p.id === b.id ? 'leader' : `${esc(standing.short(p, r, false))} vs the leader`}${p.cheaper_than_leader_pct ? ` · ${p.cheaper_than_leader_pct}% cheaper` : ''}</div>
 <code class="pk-id">${esc(p.id)}</code></div>` : '';
 
   const body = `
@@ -567,12 +583,12 @@ ${answerLine(d, r)}
 <div class="picks">${card(b, 'best', 'Most capable')}${card(v, 'value', 'Best value')}${card(bud, '', 'Budget')}${card(ag, '', 'Best for agents')}</div>
 
 <section><h2>Top ${Math.min(25, r.models.length)} models for ${esc(r.label.toLowerCase())}</h2>
-<p class="sub">Rows marked <span class="tag yes">frontier</span> are Pareto-optimal — nothing we track is both stronger and cheaper. "Strength" rescales the board so 100% = parity with the leader.</p>
-<div class="tablewrap"><table><thead><tr><th>#</th><th class="sort">Model</th><th class="sort">Provider</th><th class="r sort">Score</th><th class="r sort">Strength</th><th class="r sort">$/1M</th><th class="r sort">Context</th><th>Tools</th></tr></thead><tbody>${rows}</tbody></table></div>
+<p class="sub">Rows marked <span class="tag yes">frontier</span> are Pareto-optimal — nothing we track is both higher-scoring and cheaper. ${esc(standing.isElo(r) ? '“Win vs #1” is the chance of beating the leader in a head-to-head human vote; 50% is a dead tie, not half as good.' : '“Pts behind #1” is the gap to the leader in points of Arena\'s agent score (score × 100). The score is an effect against the average model (0 = average), so only differences are meaningful.')}</p>
+<div class="tablewrap"><table><thead><tr><th>#</th><th class="sort">Model</th><th class="sort">Provider</th><th class="r sort">Score</th><th class="r sort">${vsHead(r)}</th><th class="r sort">$/1M</th><th class="r sort">Context</th><th>Tools</th></tr></thead><tbody>${rows}</tbody></table></div>
 <p class="src">Capability: <a href="${esc(r.capability_metric.source)}">Arena leaderboard dataset</a> (${esc(r.capability_metric.license)}), ${esc(r.capability_metric.name)}, published ${esc(r.capability_metric.published)}. Pricing: <a href="${esc(r.price_metric.source)}">OpenRouter</a>, retrieved ${esc(day(r.price_metric.retrieved_at))}. ${esc(r.price_metric.formula)}.</p>
 </section>
 
-<div class="card note"><b>What this measures:</b> ${esc(r.capability_metric.note)} ${esc(r.retention.definition)}</div>
+<div class="card note"><b>What this measures:</b> ${esc(r.capability_metric.note)} ${esc(r.standing?.meaning ?? r.retention.definition)} <b>Picks:</b> near-parity (best value, best for agents) means ${esc(r.standing?.tiers?.near_parity ?? '—')}; budget means ${esc(r.standing?.tiers?.budget_tier ?? '—')}.</div>
 
 <section><h2>Get this as JSON</h2>
 <pre><code>curl -s https://agentleaderboards.com/api/v1/route/${esc(r.task)}.json | jq .picks</code></pre>
@@ -590,7 +606,7 @@ ${answerLine(d, r)}
 function answerLine(d, r) {
   const b = r.picks.best_capability, v = r.picks.best_value;
   if (!b) return '';
-  const val = v && v.id !== b.id ? ` Best value: <b>${esc(v.name)}</b>, at ${v.strength_vs_leader_pct}% of its strength for ${usd(v.blended_per_mtok)} per million tokens against ${usd(b.blended_per_mtok)}.` : '';
+  const val = v && v.id !== b.id ? ` Best value: <b>${esc(v.name)}</b>, ${standing.isElo(r) ? `which would win about ${Math.round(v.win_prob_vs_leader * 100)}% of head-to-head votes against it` : `statistically tied with it on Arena's agent score (${standing.fmtPts(v.score_points_behind_leader)} points behind)`}, for ${usd(v.blended_per_mtok)} per million tokens against ${usd(b.blended_per_mtok)}.` : '';
   return `<p class="answer">As of ${esc(day(d.generated_at))}, the strongest model for ${esc(r.label.toLowerCase())} on this board is <b>${esc(b.name)}</b> (${esc(b.provider)}).${val}</p>`;
 }
 
@@ -644,7 +660,7 @@ function itemListLd(r) {
 function embedWidget(d, r, n = 10) {
   const rows = r.models.slice(0, n).map((m, i) => `
 <tr><td class="k">${i + 1}</td><td class="n">${esc(m.name)}</td>
-<td class="s">${Math.round((m.capability.retention_vs_leader / r.retention.parity_value) * 100)}%</td>
+<td class="s">${esc(vsLeader(m, r, i))}</td>
 <td class="p">${usd(m.price.blended_per_mtok)}</td></tr>`).join('');
   return `<!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -669,7 +685,7 @@ a{color:var(--acc);text-decoration:none}a:hover{text-decoration:underline}
 <body>
 <h1>Best AI models — ${esc(r.label.toLowerCase())}</h1>
 <div class="sub">Capability vs blended price per 1M tokens · ${esc(r.capability_metric.published)}</div>
-<table><thead><tr><th></th><th>Model</th><th class="r">Strength</th><th class="r">$/1M</th></tr></thead><tbody>${rows}</tbody></table>
+<table><thead><tr><th></th><th>Model</th><th class="r">${vsHead(r)}</th><th class="r">$/1M</th></tr></thead><tbody>${rows}</tbody></table>
 <footer>Data from <a href="https://agentleaderboards.com/best-model-for-${esc(r.task)}.html" target="_blank" rel="noopener">AgentLeaderboards.com</a> · updated daily</footer>
 </body></html>`;
 }
@@ -763,7 +779,7 @@ function methodologyPage(d) {
 
 <section><h2>Sources</h2><div class="grid">
 <div class="card"><h3 style="margin-top:0">OpenRouter model catalog</h3><p class="sub">Model list, release dates, context windows, live API pricing, modalities, tool-calling support.</p><p class="src"><a href="${esc(d.sources.openrouter.url)}">${esc(d.sources.openrouter.url)}</a><br>retrieved ${esc(day(d.sources.openrouter.retrieved_at))} · cadence: daily</p></div>
-${d.sources.lmarena ? `<div class="card"><h3 style="margin-top:0">Arena leaderboard dataset</h3><p class="sub">Human pairwise preference scores across ${Object.keys(d.routes ?? {}).length} categories, including agentic boards for tool-call reliability, steerability and shell-error recovery.</p><p class="src"><a href="${esc(d.sources.lmarena.url)}">huggingface.co/datasets/lmarena-ai/leaderboard-dataset</a><br>${esc(d.sources.lmarena.license)} · retrieved ${esc(day(d.sources.lmarena.retrieved_at))} · cadence: daily</p></div>` : ''}
+${d.sources.lmarena ? `<div class="card"><h3 style="margin-top:0">Arena leaderboard dataset</h3><p class="sub">Elo ratings from human pairwise preference votes across the text categories, plus Agent Arena's agent scores (effect versus the average model, from real agent sessions) for agent work, tool-call reliability, steerability and shell-error recovery; ${Object.keys(d.routes ?? {}).length} boards in all.</p><p class="src"><a href="${esc(d.sources.lmarena.url)}">huggingface.co/datasets/lmarena-ai/leaderboard-dataset</a><br>${esc(d.sources.lmarena.license)} · retrieved ${esc(day(d.sources.lmarena.retrieved_at))} · cadence: daily</p></div>` : ''}
 <div class="card"><h3 style="margin-top:0">SWE-bench leaderboards</h3><p class="sub">Verified, Lite, Multilingual and bash-only boards; agent scaffold + model, % resolved, run status.</p><p class="src"><a href="${esc(d.sources.swebench.url)}">swebench.com</a><br>retrieved ${esc(day(d.sources.swebench.retrieved_at))} · cadence: daily</p></div>
 <div class="card"><h3 style="margin-top:0">GitHub REST API</h3><p class="sub">Framework stars, forks, last push, license — fetched live per repository, never cached by hand.</p><p class="src"><a href="https://api.github.com">api.github.com</a><br>retrieved ${esc(day(d.sources.github.retrieved_at))} · cadence: daily</p></div>
 ${d.sources.or_categories ? `<div class="card"><h3 style="margin-top:0">OpenRouter category rankings</h3><p class="sub">Which models people actually route to per category — revealed preference, published as <code>/api/v1/usage.json</code>. Popularity, not capability.</p><p class="src">retrieved ${esc(day(d.sources.or_categories.retrieved_at))} · cadence: daily</p></div>` : ''}
@@ -783,6 +799,15 @@ ${d.sources.or_categories ? `<div class="card"><h3 style="margin-top:0">OpenRout
 <li><b>SWE-bench Verified</b> is the closest public thing to ground-truth agent capability, but it measures scaffold+model combos on repository bug-fixing — not general assistance.</li>
 <li><b>GitHub stars</b> measure adoption and attention, not quality. We rank frameworks by stars because it is verifiable and unambiguous, and we say so on the page.</li>
 <li><b>Pricing</b> is what OpenRouter lists at retrieval time; direct-from-provider pricing can differ.</li>
+</ul></div></section>
+
+<section id="vs-leader"><h2>How we compare a model with the board leader</h2><div class="card">
+<p class="sub">Arena publishes two kinds of board, on different scales. We state the gap to the leader in each board's own terms and never as "% of the leader's strength".</p>
+<ul style="margin-top:10px">
+<li><b>Elo boards</b> (coding, reasoning, writing and the other text categories): the rating gap converts to the chance of beating the leader in a head-to-head human vote, using Elo's own formula. 50% is a dead tie and the best possible value. We show it as "Win vs #1".</li>
+<li><b>Agent boards</b> (autonomous agent work, tool-call reliability, following operator instructions, recovering from shell errors): Arena's agent score is an inverse-propensity estimate of the effect of choosing that model versus the average model in real agent sessions, with a 95% confidence interval. 0 means average and negative means below average. Only differences between scores are comparable, and Arena defines no win chance, so we show the gap as points of agent score behind the leader (score × 100, "Pts behind #1"). Each agent board measures a different outcome, so points are comparable within one board only. Dividing one agent score by another gives the share of the leader's edge over the average model, which is not a strength; the API keeps that ratio (<code>retention_vs_leader</code>, <code>strength_vs_leader_pct</code>) for compatibility and labels it so.</li>
+<li><b>Picks.</b> "Best value" and "best for agents" are the cheapest near-parity models; "budget" is the cheapest model in the budget tier or better. On Elo boards near-parity means at least a 45% chance of beating the leader and budget at least 30% (unchanged). On agent boards near-parity means the model's 95% confidence interval overlaps the leader's, a statistical tie, and budget means the low end of its interval is above 0, so it is measurably better than the average model. Both rules use only what Arena publishes; a fixed number of points would mean different things on different agent boards. Each model's tier is in the API as <code>tier_vs_leader</code>.</li>
+<li><b>The hero chart</b> uses the same measures for altitude: win chance against the leader on Elo boards, agent score points behind the leader on agent boards.</li>
 </ul></div></section>
 
 <section><h2>Roadmap</h2><div class="card"><ul>
@@ -812,11 +837,13 @@ ${bv ? `<pre><code>$ curl -s https://agentleaderboards.com/api/v1/route/coding.j
   "id": "${esc(bv.id)}",
   "name": "${esc(bv.name)}",
   "strength_vs_leader_pct": ${bv.strength_vs_leader_pct},
+  "win_prob_vs_leader": ${bv.win_prob_vs_leader},
+  "tier_vs_leader": "${esc(bv.tier_vs_leader)}",
   "blended_per_mtok": ${bv.blended_per_mtok},
   "cheaper_than_leader_pct": ${bv.cheaper_than_leader_pct},
   "tool_calling": ${bv.tool_calling},
-  "why": "Near-parity pick: the cheapest model still measuring at least 90% as
-          strong as the leader…"
+  "why": "Near-parity pick: the cheapest model where it wins at least 45% of
+          head-to-head votes against the leader (50% = a dead tie)…"
 }</code></pre>` : ''}
 <div class="tablewrap"><table><thead><tr><th>Endpoint</th><th class="wide">Contents</th></tr></thead><tbody>
 <tr><td><code>/api/v1/route/index.json</code></td><td class="wide">All ${routes.length} task types, what each measures, and its endpoint</td></tr>
@@ -861,7 +888,7 @@ function llmsTxt(d) {
   const routes = Object.values(d.routes ?? {});
   const answers = routes.slice(0, 6).map(r => {
     const b = r.picks.best_capability, v = r.picks.best_value;
-    return `- **${r.label}** — most capable: ${b.name} ($${b.blended_per_mtok}/1M). Best value: ${v.name} ($${v.blended_per_mtok}/1M, ${v.strength_vs_leader_pct}% of leader strength). Full table: /api/v1/route/${r.task}.json`;
+    return `- **${r.label}** — most capable: ${b.name} ($${b.blended_per_mtok}/1M). Best value: ${v.name} ($${v.blended_per_mtok}/1M${v.id === b.id ? ', same model' : `, ${standing.short(v, r, false)} vs the leader`}). Full table: /api/v1/route/${r.task}.json`;
   }).join('\n');
 
   return `# AgentLeaderboards
@@ -922,7 +949,7 @@ Attribution required: link to https://agentleaderboards.com when reusing data. C
 ## Known limits, stated plainly
 
 - Capability scores are human preference votes, which measure which answer people preferred — not correctness.
-- Elo boards and agent boards use different scales; parity with the leader is 0.50 on Elo boards and 1.0 on agent boards. Agent boards use Arena's agent score, an effect vs the average model (0 = average), so their "% of leader" is the share of the leader's edge over the average model. We publish both raw values and a rescaled "% of leader strength".
+- Elo boards and agent boards use different scales and are never mixed. On Elo boards we state the gap to the leader as a head-to-head win chance (50% = a dead tie). Agent boards use Arena's agent score, an effect vs the average model (0 = average, negative = below average), so we state the gap in score points (score x 100, "pts behind #1"); a ratio of two agent scores is not a strength. In the API, use score_points_behind_leader and tier_vs_leader; strength_vs_leader_pct is kept for compatibility and on agent boards is the share of the leader's edge over the average model.
 - Models with no published score on a board are omitted from it rather than estimated.
 - Disclosure: gcrab (gcrab.com) is built by this site's operators and is labelled as such wherever it appears.
 `;
@@ -964,8 +991,8 @@ ${srows}
 function routerMd(d, routes) {
   const secs = Object.values(routes).map(r => {
     const rows = r.models.slice(0, 12).map((m, i) =>
-      `| ${i + 1} | ${m.name} | \`${m.id}\` | ${m.capability.score > 100 ? Math.round(m.capability.score) : m.capability.score.toFixed(4)} | ${Math.round((m.capability.retention_vs_leader / r.retention.parity_value) * 100)}% | ${usd(m.price.blended_per_mtok)} | ${m.tool_calling ? 'yes' : 'no'} |`).join('\n');
-    const p = (k) => r.picks[k] ? `${r.picks[k].name} (\`${r.picks[k].id}\`) — ${usd(r.picks[k].blended_per_mtok)}/1M, ${r.picks[k].strength_vs_leader_pct}% of leader strength` : '—';
+      `| ${i + 1} | ${m.name} | \`${m.id}\` | ${m.capability.score > 100 ? Math.round(m.capability.score) : m.capability.score.toFixed(4)} | ${vsLeader(m, r, i)} | ${usd(m.price.blended_per_mtok)} | ${m.tool_calling ? 'yes' : 'no'} |`).join('\n');
+    const p = (k) => r.picks[k] ? `${r.picks[k].name} (\`${r.picks[k].id}\`) — ${usd(r.picks[k].blended_per_mtok)}/1M, ${r.picks[k].id === r.picks.best_capability?.id ? 'the leader' : `${standing.short(r.picks[k], r, false)} vs the leader`}` : '—';
     return `### ${r.label} — \`${r.task}\`
 
 ${r.description}
@@ -977,7 +1004,7 @@ Measured by: ${r.capability_metric.name} (published ${r.capability_metric.publis
 - **Budget:** ${p('budget')}
 - **Best for agents:** ${p('best_for_agents')}
 
-| # | Model | ID | Score | Strength | $/1M | Tools |
+| # | Model | ID | Score | ${vsHead(r)} | $/1M | Tools |
 |---|---|---|---|---|---|---|
 ${rows}
 
@@ -991,7 +1018,7 @@ Generated: ${d.generated_at} · https://agentleaderboards.com/router.html
 
 Capability comes from Arena human-preference boards (CC-BY-4.0), price from the OpenRouter catalog, retrieved ${day(d.sources.openrouter.retrieved_at)}. Blended price = (input×3 + output×1) ÷ 4 USD per million tokens.
 
-"Strength" rescales each board so 100% = parity with its leader. On Elo boards parity is a 0.50 head-to-head win probability; on agent boards (Arena's agent score, 0 = average model) parity is 1.0 and the percentage is the share of the leader's edge over the average model. Models with no published score on a board are omitted rather than estimated.
+The gap to each board's leader is stated in that board's own terms. Elo boards: "Win vs #1", the chance of beating the leader in a head-to-head vote (50% = a dead tie). Agent boards: "Pts behind #1", points of Arena's agent score (score x 100) behind the leader; the score is an effect vs the average model (0 = average), so only differences are meaningful. Near-parity picks: Elo, at least a 45% win chance; agent, a 95% confidence interval overlapping the leader's. Budget picks: Elo, at least 30%; agent, the low end of the interval above 0 (measurably better than the average model). Models with no published score on a board are omitted rather than estimated.
 
 Every task as JSON in one fetch: https://agentleaderboards.com/api/v1/route/all.json
 
