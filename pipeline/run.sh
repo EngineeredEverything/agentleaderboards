@@ -33,4 +33,18 @@ done
 # 4. Checksums, so later copies can be verified against today's files.
 ( cd ../data && sha256sum "history/$DAY.json" "archive/raw/$DAY.tar.gz" 2>/dev/null >> archive/MANIFEST.sha256 ) || true
 
+# 5. Living tapestry: re-export the last 30 days of rank history for every board
+#    from the archive (now including today), check that every day shared with
+#    yesterday's export is unchanged, then rebuild so /lab/ shows today.
+#    A failure keeps yesterday's weave; the rest of the site is already built.
+PREV_WEAVE="$(mktemp -d)"
+cp ../data/weave/*-observations.json "$PREV_WEAVE"/ 2>/dev/null || true
+if node history-export.js --all-boards --days 30; then
+  node ../scripts/weave-daily-check.js "$PREV_WEAVE" ../data/weave || echo "WARN: tapestry export changed an earlier day (see CHANGED lines above)"
+  node build.js || echo "WARN: rebuild after tapestry export failed; site keeps the earlier build"
+else
+  echo "WARN: tapestry export failed; lab keeps yesterday's weave"
+fi
+rm -rf "$PREV_WEAVE"
+
 echo "=== refresh finished $(date -u +%FT%TZ) ==="
