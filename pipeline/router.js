@@ -98,9 +98,16 @@ function buildTask(task, boards, models, matcher, sources) {
         output_per_mtok: m.price_output_per_mtok,
         blended_per_mtok: price,
         blend: `${BLEND_INPUT}:${BLEND_OUTPUT} input:output`,
+        // Added in 1.4: cached-input prices (null when the catalog lists none) and the price date.
+        cache_read_per_mtok: m.price_cache_read_per_mtok ?? null,
+        cache_write_per_mtok: m.price_cache_write_per_mtok ?? null,
+        as_of: sources.openrouter.retrieved_at,
       },
       context_length: m.context_length,
       tool_calling: m.tool_calling,
+      // Added in 1.4: declared support only (from the catalog), not a measured success rate.
+      json_mode: m.json_mode === true,
+      structured_outputs: m.structured_outputs === true,
       input_modalities: m.input_modalities,
       released: m.released,
       // Added in 1.3: weights published (downloadable, self-hostable) and the licence.
