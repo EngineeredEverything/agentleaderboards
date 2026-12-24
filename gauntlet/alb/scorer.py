@@ -50,6 +50,49 @@ def _weighted(cat_scores: dict[str, list[float]]) -> tuple[float, list[str]]:
     return 100.0 * s, missing
 
 
+# Gauntlet category -> router labels (sdk/python/alb_router.py LABELS) it measures.
+CATEGORY_LABELS = {"coding": ["coding"], "agent_tool_use": ["agentic"], "reasoning": ["reasoning", "math"],
+                   "instruction_following": ["extraction"]}
+
+
+def per_category(results: list[dict]) -> dict:
+    """model -> category -> pass rate, cost per successful task, pass^k, median seconds.
+
+    Cost per successful task = projected list-price cost of all scored attempts
+    in that category / attempts that passed. pass^k = share of tasks where every
+    one of k attempts passed (only when tasks were run more than once).
+    """
+    acc = defaultdict(lambda: defaultdict(lambda: {"attempts": 0, "passes": 0, "cost": 0.0, "secs": [],
+                                                    "by_task": defaultdict(list)}))
+    for r in results:
+        if r.get("unscored"):
+            continue
+        a = acc[r["model_id"]][r["category"]]
+        a["attempts"] += 1
+        a["passes"] += 1 if r.get("passed") else 0
+        a["cost"] += r.get("cost_projected_usd", 0.0)
+        a["secs"].append(r.get("seconds", 0.0))
+        a["by_task"][r["task_id"]].append(bool(r.get("passed")))
+    out = {}
+    for model, cats in acc.items():
+        out[model] = {}
+        for cat, a in cats.items():
+            ks = {len(v) for v in a["by_task"].values()}
+            k = min(ks) if ks else 1
+            secs = sorted(a["secs"])
+            out[model][cat] = {
+                "labels": CATEGORY_LABELS.get(cat, []),
+                "tasks": len(a["by_task"]), "attempts": a["attempts"],
+                "pass_rate": round(a["passes"] / a["attempts"], 4) if a["attempts"] else None,
+                "cost_per_attempt_usd": round(a["cost"] / a["attempts"], 6) if a["attempts"] else None,
+                "cost_per_success_usd": round(a["cost"] / a["passes"], 6) if a["passes"] else None,
+                "pass_hat_k": ({"k": k, "value": round(sum(all(v[:k]) for v in a["by_task"].values()) / len(a["by_task"]), 4)}
+                               if k > 1 else None),
+                "median_seconds": secs[len(secs) // 2] if secs else None,
+            }
+    return out
+
+
 def score(results: list[dict], released: dict[str, str] | None = None,
           created: dict[str, str] | None = None, draws: int = 2000, seed: int = 7) -> list[dict]:
     per = _per_task(results)
@@ -64,6 +107,7 @@ def score(results: list[dict], released: dict[str, str] | None = None,
         c[1] += r.get("cost_actual_usd", 0.0)
         c[2] += 1 if r.get("passed") else 0
     rows = []
+    cat_detail = per_category(results)
     for model, cats in per.items():
         cat_lists = {c: list(ts.values()) for c, ts in cats.items()}
         point, missing = _weighted(cat_lists)
@@ -94,6 +138,7 @@ def score(results: list[dict], released: dict[str, str] | None = None,
             "complete": not missing_tasks and not missing,
             "projected_cost_usd": round(proj, 4), "actual_cost_usd": round(act, 4),
             "projected_cost_per_solved_task_usd": (round(proj / solved, 4) if solved else None),
+            "by_category": cat_detail.get(model, {}),
         })
     for model in set(unscored) - set(per):
         rows.append({"model_id": model, "alb_score": None, "ci95": None, "fresh_only_score": None,
