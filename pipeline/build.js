@@ -378,11 +378,33 @@ write('sitemap.xml', templates.sitemap(data, [...growthPaths, ...tutorialPaths, 
 // least 7 days old, when the server's history archive has one.
 const weekAgo = growth.loadHistory(ROOT, data.generated_at, 7);
 hero.buildHeroFiles(data, write, weekAgo);
-const heroHtml = hero.heroInline(data, 'agentic', weekAgo);
+// Timeline and woven ribbons: each board's last 30 observed days, from the
+// tapestry's canonical observations (data/weave/<board>-observations.json),
+// as one standings snapshot per day (oldest first).
+const timelineFor = (task) => {
+  const r = data.routes?.[task];
+  let obs = null;
+  try { obs = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'weave', `${task}-observations.json`), 'utf8')); } catch { return []; }
+  if (!r || !obs?.days || obs.demo) return [];
+  const elo = /elo/i.test(obs.metric?.scale || '');
+  // Rank among the models this board lists today, so a day's rank and today's line up.
+  const listed = new Set(r.models.map(m => m.id));
+  const today = data.generated_at.slice(0, 10);
+  return obs.days.filter(day => day.status === 'observed' && day.date < today && (day.models || []).length >= 3).slice(-30).map(day => {
+    const ms = [...day.models].filter(m => m.score != null && listed.has(m.id)).sort((x, y) => y.score - x.score);
+    if (ms.length < 3) return null;
+    const top = ms[0].score;
+    const models = ms.map(m => ({ id: m.id, name: m.name, provider: m.provider, capability: {
+      score: m.score, points_behind_leader: top - m.score,
+      retention_vs_leader: elo ? 1 / (1 + Math.pow(10, (top - m.score) / 400)) : (top > 0 ? m.score / top : null) } }));
+    return { day: day.date, snap: { generated_at: `${day.date}T12:00:00Z`, routes: { [task]: { retention: { parity_value: elo ? 0.5 : 1 }, models } } } };
+  }).filter(Boolean);
+};
+const heroHtml = hero.heroInline(data, 'agentic', weekAgo, timelineFor('agentic'));
 // The other mountains on the homepage switcher: prebuilt fragments the page
 // fetches when a tab is pressed (each tab also links to that board's page).
 const heroFrags = hero.HERO_BOARDS.filter(([t]) => data.routes?.[t]).map(([t]) => {
-  const html = t === 'agentic' ? heroHtml : hero.heroInline(data, t, weekAgo);
+  const html = t === 'agentic' ? heroHtml : hero.heroInline(data, t, weekAgo, timelineFor(t));
   if (html) write(`hero/frag-${t}.html`, html);
   return html || '';
 }).join('');

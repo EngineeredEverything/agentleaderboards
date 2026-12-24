@@ -104,6 +104,27 @@ const artHref = (dir, key) => { const v = artVersion(dir, key); return `/art/${d
 // their Woven Atlas cast sprite as a fallback until a later art run draws
 // their explorer.
 const readArt = (...rel) => { try { return JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'art', ...rel), 'utf8')); } catch { return null; } };
+// Walk cycles (art/walk, cut by art/build_walk.py): six frames per character,
+// loaded by the page only while an explorer walks.
+const WALK = readArt('walk', 'manifest.json');
+/**
+ * A figure's walk frames as one attribute, in its own units (feet at 0,0):
+ * "mirrored|url|w,h,x,y;..." for six frames, placed by torso (body_x) and feet (foot_y),
+ * at the same scale as its standing sprite. Null when the art is missing.
+ */
+function walkFrames(fg) {
+  if (!WALK) return null;
+  const id = fg.kind === 'machine' ? fg.ex?.family : fg.key.replace(/-[a-z]+$/, '');
+  const per = fg.kind === 'machine' ? MACHINE_H / (MACHINES?._?.unit_px || 240) : SPRITE_H / 240;
+  const out = [];
+  for (let k = 1; k <= (WALK._?.frames || 6); k++) {
+    const m = WALK[`${id}-walk-${k}`];
+    if (!m) return null;
+    const w = m.w * per, h = m.h * per, bx = fg.mirrored ? 1 - m.body_x : m.body_x;
+    out.push(`${f1(w)},${f1(h)},${f1(-bx * w)},${f1(-(m.foot_y ?? 1) * h)}`);
+  }
+  return `${fg.mirrored ? 1 : 0}|${artHref('walk', `${id}-walk-%`)}|${out.join(';')}`;
+}
 const MACHINES = readArt('machines', 'manifest.json');
 const EXPLORERS = readArt('weave', 'characters.json');
 const PROVIDER_SLUG = Object.fromEntries(Object.entries(PROVIDERS).map(([slug, name]) => [name, slug]));
@@ -290,9 +311,6 @@ function climber(ch) {
 <g transform="translate(1,0)">${helmet(ch.helmet, ch.jacket)}</g>`;
 }
 
-function ghostFigure() {
-  return `<g class="ah-ghost"><rect x="-5.5" y="-30" width="11" height="19" rx="5" transform="rotate(-10 0 -20)"/><circle cx="1" cy="-35" r="5.2"/><path d="M-2,-12 L-6,-1 M2,-12 L5,-5"/></g>`;
-}
 
 /** Rank badge: an embroidered roundel (navy, or vermilion with a brass rim for #1). */
 function badge(x, y, n, r) {
@@ -426,24 +444,7 @@ function vectorScene(list, L, uid, H) {
 
   // Uncertainty: a bar beside each climber spans its 95% interval on the same
   // altitude scale, with short caps at the ends; it stops at the scene's edge.
-  const yRaw = st => L.yBot - (st - floor) / (100 - floor) * (L.yBot - L.yTop);
   const yMin = L.yTop - (wide ? 60 : 70), yMax = L.yBot + (wide ? 40 : 30);
-  const whiskers = list.map((c, i) => {
-    if (c.strengthLo == null || c.strengthHi == null) return '';
-    const s = spots[i], x = s.x - 15 * L.scale, cap = 3 * L.scale;
-    const hiRaw = yRaw(c.strengthHi), loRaw = yRaw(c.strengthLo);
-    const y1 = Math.max(yMin, hiRaw), y2 = Math.min(yMax, loRaw);
-    if (!(y2 > y1)) return '';
-    const caps = (hiRaw >= yMin ? ` M${f1(x - cap)},${f1(y1)} H${f1(x + cap)}` : '') + (loRaw <= yMax ? ` M${f1(x - cap)},${f1(y2)} H${f1(x + cap)}` : '');
-    return `<path class="ah-ci" d="M${f1(x)},${f1(y1)} V${f1(y2)}${caps} M${f1(x - cap * 0.6)},${f1(s.y)} H${f1(x + cap * 0.6)}"/>`;
-  });
-
-  const ghosts = list.map((c, i) => {
-    if (c.oldStrength == null || Math.abs(c.oldStrength - c.strength) < 3) return '';
-    const y = yOf(c.oldStrength), x = xOf(y) - 20 * L.scale;
-    return `<path class="ah-trail" d="M${f1(x)},${f1(y - 4)} L${f1(spots[i].x - 6)},${f1(spots[i].y - 4)}"/><g transform="translate(${f1(x)},${f1(y)}) scale(${L.scale})">${ghostFigure()}</g>`;
-  }).join('');
-
   const badges = [];
   const figures = list.map((c, i) => {
     const s = spots[i];
@@ -482,8 +483,6 @@ function vectorScene(list, L, uid, H) {
 <path d="M${f1(baseX)},${f1(baseY)} L${peakX},${peakY}" stroke="${P.snow}" stroke-opacity=".35" stroke-width="1.5"/>
 <path d="${snow}" fill="${P.snow}"/>
 ${gauge}${ticks.join('')}
-${ghosts}
-${whiskers.join('')}
 ${flag}`;
   const br = 8 * L.scale;
   return `${defs}
@@ -649,6 +648,11 @@ function artScene(list, L, uid) {
   // Only what the data says moved: a climb, a step down, a new #1 (summit) or
   // a model new this month with no earlier place (arrive). The page animates
   // from the old spot to today's, once; otherwise the explorers stand still.
+  // How far an explorer stood from today's spot when its altitude was s.
+  const offsetFor = (it, s) => {
+    const oy = yOf(s), dy = oy - it.y, dx = (ridgeX(oy) - ridgeX(it.y)) * (it.facing === 'left' ? -1 : 1);
+    return { dx: Math.round(dx * 10) / 10, dy: Math.round(dy * 10) / 10 };
+  };
   const motionOf = (it) => {
     const c = it.c;
     if (!c.compared) return null;
@@ -661,6 +665,28 @@ function artScene(list, L, uid) {
     const kind = it.i === 0 && c.oldRank !== 1 ? 'summit' : dy > 0 ? 'climb' : 'descend';
     return { kind, dx: Math.round(dx * 10) / 10, dy: Math.round(dy * 10) / 10 };
   };
+
+  // Timeline: each earlier day's spot for every explorer, kept clear of the
+  // others on that day (the lower-ranked one steps down the slope), so a
+  // scrubbed day never piles two explorers on one spot.
+  const nDays = Math.max(0, ...items.map(it => it.c.hist?.length || 0));
+  for (const it of items) if (it.c.hist) it.histOff = [];
+  for (let k = 0; k < nDays; k++) {
+    const placedDay = [];
+    const here = items.filter(it => it.c.hist?.[k]).sort((a, b) => a.c.hist[k].r - b.c.hist[k].r);
+    for (const it of here) {
+      const h = it.c.hist[k];
+      let s0 = h.s, o = offsetFor(it, s0), tries = 0;
+      const boxAt = (q) => { const x = it.x + q.dx, y = it.y + q.dy; return { x0: x - it.fx * it.w - 6, x1: x + (1 - it.fx) * it.w + 6, y0: y - it.h * 1.3, y1: y }; };
+      const clash = (q) => { const b = boxAt(q); return placedDay.some(p => Math.min(b.x1, p.x1) - Math.max(b.x0, p.x0) > 0.12 * it.w && Math.min(b.y1, p.y1) - Math.max(b.y0, p.y0) > 0.2 * it.h); };
+      while (clash(o) && tries++ < 12) { s0 -= 1.5; o = offsetFor(it, s0); }
+      const bx = boxAt(o);
+      if (it.i === 0) bx.x0 -= 1.2 * it.w; // the leader's badge stands to its left
+      placedDay.push(bx);
+      it.histOff[k] = { ...o, r: h.r };
+    }
+    for (const it of items) if (it.histOff && !it.c.hist[k]) it.histOff[k] = null;
+  }
 
   // ----- figures, shadows, badges -----
   const figures = items.map(it => {
@@ -687,7 +713,11 @@ function artScene(list, L, uid) {
       : (mv.kind === 'descend' && c.rank < c.oldRank) ? ' · gap to #1 widened, but moved up' : '');
     const tip = (`#${i + 1} ${c.name} · ${c.behind ?? ''}`.replace(/ · $/, '')) + (odd || '');
     const mvAttr = mv ? ` data-mv="${mv.kind}" data-dx="${mv.dx}" data-dy="${mv.dy}"` : '';
-    return `<a class="ah-hit" href="${href(c, false)}" data-model="${esc(c.id)}" data-tip="${esc(tip)}" data-explorer="${esc(fg.ex ? fg.ex.family : 'cast')}" data-pose="${fg.pose}" data-on="${it.on}" data-face="${it.facing || 'right'}"${mvAttr} tabindex="-1" aria-hidden="true"><title>${esc(tip)}</title><g class="ah-mo"><g transform="translate(${f1(it.x)},${f1(it.y)}) scale(${Math.round(sc * 1000) / 1000})">${glow}${shadow}<g filter="url(#${uid}-${pale ? 'rim2' : 'rim'})">${figureImage(fg)}</g>${focus}</g></g></a>`;
+    // Timeline: offset from today's spot for each earlier day ("x" = not on the board).
+    const wf = mv && walkFrames(fg);
+    const wfAttr = wf ? ` data-wf="${esc(wf)}"` : '';
+    const histAttr = it.histOff ? ` data-hist="${it.histOff.map(o => o ? `${o.dx},${o.dy},${o.r}` : 'x').join(';')}"` : '';
+    return `<a class="ah-hit" href="${href(c, false)}" data-model="${esc(c.id)}" data-tip="${esc(tip)}" data-explorer="${esc(fg.ex ? fg.ex.family : 'cast')}" data-pose="${fg.pose}" data-on="${it.on}" data-face="${it.facing || 'right'}"${mvAttr}${wfAttr}${histAttr} tabindex="-1" aria-hidden="true"><title>${esc(tip)}</title><g class="ah-mo"><g transform="translate(${f1(it.x)},${f1(it.y)}) scale(${Math.round(sc * 1000) / 1000})">${glow}${shadow}<g filter="url(#${uid}-${pale ? 'rim2' : 'rim'})"><g class="ah-st">${figureImage(fg)}</g></g>${focus}</g></g></a>`;
   }).reverse().join('\n');
 
   // Flag on the summit, clear of the leader's own drawing.
@@ -845,7 +875,7 @@ function renderWide(list, opts) {
     const out = `<circle cx="${f1(kx + 5)}" cy="${ky - 4}" r="4.5" fill="${charFor(p).jacket}"/><text class="ah-sans ah-muted" x="${f1(kx + 13)}" y="${ky}" font-size="11.5">${esc(lab)}</text>`;
     kx += wdt; return out;
   }).join('');
-  const legend = `<text class="ah-sans ah-muted" x="24" y="${H - 92}" font-size="11">${standing.isElo(opts.route) ? 'Altitude = win chance vs the leader (50% = even odds)' : 'Altitude = agent score points behind the leader'} · bar = 95% interval · $ = blended price per 1M tokens (3 input : 1 output) · click any climber or row for details</text>`;
+  const legend = `<text class="ah-sans ah-muted" x="24" y="${H - 92}" font-size="11">${standing.isElo(opts.route) ? 'Altitude = win chance vs the leader (50% = even odds)' : 'Altitude = agent score points behind the leader'} · $ = blended price per 1M tokens (3 input : 1 output) · click any climber or row for details</text>`;
   return wrap(L.w, H, uid, opts, `${backdrop(uid, L.w, H, opts)}
 ${svg}
 ${header(opts.route, st, true).svg}
@@ -1066,6 +1096,14 @@ function svgs(){var cur=document.querySelector('.ah-art')||art;return [].slice.c
 function tr(x,y,r){return 'translate('+x.toFixed(2)+'px,'+y.toFixed(2)+'px)'+(r!=null?' rotate('+r.toFixed(2)+'deg)':'')}
 function walk(dx,dy,n,up,lean){var f=[],m=n*14,j;for(j=0;j<=m;j++){var t=j/m,u=t*t*(3-2*t),q=Math.PI*2*n*u,p=u-0.55*Math.sin(q)/(Math.PI*2*n),a=1-p,
 bob=-(up?1.3:0.7)*Math.pow(Math.sin(q/2),2);f.push({transform:tr(dx*a,dy*a+bob,lean==null?null:lean*(0.6+0.4*Math.pow(Math.sin(q/2),2))*Math.sin(Math.PI*t)),offset:t})}return f}
+var NS='http://www.w3.org/2000/svg';
+function frames(a,dur,delay){var wf=a.getAttribute('data-wf'),st=a.querySelector('.ah-st');if(!wf||!st)return;var p=wf.split('|'),mir=p[0]==='1',url=p[1],fr=p[2].split(';'),n=fr.length,cyc=1000;
+var g=document.createElementNS(NS,'g');g.setAttribute('class','ah-wf');st.parentNode.insertBefore(g,st.nextSibling);
+fr.forEach(function(f,i){var q=f.split(',').map(Number),im=document.createElementNS(NS,'image');im.setAttribute('href',url.replace('%',i+1));im.setAttribute('x',q[2]);im.setAttribute('y',q[3]);im.setAttribute('width',q[0]);im.setAttribute('height',q[1]);im.setAttribute('preserveAspectRatio','none');
+if(mir)im.setAttribute('transform','matrix(-1 0 0 1 '+(2*q[2]+q[0])+' 0)');im.style.opacity=0;g.appendChild(im);
+im.animate([{opacity:0,offset:0},{opacity:0,offset:i/n},{opacity:1,offset:i/n},{opacity:1,offset:(i+1)/n},{opacity:0,offset:(i+1)/n},{opacity:0,offset:1}],{duration:cyc,delay:delay,iterations:Math.max(1,Math.round(dur/cyc))})});
+st.animate([{opacity:0},{opacity:0}],{duration:Math.max(1,Math.round(dur/cyc))*cyc,delay:delay});
+setTimeout(function(){g.remove()},delay+Math.max(1,Math.round(dur/cyc))*cyc+50)}
 var busy=false;
 function play(){if(busy)return;busy=true;var end=0;svgs().forEach(function(svg){var mv=[].slice.call(svg.querySelectorAll('a.ah-hit[data-mv]'));
 mv.forEach(function(a,k){var kind=a.getAttribute('data-mv'),dx=+a.getAttribute('data-dx')||0,dy=+a.getAttribute('data-dy')||0;
@@ -1074,12 +1112,97 @@ if(kind==='arrive'){dx=a.getAttribute('data-face')==='left'?16:-16;dy=14}
 var up=kind!=='descend',n=Math.max(3,Math.min(9,Math.round(Math.hypot(dx,dy)/12))),dur=n*(up?950:1150),dir=dx>0?-1:1,els=[g,b].filter(Boolean);
 if(g){g.style.transformBox='fill-box';g.style.transformOrigin='50% 100%';g.animate(walk(dx,dy,n,up,dir*(up?2.2:1.2)),{duration:dur,delay:delay,fill:'backwards'})}
 if(b)b.animate(walk(dx,dy,n,up,null),{duration:dur,delay:delay,fill:'backwards'});
+frames(a,dur,delay);
 if(kind==='arrive')els.forEach(function(e){e.animate([{opacity:0},{opacity:1,offset:0.35},{opacity:1}],{duration:dur,delay:delay,fill:'backwards'})});
 if(kind==='summit'){var fl=svg.querySelector('.ah-flag');if(fl)fl.animate([{transform:'scaleY(.05)',opacity:.2},{transform:'scaleY(1)',opacity:1}],{duration:1100,delay:delay+dur,easing:'ease-out',fill:'backwards'})}
 end=Math.max(end,delay+dur+1100)})});setTimeout(function(){busy=false},end)}
 if(sig){if(btn){btn.hidden=false;btn.addEventListener('click',play)}setTimeout(play,500)}
 if(!window.__albIdle){window.__albIdle=1;setInterval(function(){if(document.hidden||rm.matches||busy)return;var s=svgs()[0];if(!s)return;var all=s.querySelectorAll('a.ah-hit:not(.ah-on) .ah-mo');if(!all.length)return;
 var g=all[Math.floor(Math.random()*all.length)];g.animate([{transform:'translate(0,0)'},{transform:'translate(.7px,-.5px)'},{transform:'translate(0,0)'}],{duration:1800,easing:'ease-in-out'})},11000)}})();`;
+
+/**
+ * The woven ribbons: thirty days of rank under the mountain, one thread per
+ * model in today's top ten. Days run left to right, rank #1 is the top lane.
+ * Each thread is its company's colour with its model line stitched along it
+ * (the same band as in the table). On each day's span the thread that ranks
+ * better at the end of it is woven over the other, so a climber visibly
+ * passes over the model it overtakes. A thread below #10 sinks into the
+ * selvage at the bottom; a model not yet released starts where it arrives.
+ */
+function weaveBand(list, days, today, layout, uid) {
+  const wide = layout !== 'narrow';
+  const W = wide ? 720 : 600, fs = wide ? 11 : 15;
+  const left = wide ? 52 : 44, right = W - (wide ? 168 : 196), top = wide ? 30 : 38, lane = wide ? 13 : 17;
+  const nL = Math.min(10, list.length), sel = top + nL * lane + (wide ? 6 : 8), H = sel + (wide ? 34 : 44);
+  const all = days.concat([today]), n = all.length, dx = (right - left) / (n - 1);
+  const xOf = k => left + k * dx, yOf = r => r == null ? null : r > nL ? sel : top + (r - 0.5) * lane;
+  const exMap = explorerMap(list.slice(0, ART_WIDE.n));
+  const sw = wide ? 1 : 1.3;
+  // Each thread's rank on each day (today from the live standings).
+  const ranks = list.slice(0, nL).map((c, i) => (c.hist || []).map(h => h ? h.r : null).concat([i + 1]));
+  // Each thread joins its observed days; a day with no observation is bridged
+  // (drawn fainter). Spans are woven in order of the day they end on, and on
+  // each day the better-ranked thread goes on top.
+  const spans = [];
+  list.slice(0, nL).forEach((c, i) => {
+    let prev = null;
+    ranks[i].forEach((r, k) => { if (r == null) return; if (prev != null) spans.push({ i, k0: prev, k1: k, r0: ranks[i][prev], r1: r }); prev = k; });
+  });
+  spans.sort((a, b) => a.k1 - b.k1 || b.r1 - a.r1);
+  const segs = spans.map(({ i, k0, k1, r0, r1 }) => {
+    const c = list[i], y0 = yOf(r0), y1 = yOf(r1), x0 = xOf(k0), x1 = xOf(k1), xm = (x0 + x1) / 2;
+    const d = `M${f1(x0)},${f1(y0)} C${f1(xm)},${f1(y0)} ${f1(xm)},${f1(y1)} ${f1(x1)},${f1(y1)}`;
+    const ex = exMap.get(c.id), jacket = charFor(c.provider).jacket, line = ex?.variant?.hex || P.snow;
+    const faint = (r0 > nL && r1 > nL) || k1 - k0 > 1;
+    return `<g class="rb" data-m="${esc(c.id)}"${faint ? ' opacity=".45"' : ''}><path d="${d}" stroke="${P.navy}" stroke-width="${f1(5.4 * sw)}" stroke-linecap="round" fill="none"/><path d="${d}" stroke="${jacket}" stroke-width="${f1(3.8 * sw)}" stroke-linecap="round" fill="none"/><path d="${d}" stroke="${line}" stroke-width="${f1(1.1 * sw)}" stroke-dasharray="${f1(2.2 * sw)} ${f1(2.4 * sw)}" fill="none" opacity=".9"/></g>`;
+  });
+  // A knot where a thread starts partway along: the day its model arrived.
+  const knots = list.slice(0, nL).map((c, i) => {
+    const k = ranks[i].findIndex(r => r != null);
+    if (k <= 0) return '';
+    return `<g class="rb" data-m="${esc(c.id)}"><circle cx="${f1(xOf(k))}" cy="${f1(yOf(ranks[i][k]))}" r="${f1(3.6 * sw)}" fill="${charFor(c.provider).jacket}" stroke="${P.navy}" stroke-width="${f1(1.3 * sw)}"/></g>`;
+  }).join('');
+  // Loom: faint warp lines for the lanes, a weft line per day, a selvage for "below #10".
+  const warp = Array.from({ length: nL }, (_, j) => `<line x1="${left}" x2="${right}" y1="${f1(top + (j + 0.5) * lane)}" y2="${f1(top + (j + 0.5) * lane)}" stroke="${P.navy}" stroke-opacity=".08"/>`).join('');
+  const weft = all.map((_, k) => `<line x1="${f1(xOf(k))}" x2="${f1(xOf(k))}" y1="${top - 4}" y2="${f1(sel + 4)}" stroke="${P.navy}" stroke-opacity="${k === n - 1 ? '.3' : '.07'}"/>`).join('');
+  const selvage = `<path d="M${left},${f1(sel)} H${right}" stroke="${P.navy}" stroke-opacity=".35" stroke-dasharray="4 3"/><text x="${left - 6}" y="${f1(sel + fs * 0.35)}" font-size="${f1(fs * 0.82)}" text-anchor="end" class="ah-sans ah-muted">&gt;${nL}</text>`;
+  const lanesLbl = Array.from({ length: nL }, (_, j) => `<text x="${left - 6}" y="${f1(top + (j + 0.5) * lane + fs * 0.35)}" font-size="${f1(fs * 0.82)}" text-anchor="end" class="ah-mono ah-muted">${j + 1}</text>`).join('');
+  const md = (s) => { const m = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']; return `${m[+s.slice(5, 7) - 1]} ${+s.slice(8, 10)}`; };
+  const dates = `<text x="${left}" y="${f1(H - 8)}" font-size="${fs}" class="ah-sans ah-muted">${md(all[0])}</text><text x="${f1(xOf(Math.floor((n - 1) / 2)))}" y="${f1(H - 8)}" font-size="${fs}" text-anchor="middle" class="ah-sans ah-muted">${md(all[Math.floor((n - 1) / 2)])}</text><text x="${right}" y="${f1(H - 8)}" font-size="${fs}" text-anchor="end" class="ah-sans ah-muted">Today</text>`;
+  // Today's end of each thread: its rank badge and name.
+  const ends = list.slice(0, nL).map((c, i) => `<g class="rb" data-m="${esc(c.id)}">${badge(right + 12 * sw, yOf(i + 1), i + 1, 5.8 * sw)}<text x="${f1(right + 22 * sw)}" y="${f1(yOf(i + 1) + fs * 0.35)}" font-size="${fs}" class="ah-sans">${esc(clip(c.name, wide ? 22 : 17))}</text></g>`).join('');
+  const title = `<text x="${left}" y="${f1(top - 12)}" font-size="${fs}" font-weight="600" class="ah-sans">Rank, day by day · last ${n} days</text>`;
+  const needle = `<line class="ah-needle" x1="${f1(xOf(n - 1))}" x2="${f1(xOf(n - 1))}" y1="${top - 6}" y2="${f1(sel + 6)}" stroke="${P.vermilionInk}" stroke-width="${f1(1.4 * sw)}" opacity="0"/>`;
+  return `<svg class="ah-weave ${wide ? 'climb-wide' : 'climb-narrow'}" viewBox="0 0 ${W} ${f1(H)}" data-x0="${f1(left)}" data-dx="${f1(dx)}" role="img" aria-labelledby="${uid}-wt"><title id="${uid}-wt">Rank of today's top ${nL} on each of the last ${n} days, as woven threads: a thread that rises overtook the ones it crosses.</title>${title}${warp}${weft}${selvage}${lanesLbl}${segs.join('')}${knots}${ends}${needle}${dates}</svg>`;
+}
+
+/**
+ * Timeline slider: drag (or press Play) to see where each explorer stood on
+ * each of the last 30 days. Explorers not on the board that day fade out, and
+ * the rank badges show that day's rank. Instant under reduced motion.
+ */
+const TIME_JS = `(function(){var box=document.querySelector('.ah-art .ah-time');if(!box)return;var art=box.closest('.ah-art');
+var days=box.getAttribute('data-days').split(','),rng=box.querySelector('.ah-trange'),out=box.querySelector('.ah-tday'),btn=box.querySelector('.ah-tplay'),last=days.length-1,timer=null;
+var rm=matchMedia('(prefers-reduced-motion: reduce)');box.hidden=false;
+function fmt(s){var d=new Date(s+'T12:00:00Z');return d.toLocaleDateString(undefined,{month:'short',day:'numeric',timeZone:'UTC'})}
+function set(k){out.textContent=k===last?'Today':fmt(days[k]);art.classList.toggle('ah-past',k!==last);
+[].slice.call(art.querySelectorAll('svg.ah-weave')).forEach(function(w){var nd=w.querySelector('.ah-needle');if(!nd)return;var x=(+w.getAttribute('data-x0'))+k*(+w.getAttribute('data-dx'));nd.setAttribute('x1',x);nd.setAttribute('x2',x);nd.setAttribute('opacity',k===last?'0':'1')});
+[].slice.call(art.querySelectorAll('svg')).forEach(function(svg){[].slice.call(svg.querySelectorAll('a.ah-hit[data-hist]')).forEach(function(a){
+var h=k===last?'0,0':(a.getAttribute('data-hist').split(';')[k]||'x'),g=a.querySelector('.ah-mo'),b=svg.querySelector('.ah-bdg[data-for="'+a.getAttribute('data-model')+'"]'),p=h.split(','),gone=h==='x';
+var t=gone?'':'translate('+p[0]+'px,'+p[1]+'px)',tr=rm.matches?'none':'transform .6s ease-in-out, opacity .4s';
+[g,b].forEach(function(e){if(!e)return;e.style.transition=tr;e.style.transform=t;e.style.opacity=gone?(e===b?'0':'.18'):''});
+if(b){var tx=b.querySelector('text');if(tx){if(!tx.hasAttribute('data-now'))tx.setAttribute('data-now',tx.textContent);tx.textContent=gone?'':(k===last?tx.getAttribute('data-now'):(p[2]||tx.getAttribute('data-now')))}}})})}
+rng.addEventListener('input',function(){stop();set(+rng.value)});
+function stop(){if(timer){clearInterval(timer);timer=null;btn.textContent='Play'}}
+btn.addEventListener('click',function(){if(timer)return stop();var k=+rng.value>=last?0:+rng.value;btn.textContent='Pause';rng.value=k;set(k);
+timer=setInterval(function(){k++;rng.value=k;set(k);if(k>=last)stop()},rm.matches?400:700)})})();`;
+
+/** Point at a thread or an explorer: its thread stands out and the rest fade. */
+const WEAVE_JS = `(function(){var art=document.querySelector('.ah-art');if(!art||!art.querySelector('svg.ah-weave'))return;
+function mark(id){[].slice.call(art.querySelectorAll('svg.ah-weave')).forEach(function(w){w.classList.toggle('hl',!!id);[].slice.call(w.querySelectorAll('.rb')).forEach(function(g){g.classList.toggle('on',g.getAttribute('data-m')===id)})})}
+art.addEventListener('mouseover',function(e){var t=e.target.closest&&e.target.closest('.rb,[data-model]');if(!t)return mark(null);mark(t.getAttribute('data-m')||t.getAttribute('data-model'))});
+art.addEventListener('mouseleave',function(){mark(null)});
+art.addEventListener('click',function(e){var t=e.target.closest&&e.target.closest('.rb');if(!t)return;var a=art.querySelector('a.ah-hit[data-model="'+t.getAttribute('data-m')+'"]');if(a)a.click()})})();`;
 
 /** The mountains people can switch between on the homepage, in this order. */
 const HERO_BOARDS = [['agentic', 'Agents'], ['coding', 'Coding'], ['math', 'Maths'], ['general', 'General']];
@@ -1105,10 +1228,18 @@ function heroTabs(d, task) {
 /** The five answers as HTML: label over value, values wrap instead of being cut. */
 const factsHtml = (facts) => `<dl class="ah-facts">${facts.map(([k, v]) => `<div><dt>${esc(k.charAt(0) + k.slice(1).toLowerCase())}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`;
 
-function heroInline(d, task = 'agentic', previous = null) {
+function heroInline(d, task = 'agentic', previous = null, timeline = []) {
   const r = d.routes?.[task];
   const climbers = boardClimbers(d, task, previous);
   if (!r || !climbers || climbers.length < 3) return '';
+  // Where each explorer stood on each earlier day (altitude and rank, or null
+  // when it was not on the board), for the timeline slider.
+  const days = (timeline || []).filter(t => t.snap?.routes?.[task]);
+  if (days.length >= 5) {
+    const byDay = days.map(t => new Map(boardClimbers(d, task, t.snap).map(c => [c.id, c])));
+    for (const c of climbers) c.hist = byDay.map(m => { const o = m.get(c.id); return o && o.oldStrength != null ? { s: o.oldStrength, r: o.oldRank } : null; });
+  }
+  const histDays = days.length >= 5 ? days.map(t => t.day) : null;
   const optsW = sceneOpts(d, r, climbers, previous, { layout: 'wide', id: 'ah-w', className: 'climb climb-wide' });
   const optsN = sceneOpts(d, r, climbers, previous, { layout: 'narrow', id: 'ah-n', className: 'climb climb-narrow' });
   const wide = renderArt(climbers, optsW), narrow = renderArt(climbers, optsN);
@@ -1126,7 +1257,9 @@ ${heroTabs(d, task)}
 <div class="ah-art"${sig ? ` data-moves="${esc(sig)}"` : ''}>
 ${wide.svg}
 ${narrow.svg}
+${histDays ? weaveBand(climbers, histDays, d.generated_at.slice(0, 10), 'wide', 'ah-ww') + weaveBand(climbers, histDays, d.generated_at.slice(0, 10), 'narrow', 'ah-wn') : ''}
 <div class="ah-tip" role="status" aria-live="polite" hidden></div>
+${histDays ? `<div class="ah-time" data-days="${esc(histDays.concat(d.generated_at.slice(0, 10)).join(','))}" hidden><button type="button" class="ah-tplay" aria-label="Play the last ${histDays.length + 1} days">Play</button><input type="range" class="ah-trange" min="0" max="${histDays.length}" value="${histDays.length}" step="1" aria-label="Day to show on the mountain"><output class="ah-tday">Today</output></div>` : ''}
 </div>
 <div class="ah-side">
 ${standingsTable(climbers.slice(0, ART_WIDE.n), r, previous?.routes?.[task] ? previous : null)}
@@ -1135,8 +1268,9 @@ ${standingsTable(climbers.slice(0, ART_WIDE.n), r, previous?.routes?.[task] ? pr
 ${factsHtml(optsW.story.facts)}
 </div>
 <script>${TIP_JS}</script>
-<figcaption class="src">${sig ? '<button type="button" class="ah-replay" hidden>Replay this week\'s climb</button> ' : ''}Drawn from today's <a href="/best-model-for-${esc(task)}.html">${esc(r.label)}</a> board. Height on the mountain is ${standing.isElo(r) ? "each model's chance of beating the leader head-to-head" : "each model's gap to the leader in Arena agent score points"}; every explorer faces the summit. The 95% interval for each score is in the full board's table. Height shows today's standings only: the leader is always at the summit, so it can't show progress over time. ${fams.length ? `Each company has its own original machine explorer (${fams.join(', ')}); the stitched band beside each name in the table tells one company's models apart (colour = model line, dashes = version). Other companies keep a climber until their machine is drawn. ` : ''}Models that moved this week walk to today's place when the page loads. Click or tap any explorer or row for details. Redrawn daily. <a href="/hero/${esc(task)}.svg">Image file</a>.</figcaption>
+<figcaption class="src">${sig ? '<button type="button" class="ah-replay" hidden>Replay this week\'s climb</button> ' : ''}Drawn from today's <a href="/best-model-for-${esc(task)}.html">${esc(r.label)}</a> board. Height on the mountain is ${standing.isElo(r) ? "each model's chance of beating the leader head-to-head" : "each model's gap to the leader in Arena agent score points"}; every explorer faces the summit. The 95% interval for each score is in the full board's table. ${histDays ? `The timeline under the mountain replays the last ${histDays.length + 1} days, each day measured against that day's leader; where two explorers would share a spot, the lower-ranked one stands a little further down. ` : "Height shows today's standings only: the leader is always at the summit, so it can't show progress over time. "}${fams.length ? `Each company has its own original machine explorer (${fams.join(', ')}); the stitched band beside each name in the table tells one company's models apart (colour = model line, dashes = version). Other companies keep a climber until their machine is drawn. ` : ''}Models that moved this week walk to today's place when the page loads. Click or tap any explorer or row for details. Redrawn daily. <a href="/hero/${esc(task)}.svg">Image file</a>.</figcaption>
 <script>${MOTION_JS}</script>
+${histDays ? `<script>${TIME_JS}</script><script>${WEAVE_JS}</script>` : ''}
 <script>${SWITCH_JS}</script>
 </figure>`;
 }

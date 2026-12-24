@@ -256,6 +256,27 @@ test('polish: every explorer faces the peak; the scene drops interval bars, week
   assert.ok(!/class="ah-ci"/.test(html.split('<table')[0]) && !/class="ah-trail"/.test(html), 'no bars or rings in the art');
   assert.ok(!/<g class="ah-bdg"[^>]*>(?:(?!<\/g>)[\s\S])*<rect /.test(html), 'badges carry no band');
   assert.ok(maxRight > 0);
+  const files = {}; hero.buildHeroFiles(d, (f, body) => { files[f] = body; });
+  for (const [f, body] of Object.entries(files)) if (f.endsWith('.svg')) assert.ok(!/class="ah-(ci|trail)"/.test(body) && !/bar = 95% interval/.test(body), `${f}: same clean scene as the homepage`);
+});
+
+test('timeline: with 5+ daily snapshots each explorer carries its past spots and a slider appears', () => {
+  const days = [];
+  for (let k = 8; k >= 1; k--) {
+    const p = JSON.parse(JSON.stringify(d)); p.generated_at = new Date(Date.parse(d.generated_at) - k * 864e5).toISOString();
+    const ms = p.routes.agentic.models; [ms[1], ms[2]] = [ms[2], ms[1]];
+    days.push({ day: p.generated_at.slice(0, 10), snap: p });
+  }
+  const html = hero.heroInline(d, 'agentic', null, days);
+  assert.match(html, /class="ah-time" data-days="[^"]+" hidden/);
+  assert.match(html, /max="8"/);
+  const h = html.match(/data-hist="([^"]+)"/); assert.ok(h, 'explorers carry history');
+  assert.equal(h[1].split(';').length, 8);
+  assert.match(html, /function fmt\(/);
+  assert.ok(!/class="ah-time"/.test(hero.heroInline(d, 'agentic', null, days.slice(0, 3))), 'too little history: no slider');
+  assert.match(html, /<svg class="ah-weave climb-wide"/); assert.match(html, /<svg class="ah-weave climb-narrow"/);
+  assert.match(html, /<g class="rb" data-m="[^"]+"><path d="M[\d.]+,[\d.]+ C/, 'threads are woven S-curves');
+  assert.match(html, /class="ah-needle"/); assert.match(html, /WEAVE|mark\(id\)/);
 });
 
 test('round 3: a mountain per skill (tabs + fragments), and a label when rank and height disagree', () => {
