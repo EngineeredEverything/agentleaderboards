@@ -5,6 +5,7 @@
 //   GET  /api/v1/ask?q=best+model+for+coding        -> JSON answer
 //   POST /api/v1/ask   {"q": "..."}                  -> JSON answer
 //   GET  /api/v1/ask/health                          -> counts only
+//   /api/v1/keys...                                  -> self-serve API keys (server/keys.js)
 //
 // What it will not do, by design:
 //  * Write a sentence with a language model. Answers are assembled by
@@ -32,6 +33,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const Ask = require('../js/ask-engine.js');
+const { KeyStore } = require('./keys.js');
 
 const ROOT = process.env.ALB_ROOT || path.join(__dirname, '..');
 const INDEX_FILE = path.join(ROOT, 'api', 'v1', 'ask-index.json');
@@ -43,6 +45,9 @@ const LLM_KEY = process.env.OPENROUTER_API_KEY || '';
 const CAP_USD = +(process.env.ALB_ASK_MONTHLY_CAP_USD || 5);
 // Outside the web root on purpose: counts only, but nothing here needs serving.
 const STATE_FILE = process.env.ALB_ASK_STATE || '/var/lib/alb-ask/state.json';
+// Self-serve API keys (server/keys.js). Tests load this module and get an
+// in-memory store; the running service keeps hashes in ALB_KEYS_STATE.
+const keys = new KeyStore({ base: BASE, file: process.env.ALB_KEYS_STATE || (require.main === module ? '/var/lib/alb-keys/keys.json' : null) });
 
 // ---------- index, reloaded when the nightly build replaces it ----------
 let index = null, indexMtime = 0;
@@ -61,10 +66,12 @@ function getIndex() {
 const SALT = crypto.randomBytes(16);
 const buckets = new Map();
 let globalDay = '', globalCount = 0;
-function clientKey(req) {
+function clientIp(req) {
   const h = process.env.ALB_TRUST_PROXY_HEADER;
-  const ip = (h && String(req.headers[h.toLowerCase()] || '').split(',').pop().trim()) || req.socket.remoteAddress || '?';
-  return crypto.createHmac('sha256', SALT).update(ip).digest('base64url').slice(0, 16);
+  return (h && String(req.headers[h.toLowerCase()] || '').split(',').pop().trim()) || req.socket.remoteAddress || '?';
+}
+function clientKey(req) {
+  return crypto.createHmac('sha256', SALT).update(clientIp(req)).digest('base64url').slice(0, 16);
 }
 function allow(key, now = Date.now()) {
   const day = new Date(now).toISOString().slice(0, 10);
@@ -187,16 +194,57 @@ async function respond(question, idx) {
   };
 }
 
-function send(res, code, obj) {
+function send(res, code, obj, extra = {}) {
   const body = JSON.stringify(obj);
   res.writeHead(code, {
     'content-type': 'application/json; charset=utf-8',
     'access-control-allow-origin': '*',
-    'access-control-allow-headers': 'content-type',
+    'access-control-allow-headers': 'content-type, authorization',
+    'access-control-allow-methods': 'GET, POST, DELETE, OPTIONS',
     'cache-control': 'no-store',
     'x-content-type-options': 'nosniff',
+    ...extra,
   });
   res.end(body);
+}
+/** Error objects from keys.js -> HTTP, with the headers clients look for. */
+function sendErr(res, e) {
+  const { status, retry_after, ...rest } = e;
+  const extra = {};
+  if (retry_after) extra['retry-after'] = String(retry_after);
+  if (status === 401) {
+    extra['www-authenticate'] = `Bearer realm="agentleaderboards", error="invalid_token", error_description="${rest.error}"`;
+    extra.link = `<${BASE}/api/v1/keys>; rel="signup"; method="POST", <${BASE}/api-terms.html>; rel="terms-of-service"`;
+  }
+  send(res, status, rest, extra);
+}
+function readJson(req, res, then) {
+  let body = '', over = false;
+  req.on('data', c => { body += c; if (body.length > LIMITS.bodyBytes) { over = true; send(res, 413, { error: 'Body too large.' }); req.destroy(); } });
+  req.on('end', () => { if (over) return; let j; try { j = body ? JSON.parse(body) : {}; } catch { return send(res, 400, { error: 'bad_json', message: 'Body must be JSON.' }); } then(j); });
+}
+
+// ---------- /api/v1/keys: agents get a key by themselves ----------
+function handleKeys(req, res, p) {
+  const out = r => (r.status >= 400 ? sendErr(res, r) : send(res, r.status, r.body));
+  if (p === '/api/v1/keys' && req.method === 'POST') return readJson(req, res, j => out(keys.create(j, clientIp(req))));
+  if (p === '/api/v1/keys' && req.method === 'GET') {
+    return send(res, 200, { how: 'POST this URL with JSON {"agent_name": "...", "accept_terms": true} to get a free key. No account needed.', ...keys.signupHint(), tiers: { unclaimed: keys.limits('unclaimed'), claimed: keys.limits('claimed') }, keyed_endpoints: keys.keyedEndpoints() });
+  }
+  if (p === '/api/v1/keys/me') {
+    const v = keys.verify(req.headers.authorization);
+    if (!v.rec) return sendErr(res, v);
+    if (req.method === 'GET') return send(res, 200, keys.me(v.rec));
+    if (req.method === 'DELETE') return send(res, 200, keys.revoke(v.rec));
+    return send(res, 405, { error: 'Use GET or DELETE' });
+  }
+  if ((p === '/api/v1/keys/claim' || p === '/api/v1/keys/claim/lookup') && req.method === 'POST') {
+    const lim = keys.claimLimited(clientIp(req));
+    if (lim) return sendErr(res, lim);
+    return readJson(req, res, j => out(p.endsWith('/lookup') ? keys.claimLookup(j.code) : keys.claim(j.code, j.action)));
+  }
+  if (p === '/api/v1/keys/health') return send(res, 200, { ok: true, ...keys.stats() });
+  send(res, 404, { error: 'not found', endpoints: ['POST /api/v1/keys', 'GET|DELETE /api/v1/keys/me', 'POST /api/v1/keys/claim/lookup', 'POST /api/v1/keys/claim'] });
 }
 
 const server = http.createServer((req, res) => {
@@ -205,29 +253,33 @@ const server = http.createServer((req, res) => {
   if (url.pathname === '/api/v1/ask/health') {
     return send(res, 200, { ok: true, month: state.month, answers: state.answers, by_intent: state.by_intent, llm: { on: !!(LLM_MODEL && LLM_KEY), calls: state.llm_calls, spent_usd: state.llm_spent_usd, cap_usd: CAP_USD, rejected: state.llm_rejected } });
   }
+  if (url.pathname === '/api/v1/keys' || url.pathname.startsWith('/api/v1/keys/')) return handleKeys(req, res, url.pathname);
   if (url.pathname !== '/api/v1/ask') return send(res, 404, { error: 'not found' });
   const go = async (q) => {
     if (typeof q !== 'string' || !q.trim()) return send(res, 400, { error: 'Send a question as q, for example ?q=best+model+for+coding' });
     if (q.length > Ask.MAX_Q) return send(res, 413, { error: `Questions are limited to ${Ask.MAX_Q} characters.` });
-    const limited = allow(clientKey(req));
-    if (limited) return send(res, 429, { error: limited });
+    // With a key: the key's own limits. Without: the shared per-connection limits.
+    if (req.headers.authorization) {
+      const v = keys.verify(req.headers.authorization);
+      if (!v.rec) return sendErr(res, v);
+      const over = keys.charge(v.rec);
+      if (over) return sendErr(res, over);
+    } else {
+      const limited = allow(clientKey(req));
+      if (limited) return send(res, 429, { error: limited, more_with_a_key: keys.signupHint() });
+    }
     try { send(res, 200, await respond(q, getIndex())); }
     catch (e) { console.error('answer failed:', e.message); send(res, 500, { error: 'Could not answer just now.' }); }
     if (state.answers % 20 === 0) saveState();
   };
   if (req.method === 'GET') return go(url.searchParams.get('q'));
-  if (req.method === 'POST') {
-    let body = '', over = false;
-    req.on('data', c => { body += c; if (body.length > LIMITS.bodyBytes) { over = true; req.destroy(); } });
-    req.on('end', () => { if (over) return; let j; try { j = JSON.parse(body); } catch { return send(res, 400, { error: 'Body must be JSON: {"q": "..."}' }); } go(j.q); });
-    return;
-  }
+  if (req.method === 'POST') return readJson(req, res, j => go(j.q));
   send(res, 405, { error: 'Use GET or POST' });
 });
 
 if (require.main === module) {
   server.listen(PORT, '127.0.0.1', () => console.log(`ask server on 127.0.0.1:${PORT}, index ${INDEX_FILE}, language-model step ${LLM_MODEL && LLM_KEY ? 'on (' + LLM_MODEL + ', cap $' + CAP_USD + '/month)' : 'off'}`));
-  process.on('SIGTERM', () => { saveState(); process.exit(0); });
+  process.on('SIGTERM', () => { saveState(); keys.flush(); process.exit(0); });
 }
 
-module.exports = { server, allow, checkLlm, restate, respond, LIMITS };
+module.exports = { server, allow, checkLlm, restate, respond, LIMITS, keys };
