@@ -239,8 +239,10 @@ test('hero motion: explorers move only where the standings changed, never for re
   assert.match(html, /data-moves="/);
   assert.match(html, /data-mv="(climb|summit)"/); assert.match(html, /data-mv="descend"/);
   assert.match(html, /class="ah-mo"/); assert.match(html, /class="ah-bdg" data-for="/); assert.match(html, /class="ah-flag"/);
-  assert.match(html, /prefers-reduced-motion: reduce/); assert.match(html, /Replay this week's moves/);
-  assert.ok(html.indexOf('ah-replay') < html.indexOf("alb-hero-moves"), 'motion script runs after the replay button exists');
+  assert.match(html, /prefers-reduced-motion: reduce/); assert.match(html, /Replay this week's climb/);
+  assert.ok(html.indexOf('ah-replay') < html.indexOf('function walk('), 'motion script runs after the replay button exists');
+  assert.match(html, /<g class="ah-f1">[\s\S]*?<g class="ah-f2" opacity="0">/, 'a walking explorer carries both halves of its stride');
+  assert.ok(!/localStorage/.test(html), 'the climb plays on every load');
 });
 
 test('round 3: a mountain per skill (tabs + fragments), and a label when rank and height disagree', () => {

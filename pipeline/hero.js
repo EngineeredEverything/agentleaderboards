@@ -167,6 +167,28 @@ function figureImage(fg, extra = '') {
   return `<image href="${artHref(fg.dir, fg.key)}" x="${f1(ix)}" y="${f1(iy)}" width="${f1(fg.w)}" height="${f1(fg.h)}" preserveAspectRatio="none" decoding="async"${flip}${extra}/>`;
 }
 
+/**
+ * The other half of a stride for a figure: the pose its limbs swap to while it
+ * walks (stride <-> reach). Machines and cast sprites each have two step poses;
+ * a figure standing still never needs one. Null when the art has no pair.
+ */
+const STRIDE = { climbing: 'scrambling', scrambling: 'climbing', standing: 'climbing', summit: 'climbing', celebrating: 'climbing' };
+function strideFrame(fg) {
+  const alt = STRIDE[fg.pose];
+  if (!alt) return null;
+  if (fg.kind === 'machine') {
+    const key = `${fg.ex.family}-${alt}`, sp = MACHINES?.[key];
+    if (!sp) return null;
+    const k = MACHINE_H / (MACHINES._?.unit_px || 240), w = sp.w * k, h = sp.h * k;
+    const mirrored = !!sp.mirrored || sp.facing === 'left';
+    return { ...fg, key, pose: alt, w, h, fx: mirrored ? 1 - sp.foot_x : sp.foot_x, fy: sp.foot_y ?? 1, mirrored };
+  }
+  const key = fg.key.replace(/-[a-z]+$/, `-${alt}`), sp = SPRITES?.[key];
+  if (!sp) return null;
+  const h = SPRITE_H * sp.h / 240, w = h * sp.w / sp.h;
+  return { ...fg, key, pose: alt, w, h, fx: sp.foot_x, fy: 1, mirrored: false };
+}
+
 // Woven Atlas scene layers (art/scene/<layer>.webp, made by art/build_scene.py):
 // painted backgrounds and textures that the SVG clips and places, while
 // everything that carries data (contours, climbers, interval bars, badges, text) stays
@@ -706,7 +728,11 @@ function artScene(list, L, uid) {
       : (mv.kind === 'descend' && c.rank < c.oldRank) ? ' · gap to #1 widened, but moved up' : '');
     const tip = (`#${i + 1} ${c.name} · ${c.behind ?? ''}`.replace(/ · $/, '')) + (odd || '');
     const mvAttr = mv ? ` data-mv="${mv.kind}" data-dx="${mv.dx}" data-dy="${mv.dy}"` : '';
-    return `<a class="ah-hit" href="${href(c, false)}" data-model="${esc(c.id)}" data-tip="${esc(tip)}" data-explorer="${esc(fg.ex ? fg.ex.family : 'cast')}" data-pose="${fg.pose}" data-on="${it.on}"${mvAttr} tabindex="-1" aria-hidden="true"><title>${esc(tip)}</title><g class="ah-mo"><g transform="translate(${f1(it.x)},${f1(it.y)}) scale(${Math.round(sc * 1000) / 1000})">${glow}${shadow}<g filter="url(#${uid}-${pale ? 'rim2' : 'rim'})">${figureImage(fg)}</g>${focus}</g></g></a>`;
+    // A figure that walks carries both halves of its stride; the page swaps them
+    // step by step. The second frame stays hidden unless the walk is playing.
+    const f2 = mv && strideFrame(fg);
+    const frames = f2 ? `<g class="ah-f1">${figureImage(fg)}</g><g class="ah-f2" opacity="0">${figureImage(f2)}</g>` : figureImage(fg);
+    return `<a class="ah-hit" href="${href(c, false)}" data-model="${esc(c.id)}" data-tip="${esc(tip)}" data-explorer="${esc(fg.ex ? fg.ex.family : 'cast')}" data-pose="${fg.pose}" data-on="${it.on}"${mvAttr} tabindex="-1" aria-hidden="true"><title>${esc(tip)}</title><g class="ah-mo"><g transform="translate(${f1(it.x)},${f1(it.y)}) scale(${Math.round(sc * 1000) / 1000})">${glow}${shadow}<g filter="url(#${uid}-${pale ? 'rim2' : 'rim'})">${frames}</g>${focus}</g></g></a>`;
   }).reverse().join('\n');
 
   // Flag on the summit, clear of the leader's own drawing.
@@ -1087,24 +1113,30 @@ addEventListener('resize',hide)})();`;
  */
 const MOTION_JS = `(function(){var art=document.querySelector('.ah-art');if(!art||!art.animate)return;
 var rm=matchMedia('(prefers-reduced-motion: reduce)');if(rm.matches)return;
-var sig=art.getAttribute('data-moves')||'',btn=document.querySelector('.ah-replay'),K='alb-hero-moves';
+var sig=art.getAttribute('data-moves')||'',btn=art.closest('.climb-fig')&&art.closest('.climb-fig').querySelector('.ah-replay');
 function svgs(){var cur=document.querySelector('.ah-art')||art;return [].slice.call(cur.querySelectorAll('svg')).filter(function(s){return s.getBoundingClientRect().width>0})}
-function steps(dx,dy,n,up){var f=[],k;for(k=0;k<=n;k++){var p=1-k/n,o=k/n;f.push({transform:'translate('+(dx*p).toFixed(1)+'px,'+(dy*p).toFixed(1)+'px)',offset:Math.min(1,o*0.92+(k?0.08:0)),easing:'ease-in-out'});
-if(k<n){var q=1-(k+0.7)/n;f.push({transform:'translate('+(dx*q).toFixed(1)+'px,'+(dy*q-(up?1.4:0)).toFixed(1)+'px)',offset:Math.min(1,(k+0.7)/n*0.92+0.08),easing:'ease-out'})}}
-f[0].offset=0;f[f.length-1].offset=1;return f}
+function tr(x,y){return 'translate('+x.toFixed(2)+'px,'+y.toFixed(2)+'px)'}
+function walk(dx,dy,n,up){var f=[],k;for(k=0;k<n;k++){var a=1-k/n,b=1-(k+1)/n,o=k/n,w=1/n;
+f.push({transform:tr(dx*a,dy*a),offset:o,easing:'ease-out'});
+f.push({transform:tr(dx*a,dy*a+0.9),offset:o+w*0.18,easing:'ease-in-out'});
+f.push({transform:tr(dx*(a*0.4+b*0.6),dy*(a*0.4+b*0.6)-(up?1.6:0.6)),offset:o+w*0.62,easing:'ease-in'})}
+f.push({transform:tr(0,0),offset:1});return f}
+function gait(n,show){var f=[{opacity:show?0:1,offset:0}],k;for(k=0;k<n;k++){var o=k/n,w=1/n;
+f.push({opacity:show?1:0,offset:o+w*0.05});f.push({opacity:show?1:0,offset:o+w*0.55});f.push({opacity:show?0:1,offset:o+w*0.62})}
+f.push({opacity:show?0:1,offset:1});return f}
 var busy=false;
 function play(){if(busy)return;busy=true;var end=0;svgs().forEach(function(svg){var mv=[].slice.call(svg.querySelectorAll('a.ah-hit[data-mv]'));
 mv.forEach(function(a,k){var kind=a.getAttribute('data-mv'),dx=+a.getAttribute('data-dx')||0,dy=+a.getAttribute('data-dy')||0;
-var g=a.querySelector('.ah-mo'),b=svg.querySelector('.ah-bdg[data-for="'+a.getAttribute('data-model')+'"]'),els=[g,b].filter(Boolean),delay=300+k*180,dur;
-if(kind==='arrive'){dur=1400;delay+=500;els.forEach(function(e){e.animate([{opacity:0,transform:'translate(0,7px)'},{opacity:1,transform:'translate(0,0)'}],{duration:dur,delay:delay,easing:'ease-out',fill:'backwards'})})}
-else{var n=Math.max(2,Math.min(6,Math.round(Math.hypot(dx,dy)/22))),up=kind!=='descend';dur=n*(up?620:820);
-var fr=steps(dx,dy,n,up);els.forEach(function(e){e.animate(fr,{duration:dur,delay:delay,fill:'backwards'})});
-if(kind==='summit'){var fl=svg.querySelector('.ah-flag');if(fl)fl.animate([{transform:'scaleY(.05)',opacity:.2},{transform:'scaleY(1)',opacity:1}],{duration:900,delay:delay+dur,easing:'ease-out',fill:'backwards'})}}
-end=Math.max(end,delay+dur+900)})});setTimeout(function(){busy=false},end)}
-if(sig){var seen=null;try{seen=localStorage.getItem(K)}catch(e){}
-if(btn){btn.hidden=false;btn.addEventListener('click',play)}
-if(seen!==sig){setTimeout(play,250);try{localStorage.setItem(K,sig)}catch(e){}}}
-if(!window.__albIdle){window.__albIdle=1;setInterval(function(){if(document.hidden||rm.matches)return;var s=svgs()[0];if(!s)return;var all=s.querySelectorAll('a.ah-hit:not(.ah-on) .ah-mo');if(!all.length)return;
+var g=a.querySelector('.ah-mo'),f1=a.querySelector('.ah-f1'),f2=a.querySelector('.ah-f2'),b=svg.querySelector('.ah-bdg[data-for="'+a.getAttribute('data-model')+'"]'),els=[g,b].filter(Boolean),delay=400+k*260;
+if(kind==='arrive'){dx=-16;dy=14}
+var up=kind!=='descend',n=Math.max(3,Math.min(9,Math.round(Math.hypot(dx,dy)/12))),dur=n*(up?950:1150);
+els.forEach(function(e){e.animate(walk(dx,dy,n,up),{duration:dur,delay:delay,fill:'backwards'})});
+if(f1&&f2){f2.animate(gait(n,true),{duration:dur,delay:delay});f1.animate(gait(n,false),{duration:dur,delay:delay})}
+if(kind==='arrive')els.forEach(function(e){e.animate([{opacity:0},{opacity:1,offset:0.35},{opacity:1}],{duration:dur,delay:delay,fill:'backwards'})});
+if(kind==='summit'){var fl=svg.querySelector('.ah-flag');if(fl)fl.animate([{transform:'scaleY(.05)',opacity:.2},{transform:'scaleY(1)',opacity:1}],{duration:1100,delay:delay+dur,easing:'ease-out',fill:'backwards'})}
+end=Math.max(end,delay+dur+1100)})});setTimeout(function(){busy=false},end)}
+if(sig){if(btn){btn.hidden=false;btn.addEventListener('click',play)}setTimeout(play,500)}
+if(!window.__albIdle){window.__albIdle=1;setInterval(function(){if(document.hidden||rm.matches||busy)return;var s=svgs()[0];if(!s)return;var all=s.querySelectorAll('a.ah-hit:not(.ah-on) .ah-mo');if(!all.length)return;
 var g=all[Math.floor(Math.random()*all.length)];g.animate([{transform:'translate(0,0)'},{transform:'translate(.7px,-.5px)'},{transform:'translate(0,0)'}],{duration:1800,easing:'ease-in-out'})},11000)}})();`;
 
 /** The mountains people can switch between on the homepage, in this order. */
@@ -1161,7 +1193,7 @@ ${standingsTable(climbers.slice(0, ART_WIDE.n), r, previous?.routes?.[task] ? pr
 ${factsHtml(optsW.story.facts)}
 </div>
 <script>${TIP_JS}</script>
-<figcaption class="src">${sig ? '<button type="button" class="ah-replay" hidden>Replay this week\'s moves</button> ' : ''}Drawn from today's <a href="/best-model-for-${esc(task)}.html">${esc(r.label)}</a> board. Height on the mountain is ${standing.isElo(r) ? "each model's chance of beating the leader head-to-head" : "each model's gap to the leader in Arena agent score points"}; the thin bar beside each explorer is its 95% interval on the same scale. Where two bars overlap, the gap is within the measurement uncertainty, which is not proof the models are equal. Height shows today's standings only: the leader is always at the summit, so it can't show progress over time. ${fams.length ? `Each company has its own original machine explorer (${fams.join(', ')}); the stitched band under a rank badge, also beside the name in the table, tells one company's models apart (colour = model line, dashes = version). Other companies keep a climber until their machine is drawn. ` : ''}A red ring marks where a model stood a week ago when it moved 3 or more points. Click or tap any explorer or row for details. Redrawn daily. <a href="/hero/${esc(task)}.svg">Image file</a>.</figcaption>
+<figcaption class="src">${sig ? '<button type="button" class="ah-replay" hidden>Replay this week\'s climb</button> ' : ''}Drawn from today's <a href="/best-model-for-${esc(task)}.html">${esc(r.label)}</a> board. Height on the mountain is ${standing.isElo(r) ? "each model's chance of beating the leader head-to-head" : "each model's gap to the leader in Arena agent score points"}; the thin bar beside each explorer is its 95% interval on the same scale. Where two bars overlap, the gap is within the measurement uncertainty, which is not proof the models are equal. Height shows today's standings only: the leader is always at the summit, so it can't show progress over time. ${fams.length ? `Each company has its own original machine explorer (${fams.join(', ')}); the stitched band under a rank badge, also beside the name in the table, tells one company's models apart (colour = model line, dashes = version). Other companies keep a climber until their machine is drawn. ` : ''}A red ring marks where a model stood a week ago when it moved 3 or more points. Click or tap any explorer or row for details. Redrawn daily. <a href="/hero/${esc(task)}.svg">Image file</a>.</figcaption>
 <script>${MOTION_JS}</script>
 <script>${SWITCH_JS}</script>
 </figure>`;
