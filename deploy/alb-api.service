@@ -1,0 +1,31 @@
+# systemd unit for the API process: /api/v1/ask and /api/v1/keys.
+# Install: cp deploy/alb-api.service /etc/systemd/system/ && systemctl daemon-reload
+#          && systemctl enable --now alb-api
+# Runs as an unprivileged dynamic user; state lives in /var/lib/alb-keys and
+# /var/lib/alb-ask (key hashes and monthly counters only, no prompts).
+[Unit]
+Description=AgentLeaderboards API (ask + self-serve keys)
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/var/www/agentleaderboards
+ExecStart=/usr/bin/node server/ask-server.js
+Environment=PORT=8787
+Environment=ALB_ROOT=/var/www/agentleaderboards
+Environment=ALB_TRUST_PROXY_HEADER=cf-connecting-ip
+Environment=ALB_KEYS_STATE=/var/lib/alb-keys/keys.json
+Environment=ALB_ASK_STATE=/var/lib/alb-ask/state.json
+DynamicUser=yes
+StateDirectory=alb-keys alb-ask
+ReadOnlyPaths=/var/www/agentleaderboards
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+Restart=on-failure
+RestartSec=3
+MemoryMax=256M
+
+[Install]
+WantedBy=multi-user.target

@@ -199,7 +199,7 @@ function status(d) {
 
 /** Writes the machine surfaces; returns their paths for the API index. */
 function buildMachine(d, write) {
-  write('api/v1/openapi.json', JSON.stringify(openapi(d), null, 2));
+  write('api/v1/openapi.json', JSON.stringify(require('./keys-pages').openapiPatch(openapi(d)), null, 2));
   write('api/v1/status.json', JSON.stringify(status(d), null, 2));
   write('api/v1/models.csv', modelsCsv(d));
   for (const r of Object.values(d.routes || {})) write(`api/v1/route/${r.task}.csv`, routeCsv(d, r));
