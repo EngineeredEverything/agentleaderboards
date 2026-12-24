@@ -54,7 +54,7 @@ body{overflow-wrap:break-word}
 .wrap{max-width:1150px;margin:0 auto;padding:0 20px}
 nav{position:sticky;top:0;background:var(--panel);border-bottom:1px solid var(--border);z-index:10}
 nav .wrap{display:flex;align-items:center;gap:22px;padding:13px 20px;flex-wrap:wrap}
-@media (max-width:600px){nav .wrap{flex-wrap:nowrap;overflow-x:auto;gap:16px;padding:10px 16px;scrollbar-width:none;white-space:nowrap}nav .wrap::-webkit-scrollbar{display:none}nav .logo{flex:none}}
+@media (max-width:600px){nav .wrap{flex-wrap:nowrap;overflow-x:auto;gap:16px;padding:10px 20px;scrollbar-width:none;white-space:nowrap}nav .wrap::-webkit-scrollbar{display:none}nav .logo{flex:none}}
 nav .logo{display:inline-flex;align-items:center;gap:9px;font-family:var(--serif);font-size:1.2rem;color:var(--text)}nav .logo span{color:var(--accent)}nav .logo img{width:30px;height:30px;border-radius:7px;display:block}nav .logo:hover{text-decoration:none}
 nav{border-bottom:2px solid var(--accent)}
 nav a.item{color:var(--muted);font-size:.95rem}nav a.item.on,nav a.item:hover{color:var(--text);text-decoration:none}
@@ -133,13 +133,13 @@ section{margin-top:8px}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .hero.home{padding:28px 0 30px}
 .hero.home>.wrap{max-width:1320px}
-.intro{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:10px 40px;align-items:start}
+.intro{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:10px 40px;align-items:start}
 body:has(.hero.home) .wrap{max-width:1320px}
 .intro h1{margin-bottom:8px}.intro .sub{margin:0}
 .intro-r{border:1px solid var(--border);border-radius:10px;background:var(--panel);padding:12px 16px 12px}
 .qp-h{margin:0 0 4px;font-size:.75rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
 .qp{list-style:none;padding:0;margin:0}.qp li{display:flex;align-items:baseline;gap:10px;margin:3px 0;font-size:.95rem}
-.qp-k{width:72px;flex:none;color:var(--muted);font-size:.85rem}.qp a{flex:1;min-width:0;font-weight:600;color:var(--text)}.qp-p{color:var(--muted);font-size:.85rem;font-variant-numeric:tabular-nums}
+.qp-k{width:64px;flex:none;color:var(--muted);font-size:.85rem}.qp a{flex:1;min-width:0;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.qp-p{color:var(--muted);font-size:.85rem;font-variant-numeric:tabular-nums}
 .intro-r .stamp .nw{white-space:nowrap}.intro-r .stamp{margin-top:8px;padding:0;border:0;background:none;font-size:.78rem}
 @media (max-width:900px){.intro{grid-template-columns:minmax(0,1fr)}.intro-r{max-width:560px}}
 @media (max-width:600px){.hero.home{padding:18px 0 22px}.intro-r{border:0;background:none;padding:0}.qp-h,.qp{display:none}.intro-r .stamp{margin-top:0}}
@@ -577,7 +577,7 @@ function modelRow(m) {
 }
 
 /** Homepage shortlist: the 30 newest models that have any published score. */
-const homeModelList = d => d.models.filter(m => m.capability?.coding || m.capability?.general || m.artificial_analysis).slice(0, 30);
+const homeModelList = d => d.models.filter(m => m.capability?.coding || m.capability?.general || m.artificial_analysis).slice(0, 12);
 
 const MODEL_HEAD = '<tr><th class="sort">Model</th><th class="sort">Provider</th><th class="sort">Weights</th><th class="r sort">General</th><th class="r sort">Coding</th><th class="r sort">AA</th><th class="r sort">$/1M</th><th class="r sort">Context</th><th class="sort">Tools</th><th class="sort">Released</th></tr>';
 
@@ -677,7 +677,7 @@ function indexPage(d, heroHtml = '') {
   const modelRows = homeModels.map(modelRow).join('');
   const nVaries = d.models.filter(m => m.price_varies_by_schedule).length;
 
-  const swTop = (d.swebench['Verified']?.top ?? []).slice(0, 10).map((r, i) => `
+  const swTop = (d.swebench['Verified']?.top ?? []).slice(0, 5).map((r, i) => `
 <tr><td class="rank">${i + 1}</td><td class="wide">${esc(r.name)}</td><td class="r">${r.resolved_pct}%</td><td>${esc(r.date ?? '—')}</td>
 <td>${r.checked ? '<span class="tag yes">checked</span>' : '<span class="tag">self-reported</span>'}</td></tr>`).join('');
   const swStale = d.sources.swebench.board_stale_days;
