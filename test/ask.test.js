@@ -128,6 +128,16 @@ const links = a => a.blocks.flat().filter(s => s && s.href).concat(a.sources);
     const js = fs.readFileSync(path.join(ROOT, 'js', 'ask.js'), 'utf8');
     assert(!/innerHTML|outerHTML|insertAdjacentHTML|document\.write/.test(js));
     assert(/'#q='/.test(js) && !/[?&]q=/.test(js.replace(/\[#&\]q=/, '')));
+    for (const f of ['ask-bubble.js', 'ask-engine.js']) {
+      const src = fs.readFileSync(path.join(ROOT, 'js', f), 'utf8');
+      assert(!/innerHTML|outerHTML|insertAdjacentHTML|document\.write|localStorage|sessionStorage|sendBeacon|XMLHttpRequest/.test(src), `${f}: unsafe or storing API`);
+    }
+    const bub = fs.readFileSync(path.join(ROOT, 'js', 'ask-bubble.js'), 'utf8');
+    assert.deepStrictEqual([...bub.matchAll(/fetch\('([^']+)'/g)].map(m => m[1]), ['/api/v1/ask-index.json'], 'the bubble fetches only the ask index');
+    assert(/aria-expanded/.test(bub) && /Escape/.test(bub) && /prefers-reduced-motion/.test(bub));
+    const home = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+    assert(home.includes('<script src="/js/ask-bubble.js" defer></script>'), 'bubble on the homepage');
+    assert(!fs.readFileSync(path.join(ROOT, 'ask.html'), 'utf8').includes('ask-bubble.js'), 'no bubble on the Ask page itself');
     const html = fs.readFileSync(path.join(ROOT, 'ask.html'), 'utf8');
     assert(html.includes('/js/ask-engine.js') && html.includes('rel="canonical" href="https://agentleaderboards.com/ask.html"'));
   });
