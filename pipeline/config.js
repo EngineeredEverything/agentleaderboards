@@ -26,7 +26,7 @@ module.exports = {
   // Self-serve API keys (server/keys.js, pipeline/keys-pages.js). While false the
   // site doesn't mention keys anywhere, so it never points agents at an endpoint
   // that isn't running. Set true in the same deploy that starts the API service.
-  selfServeKeys: false,
+  selfServeKeys: true,
   newReleaseWindowDays: 21,
 
   // Agent frameworks tracked via live GitHub stats.
