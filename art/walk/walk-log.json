@@ -1,0 +1,513 @@
+{
+  "model": "openai/gpt-5.4-image-2",
+  "cap_usd": 2.5,
+  "cast_gate_usd": 1.5,
+  "frames": 6,
+  "spent_usd": 0.3775,
+  "prompt_parts": {
+    "sheet": "One single image containing exactly 6 frames in one horizontal row, evenly spaced, left to right, all the same size. The 6 frames are consecutive stages of one slow, heavy walk cycle of <character>, trudging steadily uphill. Read as a loop: frame 1 contact with the leading foot just planted, frame 2 the body low over that foot, frame 3 push off with the rear foot lifting, frame 4 the opposite contact, frame 5 the body low over that foot, frame 6 push off again, so that frame 6 leads back into frame 1. The gait is slow and effortful: short steps, a small rise and fall of the body, the legs clearly in different positions in every frame. In every frame the figure is the same machine at exactly the same size, drawn in strict side view facing right, standing on the same invisible level ground line at about 86 percent of the frame height, centred left to right within its frame, with the same standing height, the same parts, the same palette and the same light in all six frames. Only the pose of the legs, arms and body changes. Generous empty linen margin above and below; nothing touches the top or bottom edge. The six frames are completely separate: nothing in one frame may touch, cross or overlap another. Every part of the figure, including a staff, cane, rope, pole or tool, stays inside its own frame, with a clear band of empty linen between one frame and the next.",
+    "style": "Style: exactly the embroidered tapestry and engraved lithograph look of the attached reference image: plain ivory linen ground with visible woven texture, navy thread outlines, fine engraved hatching and raised satin-stitch fills, in a restrained palette of ivory, navy, indigo, cornflower blue, pale glacier blue, muted copper and small touches of brass gold. Metal is shown as couched metallic thread and satin stitch with engraved hatching, never as glossy 3D rendering.",
+    "light": "Lighting: one single soft key light from the upper left, identical in every frame. Highlights sit on the upper and left-facing edges; lower and right-facing sides are shaded with denser hatching. No cast shadow, no glow, no rim light, no second light.",
+    "ground": "Every frame sits on plain, flat, empty ivory linen: no ground, floor, slope, rock, scenery, pedestal or base, no drop shadow, no halo, no sticker border, no panel, no frame, no border lines and no dividers between the frames. Each figure is enclosed by one continuous thin dark navy outline stitch with no gaps.",
+    "rules": "No logos, brand marks, emblems, badges, insignia, monograms or symbols anywhere, no letters, no text, no numbers, no numerals, no signature. No human or animal features: no human face, eyes, mouth, nose, hair or skin; no animal or bird; no wings. No flags and no national motifs."
+  },
+  "calls": [
+    {
+      "id": "alidade",
+      "kind": "family",
+      "attempt": 1,
+      "aspect": "21:9",
+      "status": 200,
+      "cost": 0.0293,
+      "files": [
+        "alidade-sheet.png"
+      ],
+      "ref": "art/machines/alidade-climbing@2x.webp",
+      "usage": {
+        "prompt_tokens": 959,
+        "completion_tokens": 722,
+        "total_tokens": 1681,
+        "cost": 0.029332,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.029332,
+          "upstream_inference_prompt_cost": 0.007672,
+          "upstream_inference_completions_cost": 0.02166
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 722
+        }
+      }
+    },
+    {
+      "id": "epicycle",
+      "kind": "family",
+      "attempt": 1,
+      "aspect": "21:9",
+      "status": 200,
+      "cost": 0.0314,
+      "files": [
+        "epicycle-sheet.png"
+      ],
+      "ref": "art/machines/epicycle-climbing@2x.webp",
+      "usage": {
+        "prompt_tokens": 1218,
+        "completion_tokens": 722,
+        "total_tokens": 1940,
+        "cost": 0.031404,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.031404,
+          "upstream_inference_prompt_cost": 0.009744,
+          "upstream_inference_completions_cost": 0.02166
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 722
+        }
+      }
+    },
+    {
+      "id": "refractor",
+      "kind": "family",
+      "attempt": 1,
+      "aspect": "21:9",
+      "status": 200,
+      "cost": 0.0301,
+      "files": [
+        "refractor-sheet.png"
+      ],
+      "ref": "art/machines/refractor-climbing@2x.webp",
+      "usage": {
+        "prompt_tokens": 1061,
+        "completion_tokens": 722,
+        "total_tokens": 1783,
+        "cost": 0.030148,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.030148,
+          "upstream_inference_prompt_cost": 0.008488,
+          "upstream_inference_completions_cost": 0.02166
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 722
+        }
+      }
+    },
+    {
+      "id": "belayer",
+      "kind": "cast",
+      "attempt": 1,
+      "aspect": "21:9",
+      "status": 200,
+      "cost": 0.0158,
+      "files": [
+        "belayer-sheet.png"
+      ],
+      "ref": "art/climbers/belayer-climbing.webp",
+      "usage": {
+        "prompt_tokens": 711,
+        "completion_tokens": 337,
+        "total_tokens": 1048,
+        "cost": 0.015798,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.015798,
+          "upstream_inference_prompt_cost": 0.005688,
+          "upstream_inference_completions_cost": 0.01011
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 337
+        }
+      }
+    },
+    {
+      "id": "cartographer",
+      "kind": "cast",
+      "attempt": 1,
+      "aspect": "21:9",
+      "status": 200,
+      "cost": 0.0273,
+      "files": [
+        "cartographer-sheet.png"
+      ],
+      "ref": "art/climbers/cartographer-climbing.webp",
+      "usage": {
+        "prompt_tokens": 711,
+        "completion_tokens": 722,
+        "total_tokens": 1433,
+        "cost": 0.027348,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.027348,
+          "upstream_inference_prompt_cost": 0.005688,
+          "upstream_inference_completions_cost": 0.02166
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 722
+        }
+      }
+    },
+    {
+      "id": "engineer",
+      "kind": "cast",
+      "attempt": 1,
+      "aspect": "21:9",
+      "status": 200,
+      "cost": 0.0159,
+      "files": [
+        "engineer-sheet.png"
+      ],
+      "ref": "art/climbers/engineer-climbing.webp",
+      "usage": {
+        "prompt_tokens": 718,
+        "completion_tokens": 337,
+        "total_tokens": 1055,
+        "cost": 0.015854,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.015854,
+          "upstream_inference_prompt_cost": 0.005744,
+          "upstream_inference_completions_cost": 0.01011
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 337
+        }
+      }
+    },
+    {
+      "id": "fast-packer",
+      "kind": "cast",
+      "attempt": 1,
+      "aspect": "21:9",
+      "status": 200,
+      "cost": 0.0274,
+      "files": [
+        "fast-packer-sheet.png"
+      ],
+      "ref": "art/climbers/fast-packer-climbing.webp",
+      "usage": {
+        "prompt_tokens": 718,
+        "completion_tokens": 722,
+        "total_tokens": 1440,
+        "cost": 0.027404,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.027404,
+          "upstream_inference_prompt_cost": 0.005744,
+          "upstream_inference_completions_cost": 0.02166
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 722
+        }
+      }
+    },
+    {
+      "id": "guide",
+      "kind": "cast",
+      "attempt": 1,
+      "aspect": "21:9",
+      "status": 200,
+      "cost": 0.0272,
+      "files": [
+        "guide-sheet.png"
+      ],
+      "ref": "art/climbers/guide-climbing.webp",
+      "usage": {
+        "prompt_tokens": 688,
+        "completion_tokens": 722,
+        "total_tokens": 1410,
+        "cost": 0.027164,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.027164,
+          "upstream_inference_prompt_cost": 0.005504,
+          "upstream_inference_completions_cost": 0.02166
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 722
+        }
+      }
+    },
+    {
+      "id": "night-climber",
+      "kind": "cast",
+      "attempt": 1,
+      "aspect": "21:9",
+      "status": 200,
+      "cost": 0.0276,
+      "files": [
+        "night-climber-sheet.png"
+      ],
+      "ref": "art/climbers/night-climber-climbing.webp",
+      "usage": {
+        "prompt_tokens": 745,
+        "completion_tokens": 722,
+        "total_tokens": 1467,
+        "cost": 0.02762,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.02762,
+          "upstream_inference_prompt_cost": 0.00596,
+          "upstream_inference_completions_cost": 0.02166
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 722
+        }
+      }
+    },
+    {
+      "id": "outfitter",
+      "kind": "cast",
+      "attempt": 1,
+      "aspect": "21:9",
+      "status": 200,
+      "cost": 0.0273,
+      "files": [
+        "outfitter-sheet.png"
+      ],
+      "ref": "art/climbers/outfitter-climbing.webp",
+      "usage": {
+        "prompt_tokens": 711,
+        "completion_tokens": 722,
+        "total_tokens": 1433,
+        "cost": 0.027348,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.027348,
+          "upstream_inference_prompt_cost": 0.005688,
+          "upstream_inference_completions_cost": 0.02166
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 722
+        }
+      }
+    },
+    {
+      "id": "prospector",
+      "kind": "cast",
+      "attempt": 1,
+      "aspect": "21:9",
+      "status": 200,
+      "cost": 0.0159,
+      "files": [
+        "prospector-sheet.png"
+      ],
+      "ref": "art/climbers/prospector-climbing.webp",
+      "usage": {
+        "prompt_tokens": 726,
+        "completion_tokens": 337,
+        "total_tokens": 1063,
+        "cost": 0.015918,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.015918,
+          "upstream_inference_prompt_cost": 0.005808,
+          "upstream_inference_completions_cost": 0.01011
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 337
+        }
+      }
+    },
+    {
+      "id": "scout",
+      "kind": "cast",
+      "attempt": 1,
+      "aspect": "21:9",
+      "status": 200,
+      "cost": 0.0158,
+      "files": [
+        "scout-sheet.png"
+      ],
+      "ref": "art/climbers/scout-climbing.webp",
+      "usage": {
+        "prompt_tokens": 710,
+        "completion_tokens": 337,
+        "total_tokens": 1047,
+        "cost": 0.01579,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.01579,
+          "upstream_inference_prompt_cost": 0.00568,
+          "upstream_inference_completions_cost": 0.01011
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 337
+        }
+      }
+    },
+    {
+      "id": "stargazer",
+      "kind": "cast",
+      "attempt": 1,
+      "aspect": "21:9",
+      "status": 200,
+      "cost": 0.0274,
+      "files": [
+        "stargazer-sheet.png"
+      ],
+      "ref": "art/climbers/stargazer-climbing.webp",
+      "usage": {
+        "prompt_tokens": 712,
+        "completion_tokens": 722,
+        "total_tokens": 1434,
+        "cost": 0.027356,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.027356,
+          "upstream_inference_prompt_cost": 0.005696,
+          "upstream_inference_completions_cost": 0.02166
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 722
+        }
+      }
+    },
+    {
+      "id": "surveyor",
+      "kind": "cast",
+      "attempt": 1,
+      "aspect": "21:9",
+      "status": 200,
+      "cost": 0.0273,
+      "files": [
+        "surveyor-sheet.png"
+      ],
+      "ref": "art/climbers/surveyor-climbing.webp",
+      "usage": {
+        "prompt_tokens": 711,
+        "completion_tokens": 722,
+        "total_tokens": 1433,
+        "cost": 0.027348,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.027348,
+          "upstream_inference_prompt_cost": 0.005688,
+          "upstream_inference_completions_cost": 0.02166
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 722
+        }
+      }
+    },
+    {
+      "id": "wind-runner",
+      "kind": "cast",
+      "attempt": 1,
+      "aspect": "21:9",
+      "status": 200,
+      "cost": 0.016,
+      "files": [
+        "wind-runner-sheet.png"
+      ],
+      "ref": "art/climbers/wind-runner-climbing.webp",
+      "usage": {
+        "prompt_tokens": 741,
+        "completion_tokens": 337,
+        "total_tokens": 1078,
+        "cost": 0.016038,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.016038,
+          "upstream_inference_prompt_cost": 0.005928,
+          "upstream_inference_completions_cost": 0.01011
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 337
+        }
+      }
+    },
+    {
+      "id": "epicycle",
+      "kind": "family",
+      "attempt": 1,
+      "aspect": "21:9",
+      "status": 200,
+      "cost": 0.0156,
+      "files": [
+        "epicycle-sheet.png"
+      ],
+      "ref": "art/machines/epicycle-climbing@2x.webp",
+      "usage": {
+        "prompt_tokens": 1275,
+        "completion_tokens": 181,
+        "total_tokens": 1456,
+        "cost": 0.01563,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.01563,
+          "upstream_inference_prompt_cost": 0.0102,
+          "upstream_inference_completions_cost": 0.00543
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 181
+        }
+      }
+    }
+  ],
+  "ran_at": "2026-12-24T11:00:06.449Z"
+}
