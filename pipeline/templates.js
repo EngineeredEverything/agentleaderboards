@@ -54,6 +54,7 @@ body{overflow-wrap:break-word}
 .wrap{max-width:1150px;margin:0 auto;padding:0 20px}
 nav{position:sticky;top:0;background:var(--panel);border-bottom:1px solid var(--border);z-index:10}
 nav .wrap{display:flex;align-items:center;gap:22px;padding:13px 20px;flex-wrap:wrap}
+@media (max-width:600px){nav .wrap{flex-wrap:nowrap;overflow-x:auto;gap:16px;padding:10px 16px;scrollbar-width:none;white-space:nowrap}nav .wrap::-webkit-scrollbar{display:none}nav .logo{flex:none}}
 nav .logo{display:inline-flex;align-items:center;gap:9px;font-family:var(--serif);font-size:1.2rem;color:var(--text)}nav .logo span{color:var(--accent)}nav .logo img{width:30px;height:30px;border-radius:7px;display:block}nav .logo:hover{text-decoration:none}
 nav{border-bottom:2px solid var(--accent)}
 nav a.item{color:var(--muted);font-size:.95rem}nav a.item.on,nav a.item:hover{color:var(--text);text-decoration:none}
@@ -132,13 +133,14 @@ section{margin-top:8px}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .hero.home{padding:28px 0 30px}
 .hero.home>.wrap{max-width:1320px}
-.intro{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:10px 40px;align-items:end}
+.intro{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:10px 40px;align-items:start}
+body:has(.hero.home) .wrap{max-width:1320px}
 .intro h1{margin-bottom:8px}.intro .sub{margin:0}
 .intro-r{border:1px solid var(--border);border-radius:10px;background:var(--panel);padding:12px 16px 12px}
 .qp-h{margin:0 0 4px;font-size:.75rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
 .qp{list-style:none;padding:0;margin:0}.qp li{display:flex;align-items:baseline;gap:10px;margin:3px 0;font-size:.95rem}
 .qp-k{width:72px;flex:none;color:var(--muted);font-size:.85rem}.qp a{flex:1;min-width:0;font-weight:600;color:var(--text)}.qp-p{color:var(--muted);font-size:.85rem;font-variant-numeric:tabular-nums}
-.intro-r .stamp{margin-top:8px;padding:0;border:0;background:none;font-size:.78rem}
+.intro-r .stamp .nw{white-space:nowrap}.intro-r .stamp{margin-top:8px;padding:0;border:0;background:none;font-size:.78rem}
 @media (max-width:900px){.intro{grid-template-columns:minmax(0,1fr)}.intro-r{max-width:560px}}
 @media (max-width:600px){.hero.home{padding:18px 0 22px}.intro-r{border:0;background:none;padding:0}.qp-h,.qp{display:none}.intro-r .stamp{margin-top:0}}
 /* ranking-driven hero (pipeline/hero.js): a printed poster in a fixed palette
@@ -179,7 +181,7 @@ section{margin-top:8px}
 .ah-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}.ah-tabs a{padding:4px 14px;border:1px solid var(--border);border-radius:16px;color:var(--muted);font-size:.9rem;text-decoration:none}.ah-tabs a:hover{color:var(--text);border-color:var(--accent)}.ah-tabs a[aria-current]{color:var(--bg);background:var(--accent);border-color:var(--accent)}.climb-fig[aria-busy]{opacity:.7}
 .ah-replay{font:inherit;font-size:.85em;color:var(--accent2);background:none;border:1px solid var(--border);border-radius:12px;padding:1px 10px;margin-right:8px;cursor:pointer}.ah-replay:hover{border-color:var(--accent)}
 .ah-weave{display:block;width:100%;height:auto;margin-top:4px}.ah-weave .rb{transition:opacity .2s;cursor:pointer}.ah-weave.hl .rb{opacity:.15}.ah-weave.hl .rb.on{opacity:1}@media (max-width:900px){svg.ah-weave.climb-wide{display:none}}@media (min-width:901px){svg.ah-weave.climb-narrow{display:none}}
-.ah-time{display:flex;align-items:center;gap:10px;margin:6px 4px 0;font-size:.85em}.ah-time[hidden]{display:none}.ah-tplay{font:inherit;color:var(--accent2);background:none;border:1px solid var(--border);border-radius:12px;padding:1px 12px;cursor:pointer;min-width:4.2em}.ah-tplay:hover{border-color:var(--accent)}.ah-trange{flex:1;min-width:0;accent-color:var(--accent)}.ah-tday{min-width:4.5em;text-align:right;font-variant-numeric:tabular-nums;color:var(--text2,inherit)}
+.ah-time{display:flex;align-items:center;gap:10px;margin:6px 4px 0;font-size:.85em}.ah-time[hidden]{display:none}.ah-tplay{font:inherit;font-weight:600;color:#1c2940;background:#f7f0e1;border:1px solid #1c2940;border-radius:12px;padding:1px 12px;cursor:pointer;min-width:4.2em}.ah-tplay:hover{background:#1c2940;color:#f7f0e1}.ah-trange{flex:1;min-width:0;accent-color:var(--accent)}.ah-tday{min-width:4.5em;text-align:right;font-variant-numeric:tabular-nums;color:#1c2940;font-weight:600}.climb-fig details.ah-how{margin-top:4px}.climb-fig details.ah-how summary{cursor:pointer;color:var(--accent2)}
 .ah-key{display:flex;flex-wrap:wrap;gap:2px 14px;margin:10px 0 0;font-size:13px;color:#2b3447}
 .ah-key i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
 .ah-ex[open]{flex-basis:100%}.ah-ex summary{cursor:pointer;list-style:none;text-decoration:underline dotted #4f5666;text-underline-offset:3px}.ah-ex summary::-webkit-details-marker{display:none}
@@ -546,7 +548,7 @@ function quickPicks(d) {
   return `<aside class="intro-r" aria-label="Today's top picks">
 <p class="qp-h">Top pick today</p>
 <ul class="qp">${rows}</ul>
-<p class="stamp">Auto-refreshed daily · last update <b>${esc(d.generated_at.slice(0, 16).replace('T', ' '))} UTC</b></p>
+<p class="stamp">Auto-refreshed daily · last update <b class="nw">${esc(d.generated_at.slice(0, 16).replace('T', ' '))} UTC</b></p>
 </aside>`;
 }
 
@@ -700,7 +702,7 @@ ${d.new_releases.length ? `<section><h2>New releases <span class="tag">last 3 we
 <div class="tablewrap"><table><thead><tr><th>Model</th><th>Provider</th><th class="sort">Released</th><th class="r">Context</th><th class="r">Input /1M</th><th class="r">Output /1M</th></tr></thead><tbody>${newRows}</tbody></table></div>
 <p class="src">Source: <a href="${esc(or.url)}">${esc(or.label)}</a> · retrieved ${esc(day(or.retrieved_at))}</p></section>` : ''}
 
-<section><h2>Recently released models with scores <span id="m-count">${homeModels.length}</span></h2>
+<section><h2>Recently released models with scores <span class="tag"><span id="m-count">${homeModels.length}</span> shown</span></h2>
 <p class="sub"><b>General</b> and <b>Coding</b> are Arena Elo for that category — human preference votes, higher is better. <b>AA</b> is the Artificial Analysis Intelligence Index, a benchmark-based composite on a different scale; it's shown beside the Elo columns as an independent cross-check, never blended with them. Blank means no published score, never an estimate. Price is blended (input×3 + output×1) ÷ 4 per million tokens${nVaries ? `; ${nVaries} models tagged <span class="tag">varies</span> are priced differently by UTC day or hour, and the full schedule is in the API` : ''}. Click any header to sort.</p>
 ${FILTERS(false)}
 <div class="tablewrap"><table><thead>${MODEL_HEAD}</thead><tbody id="m-body">${modelRows}</tbody></table></div>
