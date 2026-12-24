@@ -1131,13 +1131,13 @@ var g=all[Math.floor(Math.random()*all.length)];g.animate([{transform:'translate
  */
 function weaveBand(list, days, today, layout, uid) {
   const wide = layout !== 'narrow';
-  const W = wide ? 720 : 600, fs = wide ? 11 : 15;
-  const left = wide ? 52 : 44, right = W - (wide ? 168 : 196), top = wide ? 30 : 38, lane = wide ? 13 : 17;
+  const W = wide ? 720 : 400, fs = wide ? 11 : 12.5;
+  const left = wide ? 52 : 30, right = W - (wide ? 168 : 132), top = wide ? 30 : 32, lane = wide ? 13 : 14.5;
   const nL = Math.min(10, list.length), sel = top + nL * lane + (wide ? 6 : 8), H = sel + (wide ? 34 : 44);
   const all = days.concat([today]), n = all.length, dx = (right - left) / (n - 1);
   const xOf = k => left + k * dx, yOf = r => r == null ? null : r > nL ? sel : top + (r - 0.5) * lane;
   const exMap = explorerMap(list.slice(0, ART_WIDE.n));
-  const sw = wide ? 1 : 1.3;
+  const sw = wide ? 1 : 1.05;
   // Each thread's rank on each day (today from the live standings).
   const ranks = list.slice(0, nL).map((c, i) => (c.hist || []).map(h => h ? h.r : null).concat([i + 1]));
   // Each thread joins its observed days; a day with no observation is bridged
@@ -1170,7 +1170,7 @@ function weaveBand(list, days, today, layout, uid) {
   const md = (s) => { const m = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']; return `${m[+s.slice(5, 7) - 1]} ${+s.slice(8, 10)}`; };
   const dates = `<text x="${left}" y="${f1(H - 8)}" font-size="${fs}" class="ah-sans ah-muted">${md(all[0])}</text><text x="${f1(xOf(Math.floor((n - 1) / 2)))}" y="${f1(H - 8)}" font-size="${fs}" text-anchor="middle" class="ah-sans ah-muted">${md(all[Math.floor((n - 1) / 2)])}</text><text x="${right}" y="${f1(H - 8)}" font-size="${fs}" text-anchor="end" class="ah-sans ah-muted">Today</text>`;
   // Today's end of each thread: its rank badge and name.
-  const ends = list.slice(0, nL).map((c, i) => `<g class="rb" data-m="${esc(c.id)}">${badge(right + 12 * sw, yOf(i + 1), i + 1, 5.8 * sw)}<text x="${f1(right + 22 * sw)}" y="${f1(yOf(i + 1) + fs * 0.35)}" font-size="${fs}" class="ah-sans">${esc(clip(c.name, wide ? 22 : 17))}</text></g>`).join('');
+  const ends = list.slice(0, nL).map((c, i) => `<g class="rb" data-m="${esc(c.id)}">${badge(right + 12 * sw, yOf(i + 1), i + 1, 5.8 * sw)}<text x="${f1(right + 22 * sw)}" y="${f1(yOf(i + 1) + fs * 0.35)}" font-size="${fs}" class="ah-sans">${esc(clip(c.name, wide ? 22 : 15))}</text></g>`).join('');
   const title = `<text x="${left}" y="${f1(top - 12)}" font-size="${fs}" font-weight="600" class="ah-sans">Rank, day by day · last ${n} days</text>`;
   const needle = `<line class="ah-needle" x1="${f1(xOf(n - 1))}" x2="${f1(xOf(n - 1))}" y1="${top - 6}" y2="${f1(sel + 6)}" stroke="${P.vermilionInk}" stroke-width="${f1(1.4 * sw)}" opacity="0"/>`;
   return `<svg class="ah-weave ${wide ? 'climb-wide' : 'climb-narrow'}" viewBox="0 0 ${W} ${f1(H)}" data-x0="${f1(left)}" data-dx="${f1(dx)}" role="img" aria-labelledby="${uid}-wt"><title id="${uid}-wt">Rank of today's top ${nL} on each of the last ${n} days, as woven threads: a thread that rises overtook the ones it crosses.</title>${title}${warp}${weft}${selvage}${lanesLbl}${segs.join('')}${knots}${ends}${needle}${dates}</svg>`;
@@ -1268,7 +1268,7 @@ ${standingsTable(climbers.slice(0, ART_WIDE.n), r, previous?.routes?.[task] ? pr
 ${factsHtml(optsW.story.facts)}
 </div>
 <script>${TIP_JS}</script>
-<figcaption class="src">${sig ? '<button type="button" class="ah-replay" hidden>Replay this week\'s climb</button> ' : ''}Drawn from today's <a href="/best-model-for-${esc(task)}.html">${esc(r.label)}</a> board. Height on the mountain is ${standing.isElo(r) ? "each model's chance of beating the leader head-to-head" : "each model's gap to the leader in Arena agent score points"}; every explorer faces the summit. The 95% interval for each score is in the full board's table. ${histDays ? `The timeline under the mountain replays the last ${histDays.length + 1} days, each day measured against that day's leader; where two explorers would share a spot, the lower-ranked one stands a little further down. ` : "Height shows today's standings only: the leader is always at the summit, so it can't show progress over time. "}${fams.length ? `Each company has its own original machine explorer (${fams.join(', ')}); the stitched band beside each name in the table tells one company's models apart (colour = model line, dashes = version). Other companies keep a climber until their machine is drawn. ` : ''}Models that moved this week walk to today's place when the page loads. Click or tap any explorer or row for details. Redrawn daily. <a href="/hero/${esc(task)}.svg">Image file</a>.</figcaption>
+<figcaption class="src">${sig ? '<button type="button" class="ah-replay" hidden>Replay this week\'s climb</button> ' : ''}Drawn from today's <a href="/best-model-for-${esc(task)}.html">${esc(r.label)}</a> board. Height is each model's gap to #1; the threads below show its rank on each of the last 30 days. <details class="ah-how"><summary>How to read this</summary>Height on the mountain is ${standing.isElo(r) ? "each model's chance of beating the leader head-to-head" : "each model's gap to the leader in Arena agent score points"}; every explorer faces the summit. The 95% interval for each score is in the full board's table. ${histDays ? `The timeline under the mountain replays the last ${histDays.length + 1} days, each day measured against that day's leader; where two explorers would share a spot, the lower-ranked one stands a little further down. ` : "Height shows today's standings only: the leader is always at the summit, so it can't show progress over time. "}${fams.length ? `Each company has its own original machine explorer (${fams.join(', ')}); the stitched band beside each name in the table tells one company's models apart (colour = model line, dashes = version). Other companies keep a climber until their machine is drawn. ` : ''}Models that moved this week walk to today's place when the page loads. Click or tap any explorer or row for details. Redrawn daily. <a href="/hero/${esc(task)}.svg">Image file</a>.</details></figcaption>
 <script>${MOTION_JS}</script>
 ${histDays ? `<script>${TIME_JS}</script><script>${WEAVE_JS}</script>` : ''}
 <script>${SWITCH_JS}</script>
