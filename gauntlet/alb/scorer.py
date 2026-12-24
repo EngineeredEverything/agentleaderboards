@@ -52,7 +52,8 @@ def _weighted(cat_scores: dict[str, list[float]]) -> tuple[float, list[str]]:
 
 # Gauntlet category -> router labels (sdk/python/alb_router.py LABELS) it measures.
 CATEGORY_LABELS = {"coding": ["coding"], "agent_tool_use": ["agentic"], "reasoning": ["reasoning", "math"],
-                   "instruction_following": ["extraction"]}
+                   "instruction_following": ["extraction"],
+                   "kids": ["kids_explain", "kids_story", "kids_safety"]}  # separate track, not in WEIGHTS
 
 
 def per_category(results: list[dict]) -> dict:

@@ -25,7 +25,7 @@ import os
 from dataclasses import dataclass, field
 from pathlib import Path
 
-CATEGORIES = ("coding", "agent_tool_use", "reasoning", "instruction_following")
+CATEGORIES = ("coding", "agent_tool_use", "reasoning", "instruction_following", "kids")
 REQUIRED = ("id", "category", "kind", "split", "created_at", "canary", "max_turns")
 
 
