@@ -112,7 +112,8 @@ export class Router {
   /**
    * Best model for a label under your limits.
    * opts: prompt | label, difficulty, maxCostPerCall, maxPricePerMtok, minQuality, inTokens, outTokens,
-   *       needsTools, minContext, modalities, allow, deny, providers, prefer ("cheapest"|"best"), session, tools
+   *       needsTools, minContext, modalities, allow, deny, providers, prefer ("cheapest"|"best"), session, tools,
+   *       cachedTokens (priced at the cached rate where listed), needsJson
    */
   async choose(opts = {}) {
     const { session } = opts;
@@ -138,12 +139,15 @@ export class Router {
     const prov = opts.providers && new Set(opts.providers.map((p) => p.toLowerCase()));
     for (const m of board.models) {
       const p = m.price;
-      const cost = (inTokens * p.input_per_mtok + outTokens * p.output_per_mtok) / 1e6;
+      const cached = Math.min(Math.max(opts.cachedTokens || 0, 0), inTokens);
+      const cacheRate = p.cache_read_per_mtok ?? p.input_per_mtok;
+      const cost = ((inTokens - cached) * p.input_per_mtok + cached * cacheRate + outTokens * p.output_per_mtok) / 1e6;
       const [q, tier] = quality(m, board, leader);
       if (opts.allow && !opts.allow.includes(m.id)) { drop("not in allow list"); continue; }
       if (opts.deny && opts.deny.includes(m.id)) { drop("deny list"); continue; }
       if (prov && !prov.has((m.provider || "").toLowerCase())) { drop("provider"); continue; }
       if (needsTools && !m.tool_calling) { drop("no tool calling"); continue; }
+      if (opts.needsJson && !(m.json_mode || m.structured_outputs)) { drop("no JSON mode"); continue; }
       const ctxNeed = opts.minContext ?? inTokens + outTokens;
       if ((m.context_length || 0) < ctxNeed) { drop("context too short"); continue; }
       if (opts.modalities && !opts.modalities.every((x) => (m.input_modalities || []).includes(x))) { drop("modality"); continue; }

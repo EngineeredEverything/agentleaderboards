@@ -96,6 +96,9 @@ function buildModels(snap) {
       input_modalities: arch.input_modalities || ['text'],
       price_input_per_mtok: perMtok(m.pricing, 'prompt'),
       price_output_per_mtok: perMtok(m.pricing, 'completion'),
+      // Cached-input prices, where the catalog lists them (prompt caching changes the real cost a lot).
+      price_cache_read_per_mtok: perMtok(m.pricing, 'input_cache_read'),
+      price_cache_write_per_mtok: perMtok(m.pricing, 'input_cache_write'),
       // Open weights: the catalog's own flag plus the Hugging Face repo it names.
       // The price below is still the hosted API price; self-hosting cost depends
       // on your hardware, so we don't invent one.
@@ -110,6 +113,8 @@ function buildModels(snap) {
         licence_source: licences[m.hugging_face_id] ? 'Hugging Face model card' : null,
       } : null,
       tool_calling: sp.includes('tools'),
+      json_mode: sp.includes('response_format') || sp.includes('structured_outputs'),
+      structured_outputs: sp.includes('structured_outputs'),
       reasoning: sp.includes('reasoning') || sp.includes('include_reasoning'),
       price_varies_by_schedule: !!(overrides && overrides.length),
       price_schedule: overrides && overrides.length ? overrides : null,

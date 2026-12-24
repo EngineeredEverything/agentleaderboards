@@ -45,3 +45,6 @@ extraction, chat. Quality and cost rules are in [DESIGN.md](DESIGN.md).
 Tests: `python3 -m unittest discover -s sdk/python/tests` and
 `node --test sdk/js/test/*.test.mjs` (the JS test checks it picks exactly what
 the Python version picks).
+
+
+New in the 1.4 export: `cached_tokens=` prices the part of your prompt that hits the provider's cache at the cached rate (where the model lists one), and `needs_json=True` keeps only models that declare JSON mode or structured outputs. Both are declared by the catalogue, not measured.

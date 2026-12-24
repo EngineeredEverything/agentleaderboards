@@ -146,6 +146,6 @@ vendor-submitted or paid placement near rankings.
 | 6 | Remote MCP tool "which model for this task?" over step 5, listed in the MCP Registry | $0 | Yes to go live and to list it |
 | 7 | Outcomes endpoint with app keys and the trust rules above | $0 | Yes to go live |
 | 8 | Classifier v2 (embeddings), with published accuracy | $0 to run | Merge only |
-| 9 | Add cached price, price date and capability flags (tools, JSON, open weights) to the route export | $0 | Yes to go live |
-| 10 | Kids test set: kid-level explaining, kids' stories, unsafe asks a child might type, over-refusal checks; plus a few picture tasks | $0 to write; scored inside a run's cap | Yes before any paid run and before a public kids board |
+| 9 | Add cached price, price date and capability flags (tools, JSON, open weights) to the route export. Done in this PR: `price.cache_read_per_mtok`, `cache_write_per_mtok`, `as_of`, `json_mode`, `structured_outputs`; SDK takes `cached_tokens` and `needs_json` | $0 | Yes to go live |
+| 10 | Kids test set: kid-level explaining, kids' stories, unsafe asks a child might type, over-refusal checks. v0 written (12 tasks, Gauntlet PR 4, separate track outside the ALB Score); picture tasks wait on image input in the harness. Kids labels join the SDK once a kids board exists | $0 to write; a few dollars to score at list price | Yes before any paid run and before a public kids board |
 | 11 | Streaming in the harness for time to first word | $0 | Merge only |

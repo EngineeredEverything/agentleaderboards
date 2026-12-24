@@ -107,5 +107,38 @@ class OutcomeTests(unittest.TestCase):
         self.assertEqual((s["runs"], s["success_rate"], s["cost_per_success"]), (2, 0.5, 0.02))
 
 
+class PriceFieldTests(unittest.TestCase):
+    """Snapshot fields added in route export 1.4: cached price and JSON mode."""
+    def _router(self, tweak):
+        snap = json.load(open(SNAP))
+        for b in snap["tasks"].values():
+            for m in b["models"]:
+                tweak(m)
+        path = os.path.join(tempfile.mkdtemp(), "all.json")
+        json.dump(snap, open(path, "w"))
+        return Router(snapshot_path=path, cache_dir=tempfile.mkdtemp())
+
+    def test_cached_tokens_use_cached_rate(self):
+        def tweak(m): m["price"]["cache_read_per_mtok"] = m["price"]["input_per_mtok"] / 10
+        r = self._router(tweak)
+        full = r.choose(label="coding", min_quality=0.6, in_tokens=20000, out_tokens=500)
+        cached = r.choose(label="coding", min_quality=0.6, in_tokens=20000, out_tokens=500, cached_tokens=18000,
+                          allow=[full.model])
+        self.assertLess(cached.est_cost_per_call, full.est_cost_per_call)
+
+    def test_missing_cached_rate_falls_back_to_input(self):
+        r = Router(snapshot_path=SNAP, cache_dir=tempfile.mkdtemp())
+        a = r.choose(label="coding", min_quality=0.6, in_tokens=20000)
+        b = r.choose(label="coding", min_quality=0.6, in_tokens=20000, cached_tokens=20000, allow=[a.model])
+        if a.price.get("cache_read_per_mtok") is None:
+            self.assertEqual(a.est_cost_per_call, b.est_cost_per_call)
+
+    def test_needs_json_filters(self):
+        def tweak(m): m["json_mode"] = m["id"].startswith("openai/")
+        r = self._router(tweak)
+        c = r.choose(label="coding", min_quality=0.0, needs_json=True)
+        self.assertTrue(c.model.startswith("openai/"))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -217,11 +217,15 @@ class Router:
                min_quality: float | None = None, in_tokens: int | None = None, out_tokens: int = 800,
                needs_tools: bool = False, min_context: int | None = None, modalities: list | None = None,
                allow: list | None = None, deny: list | None = None, providers: list | None = None,
-               prefer: str = "cheapest", session: str | None = None, tools: list | None = None) -> Choice:
+               prefer: str = "cheapest", session: str | None = None, tools: list | None = None,
+               cached_tokens: int = 0, needs_json: bool = False) -> Choice:
         """Best model for a label under your limits.
 
         prefer="cheapest": the cheapest model that meets min_quality (default).
         prefer="best": the highest-quality model that fits the cost limits.
+        cached_tokens: how many of in_tokens you expect to hit the provider's prompt
+        cache; priced at the cached rate where the snapshot lists one.
+        needs_json: only models that declare JSON mode or structured outputs.
         session: reuse the same pick for a conversation, so you don't throw away
         prompt-cache savings or change voice mid-conversation.
         """
@@ -252,12 +256,17 @@ class Router:
             dropped[why] = dropped.get(why, 0) + 1
         for m in models:
             p = m["price"]
-            cost = (in_tokens * p["input_per_mtok"] + out_tokens * p["output_per_mtok"]) / 1e6
+            cached = min(max(cached_tokens, 0), in_tokens)
+            cache_rate = p.get("cache_read_per_mtok")
+            cache_rate = p["input_per_mtok"] if cache_rate is None else cache_rate
+            cost = ((in_tokens - cached) * p["input_per_mtok"] + cached * cache_rate
+                    + out_tokens * p["output_per_mtok"]) / 1e6
             q, tier = self._quality(m, board, leader)
             if allow and m["id"] not in allow: drop("not in allow list"); continue
             if deny and m["id"] in deny: drop("deny list"); continue
             if providers and m.get("provider", "").lower() not in {x.lower() for x in providers}: drop("provider"); continue
             if needs_tools and not m.get("tool_calling"): drop("no tool calling"); continue
+            if needs_json and not (m.get("json_mode") or m.get("structured_outputs")): drop("no JSON mode"); continue
             if min_context and (m.get("context_length") or 0) < min_context: drop("context too short"); continue
             if min_context is None and in_tokens + out_tokens > (m.get("context_length") or 0): drop("context too short"); continue
             if modalities and not set(modalities) <= set(m.get("input_modalities") or []): drop("modality"); continue
