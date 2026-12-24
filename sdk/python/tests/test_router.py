@@ -134,7 +134,8 @@ class PriceFieldTests(unittest.TestCase):
             self.assertEqual(a.est_cost_per_call, b.est_cost_per_call)
 
     def test_needs_json_filters(self):
-        def tweak(m): m["json_mode"] = m["id"].startswith("openai/")
+        def tweak(m):
+            m["json_mode"] = m["structured_outputs"] = m["id"].startswith("openai/")
         r = self._router(tweak)
         c = r.choose(label="coding", min_quality=0.0, needs_json=True)
         self.assertTrue(c.model.startswith("openai/"))
