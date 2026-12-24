@@ -49,7 +49,7 @@ const TASKS = [
 
 const blended = (m) => (m.price_input_per_mtok == null || m.price_output_per_mtok == null)
   ? null
-  : +(((m.price_input_per_mtok * BLEND_INPUT) + (m.price_output_per_mtok * BLEND_OUTPUT)) / (BLEND_INPUT + BLEND_OUTPUT)).toFixed(3);
+  : +(((m.price_input_per_mtok * BLEND_INPUT) + (m.price_output_per_mtok * BLEND_OUTPUT)) / (BLEND_INPUT + BLEND_OUTPUT)).toFixed(4);
 
 /** Elo -> probability this model beats `top` in a head-to-head human vote. */
 const winProbVs = (score, top) => +(1 / (1 + Math.pow(10, (top - score) / 400))).toFixed(4);
@@ -98,11 +98,21 @@ function buildTask(task, boards, models, matcher, sources) {
         output_per_mtok: m.price_output_per_mtok,
         blended_per_mtok: price,
         blend: `${BLEND_INPUT}:${BLEND_OUTPUT} input:output`,
+        // Added in 1.4: cached-input prices (null when the catalog lists none) and the price date.
+        cache_read_per_mtok: m.price_cache_read_per_mtok ?? null,
+        cache_write_per_mtok: m.price_cache_write_per_mtok ?? null,
+        as_of: sources.openrouter.retrieved_at,
       },
       context_length: m.context_length,
       tool_calling: m.tool_calling,
+      // Added in 1.4: declared support only (from the catalog), not a measured success rate.
+      json_mode: m.json_mode === true,
+      structured_outputs: m.structured_outputs === true,
       input_modalities: m.input_modalities,
       released: m.released,
+      // Added in 1.3: weights published (downloadable, self-hostable) and the licence.
+      open_weight: m.open_weight === true,
+      weights_licence: m.weights?.licence ?? null,
     });
   }
   if (entries.length < 3) return null;
@@ -154,8 +164,9 @@ function buildTask(task, boards, models, matcher, sources) {
     .filter(e => standing.atLeast(e.capability.tier_vs_leader, floor) && extra(e))
     .sort((a, b) => a.price.blended_per_mtok - b.price.blended_per_mtok)[0] || null;
 
+  // A paid model is never "100% cheaper": 99.5% and up reads as 99.
   const savings = (e) => (e && top.price.blended_per_mtok > 0)
-    ? Math.round(100 * (1 - e.price.blended_per_mtok / top.price.blended_per_mtok)) : null;
+    ? Math.min(e.price.blended_per_mtok > 0 ? 99 : 100, Math.round(100 * (1 - e.price.blended_per_mtok / top.price.blended_per_mtok))) : null;
   // retention as a share of parity. Kept in the picks for API compatibility; on
   // agent boards it is the share of the leader's edge, so pages do not show it.
   const pct = (e) => e && e.capability.retention_vs_leader != null
@@ -168,9 +179,11 @@ function buildTask(task, boards, models, matcher, sources) {
     win_prob_vs_leader: e.capability.win_prob_vs_leader ?? null,
     tier_vs_leader: e.capability.tier_vs_leader,
     vs_leader: standing.short(e, board, e === top),
-    context_length: e.context_length, tool_calling: e.tool_calling } : null;
+    context_length: e.context_length, tool_calling: e.tool_calling, open_weight: e.open_weight } : null;
 
   const value = cheapestAtLeast('near_parity');
+  // Highest-scoring model whose weights are published (entries are sorted by score).
+  const openTop = entries.find(e => e.open_weight) || null;
   const budget = cheapestAtLeast('budget_tier');
   const agentReady = cheapestAtLeast('near_parity', e => e.tool_calling) || entries.filter(e => e.tool_calling)[0];
   const gap = (e) => standing.phrase(e, board, e === top);
@@ -233,6 +246,9 @@ function buildTask(task, boards, models, matcher, sources) {
         ? `Budget pick: the cheapest model in the budget tier or better (budget tier: ${rules.budget_tier}). About ${savings(budget)}% cheaper than the leader; ${gap(budget)}.`
         : `No cheaper model reaches the budget tier (${rules.budget_tier}) on this board.`),
       cheapest_tracked: pick(cheapest, cheapestWhy),
+      best_open_weight: openTop ? pick(openTop, openTop.id === top.id
+        ? 'The leader itself has open weights.'
+        : `Highest-scoring model with open weights (downloadable, self-hostable): #${entries.indexOf(openTop) + 1} on this board, ${gap(openTop)}.`) : null,
       best_for_agents: pick(agentReady, agentReady && standing.atLeast(agentReady.capability.tier_vs_leader, 'near_parity')
         ? `Cheapest model with native tool calling (required by agent frameworks) that is the leader or one ${nearWhy}.`
         : `No model with native tool calling qualifies (${rules.near_parity}), so this is the highest-scoring model with tool calling.`),

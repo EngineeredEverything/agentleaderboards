@@ -45,14 +45,14 @@ function badgeSvg(label, value, color, title) {
 <title>${esc(title || `${label}: ${value}`)}</title>
 <linearGradient id="s" x2="0" y2="100%"><stop offset="0" stop-color="#bbb" stop-opacity=".1"/><stop offset="1" stop-opacity=".1"/></linearGradient>
 <clipPath id="r"><rect width="${w}" height="20" rx="3" fill="#fff"/></clipPath>
-<g clip-path="url(#r)"><rect width="${lw}" height="20" fill="#24292f"/><rect x="${lw}" width="${vw}" height="20" fill="${color}"/><rect width="${w}" height="20" fill="url(#s)"/></g>
+<g clip-path="url(#r)"><rect width="${lw}" height="20" fill="#0e1729"/><rect x="${lw}" width="${vw}" height="20" fill="${color}"/><rect width="${w}" height="20" fill="url(#s)"/></g>
 <g fill="#fff" text-anchor="middle" font-family="Verdana,Geneva,DejaVu Sans,sans-serif" font-size="11">
 <text x="${lw / 2}" y="15" fill="#010101" fill-opacity=".3">${esc(label)}</text><text x="${lw / 2}" y="14">${esc(label)}</text>
 <text x="${lw + vw / 2}" y="15" fill="#010101" fill-opacity=".3">${esc(value)}</text><text x="${lw + vw / 2}" y="14">${esc(value)}</text>
 </g></svg>`;
 }
 
-const rankColor = n => n === 1 ? '#c69026' : n <= 3 ? '#2da44e' : n <= 10 ? '#0969da' : '#6e7781';
+const rankColor = n => n === 1 ? '#a3501f' : n <= 3 ? '#276b3f' : n <= 10 ? '#2a4d8a' : '#5a6170';
 const BADGE_LABEL = 'AgentLeaderboards';
 
 /**
@@ -203,7 +203,7 @@ function modelPairPage(d, a, b) {
 <p class="sub">Rank among models with a published score on that board; in brackets is the gap to that board's leader: points of Arena's agent score behind on agent boards, the chance of winning a head-to-head vote against the leader on the others (50% = even odds). Bold marks the higher rank.</p>
 <div class="tablewrap"><table><thead><tr><th class="sort">Task</th><th class="r sort">${esc(a.name)}</th><th class="r sort">${esc(b.name)}</th></tr></thead><tbody>${rows}</tbody></table></div></section>
 <section><h2>Price and specs</h2>
-<div class="tablewrap"><table><thead><tr><th></th><th class="r">${esc(a.name)}</th><th class="r">${esc(b.name)}</th></tr></thead><tbody>${facts}</tbody></table></div>
+<div class="tablewrap"><table><thead><tr><th><span class="sr">Fact</span></th><th class="r">${esc(a.name)}</th><th class="r">${esc(b.name)}</th></tr></thead><tbody>${facts}</tbody></table></div>
 <p class="src">Capability: Arena leaderboard dataset (CC-BY-4.0). Pricing: OpenRouter, retrieved ${esc(day(d.sources.openrouter.retrieved_at))}. See <a href="/methodology.html">methodology</a>.</p></section>
 <section><h2>Pick by budget instead</h2><div class="card">Two models are rarely the whole choice. <a href="/router.html">Set a task and a price ceiling</a> to see every model on the capability-versus-cost frontier, or fetch <code>/api/v1/route/coding.json</code>. <a href="/compare/">More comparisons</a>.</div></section>
 </div>`;
@@ -250,7 +250,7 @@ function agentPairPage(d, a, b) {
 <p class="stamp">GitHub data retrieved <b>${esc(day(d.sources.github.retrieved_at))}</b></p>
 </div></header>
 <div class="wrap">
-<section><h2>Adoption</h2><div class="tablewrap"><table><thead><tr><th></th><th class="r">${esc(a.name)}</th><th class="r">${esc(b.name)}</th></tr></thead><tbody>${facts}</tbody></table></div>
+<section><h2>Adoption</h2><div class="tablewrap"><table><thead><tr><th><span class="sr">Fact</span></th><th class="r">${esc(a.name)}</th><th class="r">${esc(b.name)}</th></tr></thead><tbody>${facts}</tbody></table></div>
 <p class="src">Source: GitHub REST API, retrieved ${esc(day(d.sources.github.retrieved_at))}.</p></section>
 <section><h2>Published benchmark results</h2>
 <div class="grid"><div class="card"><h3 style="margin-top:0">${esc(a.name)}</h3>${sw(a)}</div><div class="card"><h3 style="margin-top:0">${esc(b.name)}</h3>${sw(b)}</div></div>
@@ -333,7 +333,9 @@ function diff(cur, old) {
   const prices = [];
   for (const m of cur.models) {
     const o = old.models.find(x => x.id === m.id);
-    if (o && o.price_blended_per_mtok && m.price_blended_per_mtok != null && o.price_blended_per_mtok !== m.price_blended_per_mtok) {
+    // Older snapshots kept prices to the cent, so compare at that precision:
+    // a price shown more exactly today is not a price change.
+    if (o && o.price_blended_per_mtok && m.price_blended_per_mtok != null && Math.abs(o.price_blended_per_mtok - m.price_blended_per_mtok) >= 0.01) {
       prices.push({ name: m.name, from: o.price_blended_per_mtok, to: m.price_blended_per_mtok, pct: Math.round((m.price_blended_per_mtok / o.price_blended_per_mtok - 1) * 100) });
     }
   }

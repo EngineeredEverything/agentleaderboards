@@ -2,10 +2,45 @@
   "note": "Machine explorers for the living tapestry. families maps a provider slug (config.providers) to its explorer family; sprites are art/<sprite_dir>/<family>-<pose>.webp with art/<sprite_dir>/manifest.json (w, h, foot_x, foot_y, foot_w, facing, mirrored), made by art/build_machines.py. Poses: summit (the #1), scrambling (gained 2+ places this week), climbing (gained 1), standing (held or lost). A model's variant (stitched band colour from its model line, 1 to 3 dashes from its version) comes from its id in pipeline/weave.js explorerFor; by_model pins family, line, color or generation for one model id. Providers without a family stay strands that end in a knot until their explorer is drawn (DeepSeek: a compact indigo submersible; Mistral: a wind-driven sail machine).",
   "sprite_dir": "machines",
   "families": {
-    "anthropic": { "family": "alidade", "name": "the Alidade" },
-    "openai": { "family": "epicycle", "name": "the Epicycle" },
-    "google": { "family": "refractor", "name": "the Refractor" }
+    "anthropic": {
+      "family": "alidade",
+      "name": "the Alidade",
+      "about": {
+        "what": "An alidade is a surveyor's sighting instrument: a sight or small telescope on a turning base, used to measure angles when mapping land.",
+        "drawn": "Our Anthropic explorer is a tall copper survey instrument on tripod legs, with a sighting telescope for a head and a plumb bob below."
+      }
+    },
+    "openai": {
+      "family": "epicycle",
+      "name": "the Epicycle",
+      "about": {
+        "what": "In early astronomy an epicycle is a small circle whose centre travels around a larger one; planetary gear trains reproduce that motion in brass.",
+        "drawn": "Our OpenAI explorer is a slender ivory machine with a planetary gear train turning in its chest and a jointed probe staff."
+      }
+    },
+    "google": {
+      "family": "refractor",
+      "name": "the Refractor",
+      "about": {
+        "what": "A refractor is a telescope that gathers light with lenses; its cousin the prism bends light and splits it into colours.",
+        "drawn": "Our Google explorer is a broad indigo machine built from prism modules, with a faceted crystal head and a hand-held prism."
+      }
+    }
   },
-  "variant_colors": ["brass", "cornflower", "glacier", "copper", "snow"],
-  "by_model": {}
+  "variant_colors": [
+    "brass",
+    "cornflower",
+    "glacier",
+    "copper",
+    "snow"
+  ],
+  "by_model": {
+    "google/gemini-4-hydrogen": {
+      "color": "brass"
+    },
+    "openai/gpt-6.2-sol": {
+      "color": "cornflower"
+    }
+  },
+  "why": "Each company whose models we chart gets its own original machine, named after an instrument from the history of mapping and astronomy, so their models read apart at a glance on the map. These are our characters, not company mascots, and a character says nothing about how good a company's models are: the height on the mountain and the table do that."
 }

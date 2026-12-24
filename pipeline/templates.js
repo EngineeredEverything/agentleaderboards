@@ -8,9 +8,16 @@ const standing = require('./standing');
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const num = n => n == null ? '—' : n.toLocaleString('en-US');
-const usd = n => n == null ? '—' : (n === 0 ? 'free' : '$' + n.toFixed(2));
+// Prices under $1 keep 3 significant digits ($0.0248, $0.175), so cheap models
+// aren't all shown as $0.02; $1 and up keep cents.
+const priceStr = n => {
+  if (n >= 1) return n.toFixed(2);
+  const t = String(+n.toPrecision(3));
+  return (t.split('.')[1] || '').length < 2 ? (+t).toFixed(2) : t;
+};
+const usd = n => n == null ? '—' : (n === 0 ? 'free' : '$' + priceStr(n));
 const day = iso => iso ? String(iso).slice(0, 10) : '—';
-const ctx = n => n == null ? '—' : n >= 1e6 ? (n / 1e6) + 'M' : Math.round(n / 1000) + 'K';
+const ctx = n => n == null ? '—' : n >= 1e6 ? (+(n / 1048576 >= 0.999 && n % 1048576 === 0 ? n / 1048576 : n / 1e6).toFixed(1)).toString().replace(/\.0$/, '') + 'M' : Math.round(n / 1000) + 'K';
 // Same rule as growth.js slug(): a model's page lives at /model/<modelSlug(id)>.html.
 const modelSlug = id => String(id).toLowerCase().replace(/[^a-z0-9.]+/g, '-').replace(/^-|-$/g, '');
 // A model name that opens the model's page, or its details panel on the homepage.
@@ -24,15 +31,32 @@ const VS_NOTE = '“Pts behind #1” (agent boards) is the gap to the leader in 
 const modelLink = m => `<a href="/model/${modelSlug(m.id)}.html" data-model="${esc(m.id)}">${esc(m.name)}</a>`;
 
 const CSS = `
-:root{--bg:#0d1117;--panel:#161b22;--panel2:#1c2330;--border:#2d333b;--text:#e6edf3;--muted:#8b949e;--accent:#f0b429;--accent2:#58a6ff;--good:#3fb950}
-@media (prefers-color-scheme: light){:root{--bg:#f6f8fa;--panel:#ffffff;--panel2:#eef1f4;--border:#d0d7de;--text:#1f2328;--muted:#57606a;--accent:#9a6700;--accent2:#0969da;--good:#1a7f37}}
+/* Brand tokens: the Woven Atlas identity (docs/BRAND.md). Night atlas (navy
+   ink, linen text, copper) by default; linen paper in light mode. Every colour
+   on the site comes from these, so pages stay consistent. */
+:root{--bg:#0e1729;--panel:#152038;--panel2:#1c2944;--border:#2e3d5e;--text:#f2e8d5;--muted:#b7b1a3;--accent:#e2925a;--accent2:#9cbcec;--good:#76c793;--warn:#e8735a;--hl:rgba(226,146,90,.09);
+--serif:'Iowan Old Style','Palatino Linotype',Palatino,'Book Antiqua',Georgia,serif;--sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--mono:ui-monospace,SFMono-Regular,Menlo,monospace;color-scheme:dark}
+@media (prefers-color-scheme: light){:root{--bg:#f4ecdc;--panel:#fbf7ee;--panel2:#efe5d0;--border:#d6c7a6;--text:#1c2940;--muted:#4f5666;--accent:#a3501f;--accent2:#2a4d8a;--good:#276b3f;--warn:#b3371f;--hl:rgba(163,80,31,.07);color-scheme:light}
+body{background-image:url(/art/scene/linen.webp);background-size:256px 256px}}
 *{box-sizing:border-box;margin:0;padding:0}
-body{background:var(--bg);color:var(--text);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{background-color:var(--bg);color:var(--text);font:16px/1.6 var(--sans)}
+h1,h2,h3{font-family:var(--serif);font-weight:700;letter-spacing:-.005em}
+::selection{background:var(--accent);color:var(--bg)}
 a{color:var(--accent2);text-decoration:none}a:hover{text-decoration:underline}
+/* links inside running text are underlined, so they don't rely on colour alone */
+p a:not(.btn),li a:not(.btn),figcaption a,dd a,.card>a:not(.btn),.note a,td.wide>a{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:2px}
+body{overflow-wrap:break-word}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.skip{position:absolute;left:-999px;top:8px;z-index:50;padding:8px 14px;background:var(--panel);border:1px solid var(--accent);border-radius:6px;color:var(--text)}.skip:focus{left:12px}
+.tag.nc{border-color:var(--warn);color:var(--warn)}
+.stalebar{background:var(--panel2);border-bottom:1px solid var(--warn);color:var(--text);font-size:.88rem;padding:8px 0}
+.ow-table{min-width:0}.ow-table td,.ow-table th{white-space:normal}.ow-table td.r{white-space:nowrap}@media(max-width:600px){.ow-table .hide-sm{display:none}.ow-table td,.ow-table th{padding-left:8px;padding-right:8px}}
 .wrap{max-width:1150px;margin:0 auto;padding:0 20px}
 nav{position:sticky;top:0;background:var(--panel);border-bottom:1px solid var(--border);z-index:10}
 nav .wrap{display:flex;align-items:center;gap:22px;padding:13px 20px;flex-wrap:wrap}
-nav .logo{font-weight:700;font-size:1.1rem;color:var(--text)}nav .logo span{color:var(--accent)}
+@media (max-width:600px){nav .wrap{flex-wrap:nowrap;overflow-x:auto;gap:16px;padding:10px 20px;scrollbar-width:none;white-space:nowrap}nav .wrap::-webkit-scrollbar{display:none}nav .logo{flex:none}}
+nav .logo{display:inline-flex;align-items:center;gap:9px;font-family:var(--serif);font-size:1.2rem;color:var(--text)}nav .logo span{color:var(--accent)}nav .logo img{width:30px;height:30px;border-radius:7px;display:block}nav .logo:hover{text-decoration:none}
+nav{border-bottom:2px solid var(--accent)}
 nav a.item{color:var(--muted);font-size:.95rem}nav a.item.on,nav a.item:hover{color:var(--text);text-decoration:none}
 header.hero{padding:52px 0 34px;border-bottom:1px solid var(--border)}
 h1{font-size:2rem;line-height:1.25;margin-bottom:12px}
@@ -53,19 +77,20 @@ tr:last-child td{border-bottom:none}
 td.r,th.r{text-align:right}
 .tag{display:inline-block;padding:1px 8px;border-radius:10px;font-size:.75rem;border:1px solid var(--border);background:var(--panel2);color:var(--muted)}
 .tag.new{border-color:var(--good);color:var(--good)}
+.tag.open{border-color:var(--accent);color:var(--accent)}.lic{color:var(--muted);font-size:.78rem}
 .tag.yes{color:var(--good);border-color:var(--good)}
 .rank{color:var(--muted)}
 .card{border:1px solid var(--border);border-radius:8px;background:var(--panel);padding:16px 18px;margin-top:14px}
 .card.note{border-left:3px solid var(--accent)}
 .card.spot{border:1px solid var(--accent);background:linear-gradient(160deg,var(--panel) 60%,var(--panel2))}
 .card.spot h3{margin-top:0}.card.spot .pill{color:var(--accent);border:1px solid var(--accent);border-radius:12px;padding:1px 10px;font-size:.75rem;vertical-align:middle}
-tr.spotrow td{background:rgba(240,180,41,.06)}
+tr.spotrow td{background:var(--hl)}
 .btn{display:inline-block;margin:10px 12px 0 0;padding:7px 16px;border-radius:7px;border:1px solid var(--accent);color:var(--accent);font-weight:600;font-size:.9rem}
 .btn:hover{text-decoration:none;background:var(--accent);color:var(--bg)}
 .card.aff h3{margin-top:0}
 .aff-badge{display:inline-block;padding:1px 8px;border-radius:10px;font-size:.72rem;font-weight:600;border:1px solid var(--muted);color:var(--muted);vertical-align:middle;margin-left:6px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px;margin-top:14px}
-code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.87em;background:var(--panel2);border-radius:5px}
+code,pre{font-family:var(--mono);font-size:.87em;background:var(--panel2);border-radius:5px}
 code{padding:2px 6px}
 pre{padding:14px;overflow-x:auto;border:1px solid var(--border);margin-top:8px}
 pre code{background:none;padding:0}
@@ -77,14 +102,14 @@ pre code{background:none;padding:0}
 .ctl .out{color:var(--accent);text-transform:none;letter-spacing:0}
 .ctl.chk label{text-transform:none;letter-spacing:0;color:var(--text);font-size:.95rem;font-weight:500}
 .ctl .hint{display:block;color:var(--muted);font-size:.78rem;margin-top:4px}
-.picks{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:16px}
+.picks{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-top:16px}
 .pickcard{border:1px solid var(--border);border-radius:10px;background:var(--panel);padding:16px 18px}
 .pickcard.best{border-color:var(--accent)}.pickcard.value{border-color:var(--good)}
 .pk-tag{font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:700}
 .pickcard.best .pk-tag{color:var(--accent)}.pickcard.value .pk-tag{color:var(--good)}
 .pk-name{font-size:1.15rem;font-weight:700;margin-top:6px}
 .pk-prov{color:var(--muted);font-size:.85rem}
-.pk-price{font-size:1.5rem;font-weight:700;margin-top:10px}.pk-price span{font-size:.78rem;font-weight:400;color:var(--muted)}
+.pk-price{font-size:1.5rem;font-weight:700;margin-top:10px;line-height:1.2}.pk-price span{font-size:.78rem;font-weight:400;color:var(--muted);white-space:nowrap;display:inline-block;margin-left:.3em}
 .pk-bar{height:6px;border-radius:3px;background:var(--panel2);margin-top:10px;overflow:hidden}
 .pk-bar i{display:block;height:100%;background:var(--accent2)}
 .pk-note{font-size:.82rem;color:var(--muted);margin-top:6px}
@@ -106,29 +131,103 @@ footer{margin-top:56px;padding:26px 0 40px;border-top:1px solid var(--border);co
 ul{padding-left:22px}li{margin:4px 0}
 section{margin-top:8px}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
-/* ranking-driven hero scene (pipeline/hero.js) */
+.hero.home{padding:28px 0 30px}
+.hero.home>.wrap{max-width:1320px}
+.intro{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:10px 40px;align-items:start}
+body:has(.hero.home) .wrap{max-width:1320px}
+.intro h1{margin-bottom:8px}.intro .sub{margin:0}
+.intro-r{border:1px solid var(--border);border-radius:10px;background:var(--panel);padding:12px 16px 12px}
+.qp-h{margin:0 0 4px;font-size:.75rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.qp{list-style:none;padding:0;margin:0}.qp li{display:flex;align-items:baseline;gap:10px;margin:3px 0;font-size:.95rem}
+.qp-k{width:64px;flex:none;color:var(--muted);font-size:.85rem}.qp a{flex:1;min-width:0;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.qp-p{color:var(--muted);font-size:.85rem;font-variant-numeric:tabular-nums}
+.intro-r .stamp .nw{white-space:nowrap}.intro-r .stamp{margin-top:8px;padding:0;border:0;background:none;font-size:.78rem}
+@media (max-width:900px){.intro{grid-template-columns:minmax(0,1fr)}.intro-r{max-width:560px}}
+@media (max-width:600px){.hero.home{padding:18px 0 22px}.intro-r{border:0;background:none;padding:0}.qp-h,.qp{display:none}.intro-r .stamp{margin-top:0}}
+/* ranking-driven hero (pipeline/hero.js): a printed poster in a fixed palette
+   (paper #f2e8d5, ink #1c2940, muted #4f5666 at 6.0:1) in both themes. The
+   illustration is SVG; the standings and the answers are HTML beside / below. */
 .climb-fig{margin:22px 0 0}
-.climb{display:block;width:100%;height:auto;border:1px solid var(--border);border-radius:4px;filter:brightness(.94)}
-@media (prefers-color-scheme: light){.climb{filter:none}}
+.ah-poster{position:relative;background-color:#f2e8d5;background-size:256px 256px;color:#1c2940;border:1.6px solid #1c2940;border-radius:5px;padding:12px 16px 10px}
+.ah-poster::before{content:"";position:absolute;inset:4px;border:.8px dashed #1c2940;border-radius:3px;pointer-events:none}
+.ah-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(360px,440px);gap:4px 22px;align-items:start}
+.climb{display:block;width:100%;height:auto}
+.ah-art{position:relative}
+.ah-tip{position:absolute;z-index:2;pointer-events:none;background:#1c2940;color:#f2e8d5;font:600 13.5px/1.25 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:5px 9px;border-radius:5px;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.ah-tip[hidden]{display:none}
 .climb-narrow{display:none}
+.ah-side{padding:10px 2px 4px;min-width:0}
+.ah-table{width:100%;min-width:0;border-collapse:collapse;table-layout:fixed;font-size:15.5px;line-height:1.3;color:#141e30}
+.ah-table caption{text-align:left;font-size:12.5px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#1c2940;padding:0 0 6px}
+.ah-table th,.ah-table td{padding:6px 5px;border:0;border-bottom:1px solid #c4b48f;background:none;position:static;color:#141e30;font-size:inherit;letter-spacing:0;text-transform:none;white-space:nowrap;text-align:left;vertical-align:middle}
+.ah-table thead th{font-size:13px;font-weight:800;color:#1c2940;vertical-align:bottom;white-space:normal;line-height:1.2;border-bottom:1.5px solid #1c2940}
+.ah-table .ah-u{display:block;font-weight:500;font-size:11.5px;line-height:1.25;margin-top:2px;color:#3d4556}
+.ah-table abbr{text-decoration:none}
+.ah-table .n{text-align:right;font-variant-numeric:tabular-nums}
+.ah-table .ah-rk{color:#3d4556;font-variant-numeric:tabular-nums;padding-left:2px}
+.ah-table .c-rk{width:24px}.ah-table .c-gap{width:84px}.ah-table .c-mv{width:54px}.ah-table .c-pr{width:76px}
+.ah-table td.n{font-weight:600}
+.ah-table tbody th{font-weight:600;white-space:normal}
+.ah-table tbody tr{position:relative}
+.ah-table tbody tr:hover{background:rgba(28,41,64,.06)}
+.ah-table tbody a{color:#1c2940}
+.ah-table tbody a::after{content:"";position:absolute;inset:0}
+.ah-table tbody a:focus{outline:none}
+.ah-table tbody a:focus-visible::after{outline:2.5px solid #d4442b;outline-offset:-2px;border-radius:3px}
+.ah-mark{display:inline-block;width:3px;height:14px;border-radius:2px;vertical-align:-2px;margin-right:5px}
+.ah-sw{display:inline-block;width:16px;height:7px;vertical-align:1px;margin-right:6px}
+.ah-tag{font-size:11px;font-weight:800;letter-spacing:.06em;color:#b3371f;margin-left:4px;white-space:nowrap}
+.ah-tag.ah-val{color:#276b3f}
+.ah-up{color:#1f5c34;font-weight:800}.ah-dn{color:#9e2f1a;font-weight:800}.ah-mv{color:#3d4556}
+.ah-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}.ah-tabs a{padding:4px 14px;border:1px solid var(--border);border-radius:16px;color:var(--muted);font-size:.9rem;text-decoration:none}.ah-tabs a:hover{color:var(--text);border-color:var(--accent)}.ah-tabs a[aria-current]{color:var(--bg);background:var(--accent);border-color:var(--accent)}.climb-fig[aria-busy]{opacity:.7}
+.ah-replay{font:inherit;font-size:.85em;color:var(--accent2);background:none;border:1px solid var(--border);border-radius:12px;padding:1px 10px;margin-right:8px;cursor:pointer}.ah-replay:hover{border-color:var(--accent)}
+.ah-weave{display:block;width:100%;height:auto;margin-top:4px}.ah-weave .rb{transition:opacity .2s;cursor:pointer}.ah-weave.hl .rb{opacity:.15}.ah-weave.hl .rb.on{opacity:1}@media (max-width:900px){svg.ah-weave.climb-wide{display:none}}@media (min-width:901px){svg.ah-weave.climb-narrow{display:none}}
+.ah-time{display:flex;align-items:center;gap:10px;margin:6px 4px 0;font-size:.85em}.ah-time[hidden]{display:none}.ah-tplay{font:inherit;font-weight:600;color:#1c2940;background:#f7f0e1;border:1px solid #1c2940;border-radius:12px;padding:1px 12px;cursor:pointer;min-width:4.2em}.ah-tplay:hover{background:#1c2940;color:#f7f0e1}.ah-trange{flex:1;min-width:0;accent-color:var(--accent)}.ah-tday{min-width:4.5em;text-align:right;font-variant-numeric:tabular-nums;color:#1c2940;font-weight:600}.climb-fig details.ah-how{margin-top:4px}.climb-fig details.ah-how summary{cursor:pointer;color:var(--accent2)}
+.ah-key{display:flex;flex-wrap:wrap;gap:2px 14px;margin:10px 0 0;font-size:13px;color:#2b3447}
+.ah-key i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
+.ah-ex[open]{flex-basis:100%}.ah-ex summary{cursor:pointer;list-style:none;text-decoration:underline dotted #4f5666;text-underline-offset:3px}.ah-ex summary::-webkit-details-marker{display:none}
+.ah-ex summary::after{content:" ⓘ";font-size:11px;color:#4f5666}.ah-ex[open] summary{color:#1c2940;font-weight:700}
+.ah-ex summary:focus-visible{outline:2px solid #d4442b;outline-offset:2px;border-radius:2px}
+.ah-exnote{margin:6px 0 4px;padding:8px 10px;border-left:3px solid #a3501f;background:rgba(255,255,255,.45);font-size:13px;line-height:1.45;color:#1c2940}
+.ah-explain{margin:6px 0 0;font-size:13.5px;line-height:1.45;color:#2b3447}
+.ah-facts{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px 18px;margin:6px 2px 2px;padding:9px 0 2px;border-top:1px solid #1c2940}
+.ah-facts dt{font-size:11.5px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#3d4556}
+.ah-facts dd{margin:2px 0 0;font-size:14.5px;font-weight:600;color:#141e30;line-height:1.35;font-variant-numeric:tabular-nums}
 .climb-fig figcaption{max-width:80ch}
-/* The wide poster is 1200 units across: below ~900 px its text drops under 9 px,
-   so tablets get the narrow poster too, capped so it never reads oversized. */
-@media (max-width:900px){.climb-wide{display:none}.climb-narrow{display:block;max-width:480px;margin:0 auto}}
+/* Below ~900 px the wide art's text gets too small: the narrow art, with the
+   table directly under it. */
+@media (max-width:900px){.climb-wide{display:none}.climb-narrow{display:block;max-width:480px;margin:0 auto}.ah-grid{grid-template-columns:minmax(0,1fr)}.ah-side{max-width:560px;margin:0 auto;width:100%}.ah-facts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* The price unit's ratio is in the explainer line; kept for screen readers. */
+.ah-u2{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+@media (max-width:480px){.ah-poster{padding:8px 10px 8px}.ah-table{font-size:13.5px}.ah-table th,.ah-table td{padding:7px 4px}.ah-table .c-rk{width:22px}.ah-table .c-gap{width:70px}.ah-table .c-mv{width:46px}.ah-table .c-pr{width:60px}}
 `;
 
-const SORT_JS = `document.querySelectorAll('th.sort').forEach(function(th){th.addEventListener('click',function(){
+const SORT_JS = `document.querySelectorAll('th.sort').forEach(function(th){th.tabIndex=0;th.title='Sort by this column';th.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();th.click();}});th.addEventListener('click',function(){
 var t=th.closest('table'),tb=t.tBodies[0],i=Array.prototype.indexOf.call(th.parentNode.children,th);
-var asc=th.dataset.asc!=='1';th.dataset.asc=asc?'1':'0';
+var asc=th.dataset.asc!=='1';th.dataset.asc=asc?'1':'0';th.parentNode.querySelectorAll('th.sort').forEach(function(o){o.removeAttribute('aria-sort')});th.setAttribute('aria-sort',asc?'ascending':'descending');
 Array.prototype.slice.call(tb.rows).sort(function(a,b){
 var x=a.cells[i].dataset.v??a.cells[i].textContent,y=b.cells[i].dataset.v??b.cells[i].textContent;
 var nx=parseFloat(x),ny=parseFloat(y);
 var c=(!isNaN(nx)&&!isNaN(ny))?nx-ny:String(x).localeCompare(String(y));
 return asc?c:-c;}).forEach(function(r){tb.appendChild(r);});});});`;
 
+// Methodology promises stale-but-labelled data: when a source hasn't answered for
+// more than 48 hours (the same rule as /api/v1/status.json), every page says so.
+function staleBar(d) {
+  if (!d?.sources || !d.generated_at) return '';
+  const g = Date.parse(d.generated_at);
+  const old = [['openrouter', 'Prices and the model list'], ['lmarena', 'Arena scores']].map(([k, label]) => {
+    const at = d.sources[k]?.retrieved_at;
+    if (!at) return null;
+    const h = (g - Date.parse(at)) / 36e5;
+    return h > 48 ? `${label} were last fetched on ${day(at)}, ${Math.floor(h / 24)} days ago` : null;
+  }).filter(Boolean);
+  return old.length ? `<div class="stalebar" role="status"><div class="wrap">${esc(old.join('. '))}. Until the source answers again, the site shows the last data it received.</div></div>` : '';
+}
+
 function layout(title, desc, active, body, data, canonicalPath, extraHead = '') {
   const nav = [
     ['index.html', 'Models', 'models'],
+    ['ask.html', 'Ask', 'ask'],
     ['router.html', 'Which model?', 'router'],
     ['frameworks.html', 'Agent Frameworks', 'frameworks'],
     ['methodology.html', 'Methodology', 'methodology'],
@@ -139,6 +238,8 @@ function layout(title, desc, active, body, data, canonicalPath, extraHead = '') 
   // into the section's main page and never index them.
   const canonical = canonicalPath ?? { models: '', router: 'router.html', frameworks: 'frameworks.html', methodology: 'methodology.html', api: 'api.html', conflicts: 'conflicts.html' }[active];
   const url = `https://agentleaderboards.com/${canonical ?? ''}`;
+  // Code blocks scroll sideways on phones, so they must take keyboard focus.
+  body = body.replace(/<pre>/g, '<pre tabindex="0">');
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -146,7 +247,9 @@ function layout(title, desc, active, body, data, canonicalPath, extraHead = '') 
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(desc)}">
-<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="canonical" href="${esc(url)}">
 <link rel="alternate" type="text/markdown" href="https://agentleaderboards.com/leaderboard.md">
 <meta property="og:title" content="${esc(title)}">
@@ -162,21 +265,23 @@ function layout(title, desc, active, body, data, canonicalPath, extraHead = '') 
 <meta name="twitter:image" content="https://agentleaderboards.com/og.png">
 <meta name="twitter:title" content="${esc(title)}">
 <meta name="twitter:description" content="${esc(desc)}">${extraHead}
+<meta name="theme-color" content="#0e1729">
 <meta name="robots" content="index,follow,max-snippet:-1,max-image-preview:large">
 <style>${CSS}</style>
 </head>
 <body>
-<nav><div class="wrap"><a class="logo" href="/">🏆 Agent<span>Leaderboards</span></a>${nav}<a class="item" href="/llms.txt">llms.txt</a></div></nav>
-<main id="main">
+<a class="skip" href="#main">Skip to content</a>
+<nav><div class="wrap"><a class="logo" href="/"><img src="/icon-192.png" alt="" width="30" height="30"><b>Agent<span>Leaderboards</span></b></a>${nav}<a class="item" href="/llms.txt">llms.txt</a></div></nav>
+<main id="main">${staleBar(data)}
 ${body}
 </main>
 <footer><div class="wrap">
 <p>AgentLeaderboards — live, source-linked standings for AI models and agent frameworks. Data refreshed daily; generated ${esc(day(data.generated_at))} UTC.</p>
-<p style="margin-top:6px"><a href="/compare/">Compare models and agents</a> · <a href="/changes.html">What moved this week</a> · <a href="/badges.html">Rank badges</a> · <a href="/embed.html">Embed a leaderboard</a></p>
+<p style="margin-top:6px"><a href="/compare/">Compare models and agents</a> · <a href="/best-open-weight-models.html">Best open-weight models</a> · <a href="/changes.html">What moved this week</a> · <a href="/badges.html">Rank badges</a> · <a href="/embed.html">Embed a leaderboard</a> · <a href="/tutorials/">Tutorials</a></p>
 <p style="margin-top:6px">Machine-readable: <a href="/api/v1/index.json">JSON API</a> · <a href="/llms.txt">llms.txt</a> · <a href="/leaderboard.md">leaderboard.md</a> · <a href="/.well-known/agent.json">agent.json</a>. Free with attribution.</p>
 <p style="margin-top:6px">Disclosure: <a href="https://gcrab.com">gcrab</a>, listed on the frameworks page, is built by this site's operators, and links marked Affiliate earn us a commission. Neither affects any ranking — see our <a href="/conflicts.html">conflicts of interest</a> page for both and every source's known bias. Free to reuse with attribution.</p>
 </div></footer>
-<script>${SORT_JS}</script>
+<script>${SORT_JS}</script>${active === 'ask' ? '' : '\n<script src="/js/ask-bubble.js" defer></script>'}
 </body>
 </html>`;
 }
@@ -221,7 +326,7 @@ const ROUTER_JS = `
 (function(){
 var D=window.__ROUTE__,M=D.models,T=D.tasks;
 var $=function(id){return document.getElementById(id)};
-var fmtP=function(v){return v==null?'—':(v===0?'free':'$'+(v<1?v.toFixed(3):v.toFixed(2)))};
+var fmtP=function(v){if(v==null)return '—';if(v===0)return 'free';if(v>=1)return '$'+v.toFixed(2);var t=String(+v.toPrecision(3));return '$'+((t.split('.')[1]||'').length<2?(+t).toFixed(2):t)};
 var fmtC=function(n){return n==null?'—':n>=1e6?(n/1e6)+'M':Math.round(n/1000)+'K'};
 function render(){
   var key=$('r-task').value,t=T[key];if(!t)return;
@@ -321,6 +426,7 @@ function routerPage(d, routes) {
 <header class="hero"><div class="wrap">
 <h1>Which model should I use?</h1>
 <p class="sub">Pick the job, set what you're willing to pay, and see what the measured data says. Capability comes from human preference votes on that specific kind of work; price is live API pricing. Nothing here is a blended "intelligence score" we invented.</p>
+<p class="sub" style="margin-top:8px">Rather ask in plain words? <a href="/ask.html">Ask which model to use</a>.</p>
 </div></header>
 <div class="wrap">
 
@@ -433,18 +539,33 @@ function answerCards(d) {
 <div class="answers">${out}</div></section>` : '';
 }
 
-function indexPage(d, heroHtml = '') {
-  const or = d.sources.openrouter, sw = d.sources.swebench, lm = d.sources.lmarena;
-  const newRows = d.new_releases.map(m => `
-<tr><td class="wide"><b>${modelLink(m)}</b></td><td>${esc(m.provider_name)}</td><td data-v="${m.released}">${m.released} <span class="tag new">new</span></td><td class="r">${ctx(m.context_length)}</td><td class="r" data-v="${m.price_input_per_mtok ?? ''}">${usd(m.price_input_per_mtok)}</td><td class="r" data-v="${m.price_output_per_mtok ?? ''}">${usd(m.price_output_per_mtok)}</td></tr>`).join('');
+/** Top-right of the homepage: today's three straight answers, one line each, and when they were updated. */
+function quickPicks(d) {
+  const rows = [['coding', 'Coding'], ['agentic', 'Agents'], ['general', 'All-round']].map(([t, h]) => {
+    const b = d.routes?.[t]?.picks?.best_capability;
+    return b ? `<li><span class="qp-k">${h}</span><a href="/best-model-for-${t}.html">${esc(b.name)}</a><span class="qp-p">${usd(b.blended_per_mtok)}/1M</span></li>` : '';
+  }).join('');
+  return `<aside class="intro-r" aria-label="Today's top picks">
+<p class="qp-h">Top pick today</p>
+<ul class="qp">${rows}</ul>
+<p class="stamp">Auto-refreshed daily · last update <b class="nw">${esc(d.generated_at.slice(0, 16).replace('T', ' '))} UTC</b></p>
+</aside>`;
+}
 
-  const modelRows = d.models.map(m => {
-    const cod = m.capability?.coding, gen = m.capability?.general, aa = m.artificial_analysis;
-    const scored = cod || gen || aa;
-    return `
-<tr data-search="${esc((m.name + ' ' + m.id + ' ' + m.provider_name).toLowerCase())}" data-tools="${m.tool_calling ? 1 : 0}" data-scored="${scored ? 1 : 0}" data-cheap="${(m.price_blended_per_mtok ?? 99) <= 1 ? 1 : 0}">
-<td class="wide"><b>${esc(m.name)}</b><br><code>${esc(m.id)}</code></td>
+
+/** One row of the models table (homepage shortlist and /models.html). */
+function modelRow(m) {
+  const cod = m.capability?.coding, gen = m.capability?.general, aa = m.artificial_analysis;
+  const scored = cod || gen || aa;
+  const w = m.weights;
+  const weights = m.open_weight
+    ? `<span class="tag open"${w?.licence ? ` title="Licence: ${esc(w.licence_name || w.licence)}"` : ''}>open</span>${w?.licence ? ` <span class="lic">${esc(w.licence === 'other' ? 'own licence' : (w.licence_name || w.licence))}</span>` : ''}${w?.non_commercial ? ' <span class="tag nc" title="The licence does not allow commercial use">non-commercial</span>' : ''}`
+    : '<span class="tag">API only</span>';
+  return `
+<tr data-search="${esc((m.name + ' ' + m.id + ' ' + m.provider_name + (m.open_weight ? ' open weights open-weight' : '')).toLowerCase())}" data-tools="${m.tool_calling ? 1 : 0}" data-scored="${scored ? 1 : 0}" data-cheap="${(m.price_blended_per_mtok ?? 99) <= 1 ? 1 : 0}" data-open="${m.open_weight ? 1 : 0}" data-closed="${m.open_weight ? 0 : 1}">
+<td class="wide"><b><a href="/model/${modelSlug(m.id)}.html">${esc(m.name)}</a></b><br><code>${esc(m.id)}</code></td>
 <td>${esc(m.provider_name)}</td>
+<td data-v="${m.open_weight ? 1 : 0}">${weights}</td>
 <td class="r" data-v="${gen?.score ?? -1}">${gen ? Math.round(gen.score) : '<span class="tag">—</span>'}</td>
 <td class="r" data-v="${cod?.score ?? -1}">${cod ? Math.round(cod.score) : '<span class="tag">—</span>'}</td>
 <td class="r" data-v="${aa?.intelligence_index ?? -1}">${aa?.intelligence_index != null ? aa.intelligence_index : '<span class="tag">—</span>'}</td>
@@ -453,20 +574,124 @@ function indexPage(d, heroHtml = '') {
 <td data-v="${m.tool_calling ? 1 : 0}">${m.tool_calling ? '<span class="tag yes">tools</span>' : '<span class="tag">—</span>'}</td>
 <td data-v="${m.released}">${m.released}</td>
 </tr>`;
+}
+
+/** Homepage shortlist: the 30 newest models that have any published score. */
+const homeModelList = d => d.models.filter(m => m.capability?.coding || m.capability?.general || m.artificial_analysis).slice(0, 12);
+
+const MODEL_HEAD = '<tr><th class="sort">Model</th><th class="sort">Provider</th><th class="sort">Weights</th><th class="r sort">General</th><th class="r sort">Coding</th><th class="r sort">AA</th><th class="r sort">$/1M</th><th class="r sort">Context</th><th class="sort">Tools</th><th class="sort">Released</th></tr>';
+
+const FILTERS = (open) => `<div class="filterbar">
+  <input type="search" id="m-filter" placeholder="Filter by model, provider, or id…" aria-label="Filter models">
+  ${open ? '<button class="pillbtn" data-f="open" aria-pressed="false">Open weights</button>\n  <button class="pillbtn" data-f="closed" aria-pressed="false">API only</button>' : ''}
+  <button class="pillbtn" data-f="tools" aria-pressed="false">Tool calling</button>
+  <button class="pillbtn" data-f="scored" aria-pressed="false">Has capability score</button>
+  <button class="pillbtn" data-f="cheap" aria-pressed="false">Under $1 / 1M</button>
+</div>`;
+
+const WEIGHTS_NOTE = '<b>Weights:</b> <span class="tag open">open</span> means the model\'s weights are published (on Hugging Face) so you can download and run it yourself, under the licence shown; <span class="tag">API only</span> means you can only use it through a provider\'s API. Prices are always the hosted API price from OpenRouter. Running open weights yourself costs whatever your hardware costs, so we don\'t invent a number for it.';
+
+function modelsPage(d) {
+  const or = d.sources.openrouter, lm = d.sources.lmarena;
+  const nOpen = d.models.filter(m => m.open_weight).length;
+  const body = `
+<header class="hero"><div class="wrap">
+<h1>All AI models</h1>
+<p class="answer">Every text model in the OpenRouter catalog: ${d.models.length} models from ${new Set(d.models.map(m => m.provider)).size} providers, ${nOpen} of them with open weights.</p>
+<p class="sub">${WEIGHTS_NOTE}</p>
+<p class="sub"><a href="/best-open-weight-models.html"><b>Best open-weight model for each task →</b></a></p>
+</div></header>
+<div class="wrap">
+<section><h2>Models <span id="m-count">${d.models.length}</span></h2>
+<p class="sub"><b>General</b> and <b>Coding</b> are Arena Elo (human preference votes). <b>AA</b> is the Artificial Analysis Intelligence Index, a separate benchmark composite. Blank means no published score, never an estimate. Price is blended (input×3 + output×1) ÷ 4 per million tokens. Click any header to sort.</p>
+${FILTERS(true)}
+<div class="tablewrap"><table><thead>${MODEL_HEAD}</thead><tbody id="m-body">${d.models.map(modelRow).join('')}</tbody></table></div>
+<p class="src">Catalog, prices and the open-weight flag: <a href="${esc(or.url)}">${esc(or.label)}</a>, retrieved ${esc(day(or.retrieved_at))}. Licences: each model's Hugging Face card. Elo: <a href="${esc(lm?.url ?? '#')}">Arena leaderboard dataset</a>. Machine-readable: <a href="/api/v1/models.json">/api/v1/models.json</a> (fields <code>open_weight</code>, <code>weights.licence</code>) and <a href="/api/v1/models.csv">models.csv</a>.</p></section>
+</div>
+<script>${TABLE_FILTER_JS}</script>`;
+  return layout(`All ${d.models.length} AI models, open-weight and API, compared — AgentLeaderboards`,
+    `Every text AI model we track: ${d.models.length} models, ${nOpen} with open weights. Filter by open weights, tool calling, price and score. Updated daily.`,
+    'models', body, d, 'models.html');
+}
+
+/** One page answering "best open-weight model for X", across every task board. */
+function openWeightPage(d) {
+  const byId = new Map(d.models.map(m => [m.id, m]));
+  const rows = Object.values(d.routes ?? {}).map(r => {
+    const p = r.picks.best_open_weight;
+    if (!p) return `<tr><td><a href="/best-model-for-${esc(r.task)}.html">${esc(r.label)}</a></td><td colspan="5" class="muted">No open-weight model has a published score on this board yet.</td></tr>`;
+    const m = byId.get(p.id) || p;
+    const rank = r.models.findIndex(x => x.id === p.id) + 1;
+    const w = m.weights || {};
+    const lic = w.licence ? (w.licence === 'other' ? "maker's own" : (w.licence_name || w.licence)) : 'see model card';
+    return `<tr><td><a href="/best-model-for-${esc(r.task)}.html">${esc(r.label)}</a></td>
+<td><b>${modelLink(m)}</b><br><span class="muted">${esc(p.provider)}</span></td>
+<td class="r hide-sm" data-v="${rank}">#${rank} <span class="rank">of ${r.model_count}</span></td>
+<td class="r">${p.id === r.picks.best_capability.id ? 'leader' : esc(standing.short(p, r, false))}</td>
+<td class="r" data-v="${p.blended_per_mtok}">${usd(p.blended_per_mtok)}</td>
+<td class="hide-sm">${esc(lic)}${w.non_commercial ? ' <span class="tag nc">non-commercial</span>' : ''}</td></tr>`;
   }).join('');
+  const n = d.models.filter(m => m.open_weight).length;
+  const body = `
+<header class="hero"><div class="wrap">
+<h1>Best open-weight AI models, by task</h1>
+<p class="answer">The highest-scoring model you can download and run yourself, for each of our ${Object.keys(d.routes ?? {}).length} task boards. ${n} of the ${d.models.length} models we track publish their weights.</p>
+<p class="sub">${WEIGHTS_NOTE}</p>
+<p class="stamp">Scores from Arena, published ${esc(Object.values(d.routes ?? {})[0]?.capability_metric.published ?? day(d.generated_at))} · prices retrieved ${esc(day(d.sources.openrouter.retrieved_at))}</p>
+</div></header>
+<div class="wrap">
+<section><h2>Top open-weight pick on each board</h2>
+<p class="sub">“vs leader” compares it with the best model of any kind on that board: on agent boards, points of Arena's agent score behind the leader; on the other boards, its chance of winning a head-to-head vote against the leader (50% is even odds). The price is the hosted API price; running it yourself costs whatever your hardware costs.</p>
+<div class="tablewrap"><table class="ow-table"><thead><tr><th class="sort">Task</th><th>Best open-weight model</th><th class="r sort hide-sm">Rank</th><th class="r">vs leader</th><th class="r sort">$/1M</th><th class="hide-sm">Licence</th></tr></thead><tbody>${rows}</tbody></table></div>
+<p class="src">Read a licence before you use a model commercially: “maker's own” means the model card links the maker's terms. Every open-weight model, with filters: <a href="/models.html">all models</a>. As JSON: <code>picks.best_open_weight</code> in each <a href="/api/v1/route/all.json">/api/v1/route/*.json</a>.</p></section>
+</div>`;
+  return layout('Best open-weight AI models by task, ranked daily — AgentLeaderboards',
+    `The best open-source (open-weight) AI model for coding, agents, writing, math and ${Math.max(0, Object.keys(d.routes ?? {}).length - 4)} more tasks, with licence and price. Updated daily from Arena scores.`,
+    'models', body, d, 'best-open-weight-models.html',
+    breadcrumbLd([['AgentLeaderboards', ''], ['All models', 'models.html'], ['Best open-weight models', 'best-open-weight-models.html']]));
+}
+
+/** The page served for a missing address (nginx error_page 404). Never indexed. */
+function notFoundPage(d) {
+  const boards = Object.values(d.routes ?? {}).slice(0, 6).map(r => `<li><a href="/best-model-for-${esc(r.task)}.html">Best model for ${esc(r.label.toLowerCase())}</a></li>`).join('');
+  const body = `
+<header class="hero"><div class="wrap">
+<h1>That page isn't here</h1>
+<p class="answer">The address may be old, or the model may have left the catalog. Everything we track is still one click away.</p>
+</div></header>
+<div class="wrap"><section><div class="grid">
+<div class="card"><h2 style="margin-top:0;font-size:1.1rem">Find a model</h2><ul><li><a href="/models.html">All ${d.models.length} models</a></li><li><a href="/best-open-weight-models.html">Best open-weight models</a></li><li><a href="/ask.html">Ask a question</a></li></ul></div>
+<div class="card"><h2 style="margin-top:0;font-size:1.1rem">Task boards</h2><ul>${boards}<li><a href="/router.html">All task boards</a></li></ul></div>
+<div class="card"><h2 style="margin-top:0;font-size:1.1rem">For agents and bots</h2><ul><li><a href="/llms.txt">llms.txt</a></li><li><a href="/api/v1/index.json">JSON API index</a></li><li><a href="/sitemap.xml">Sitemap</a></li></ul></div>
+</div></section></div>`;
+  return layout('Page not found — AgentLeaderboards', 'This page is not on AgentLeaderboards.', '', body, d, '404.html')
+    .replace(/<link rel="canonical"[^>]*>/, '<meta name="robots" content="noindex">');
+}
+
+function indexPage(d, heroHtml = '') {
+  const or = d.sources.openrouter, sw = d.sources.swebench, lm = d.sources.lmarena;
+  const newRows = d.new_releases.map(m => `
+<tr><td class="wide"><b>${modelLink(m)}</b></td><td>${esc(m.provider_name)}</td><td data-v="${m.released}">${m.released} <span class="tag new">new</span></td><td class="r">${ctx(m.context_length)}</td><td class="r" data-v="${m.price_input_per_mtok ?? ''}">${usd(m.price_input_per_mtok)}</td><td class="r" data-v="${m.price_output_per_mtok ?? ''}">${usd(m.price_output_per_mtok)}</td></tr>`).join('');
+
+  const homeModels = homeModelList(d);
+  const modelRows = homeModels.map(modelRow).join('');
   const nVaries = d.models.filter(m => m.price_varies_by_schedule).length;
 
-  const swTop = (d.swebench['Verified']?.top ?? []).slice(0, 10).map((r, i) => `
+  const swTop = (d.swebench['Verified']?.top ?? []).slice(0, 5).map((r, i) => `
 <tr><td class="rank">${i + 1}</td><td class="wide">${esc(r.name)}</td><td class="r">${r.resolved_pct}%</td><td>${esc(r.date ?? '—')}</td>
 <td>${r.checked ? '<span class="tag yes">checked</span>' : '<span class="tag">self-reported</span>'}</td></tr>`).join('');
   const swStale = d.sources.swebench.board_stale_days;
   const swVer = d.swebench['Verified']?.verification;
 
   const body = `
-<header class="hero"><div class="wrap">
+<header class="hero home"><div class="wrap">
+<div class="intro">
+<div class="intro-l">
 <h1>Which AI model or agent should you use?</h1>
-<p class="sub">Live standings for ${d.counts.models} frontier models and ${d.counts.frameworks} agent frameworks — capability measured on the kind of work you're actually doing, priced against what it costs per million tokens. Every number links to its public source, and anything we can't source is left blank instead of estimated.</p>
-<p class="stamp">Auto-refreshed daily · last update <b>${esc(d.generated_at.slice(0, 16).replace('T', ' '))} UTC</b></p>
+<p class="sub">Live standings for ${d.counts.models} AI models, open-weight and API, and ${d.counts.frameworks} agent frameworks, measured on the kind of work you're doing and priced per million tokens. Every number links to its public source; anything we can't source is left blank.</p>
+</div>
+${quickPicks(d)}
+</div>
 ${heroHtml}
 </div></header>
 <div class="wrap">
@@ -477,15 +702,11 @@ ${d.new_releases.length ? `<section><h2>New releases <span class="tag">last 3 we
 <div class="tablewrap"><table><thead><tr><th>Model</th><th>Provider</th><th class="sort">Released</th><th class="r">Context</th><th class="r">Input /1M</th><th class="r">Output /1M</th></tr></thead><tbody>${newRows}</tbody></table></div>
 <p class="src">Source: <a href="${esc(or.url)}">${esc(or.label)}</a> · retrieved ${esc(day(or.retrieved_at))}</p></section>` : ''}
 
-<section><h2>All tracked models <span id="m-count">${d.models.length}</span></h2>
+<section><h2>Recently released models with scores <span class="tag"><span id="m-count">${homeModels.length}</span> shown</span></h2>
 <p class="sub"><b>General</b> and <b>Coding</b> are Arena Elo for that category — human preference votes, higher is better. <b>AA</b> is the Artificial Analysis Intelligence Index, a benchmark-based composite on a different scale; it's shown beside the Elo columns as an independent cross-check, never blended with them. Blank means no published score, never an estimate. Price is blended (input×3 + output×1) ÷ 4 per million tokens${nVaries ? `; ${nVaries} models tagged <span class="tag">varies</span> are priced differently by UTC day or hour, and the full schedule is in the API` : ''}. Click any header to sort.</p>
-<div class="filterbar">
-  <input type="search" id="m-filter" placeholder="Filter by model, provider, or id…" aria-label="Filter models">
-  <button class="pillbtn" data-f="tools" aria-pressed="false">Tool calling</button>
-  <button class="pillbtn" data-f="scored" aria-pressed="false">Has capability score</button>
-  <button class="pillbtn" data-f="cheap" aria-pressed="false">Under $1 / 1M</button>
-</div>
-<div class="tablewrap"><table><thead><tr><th class="sort">Model</th><th class="sort">Provider</th><th class="r sort">General</th><th class="r sort">Coding</th><th class="r sort">AA</th><th class="r sort">$/1M</th><th class="r sort">Context</th><th class="sort">Tools</th><th class="sort">Released</th></tr></thead><tbody id="m-body">${modelRows}</tbody></table></div>
+${FILTERS(false)}
+<div class="tablewrap"><table><thead>${MODEL_HEAD}</thead><tbody id="m-body">${modelRows}</tbody></table></div>
+<p class="sub" style="margin-top:10px"><a href="/models.html"><b>See all ${d.models.length} models →</b></a> including ${d.models.filter(m => m.open_weight).length} with open weights, with filters for open weights, tools and price. · <a href="/best-open-weight-models.html">best open-weight model for each task</a></p>
 <p class="src">Pricing: <a href="${esc(or.url)}">${esc(or.label)}</a>, retrieved ${esc(day(or.retrieved_at))}. Elo capability: <a href="${esc(lm?.url ?? '#')}">Arena leaderboard dataset</a> (CC-BY-4.0)${lm ? `, retrieved ${esc(day(lm.retrieved_at))}` : ''}${d.sources.artificial_analysis ? `. AA index: <a href="https://artificialanalysis.ai/">Artificial Analysis</a>, republished in the OpenRouter catalog` : ''}.</p></section>
 
 <section><h2>Top agent harnesses on SWE-bench Verified</h2>
@@ -500,7 +721,7 @@ ${affiliateBox()}
 <div class="card">This whole site is machine-readable with no key and open CORS. Ask it a question directly: <code>GET /api/v1/route/coding.json</code> returns the ranked capability-vs-cost table for that task. Also <a href="/llms.txt">/llms.txt</a>, <a href="/leaderboard.md">/leaderboard.md</a>, and <a href="/api/v1/index.json">the full API index</a>. See <a href="/api.html">API &amp; Bots</a>.</div></section>
 </div>
 <script>${TABLE_FILTER_JS}</script>`;
-  return layout('AgentLeaderboards — Which AI Model or Agent Should You Use?', `Live capability-vs-cost rankings for ${d.counts.models} AI models and ${d.counts.frameworks} agent frameworks. Source-linked, refreshed daily, free JSON API for bots.`, 'models', body, d, '', siteLd(d));
+  return layout('AgentLeaderboards — Which AI Model or Agent Should You Use?', `Live capability-vs-cost rankings for ${d.counts.models} AI models and ${d.counts.frameworks} agent frameworks. Source-linked, refreshed daily, free JSON API for bots.`, 'models', body, d, '', siteLd(d) + '\n<link rel="alternate" type="application/json" href="https://agentleaderboards.com/api/v1/hero.json" title="Homepage standings, headline and answers as JSON">');
 }
 
 function frameworksPage(d) {
@@ -556,10 +777,11 @@ ${affiliateBox()}
  * of the same measured data, not a rewritten opinion piece.
  */
 function taskPage(d, r) {
-  const b = r.picks.best_capability, v = r.picks.best_value, bud = r.picks.budget, ag = r.picks.best_for_agents;
+  const openIds = new Set(d.models.filter(x => x.open_weight).map(x => x.id));
+  const b = r.picks.best_capability, v = r.picks.best_value, bud = r.picks.budget, ag = r.picks.best_for_agents, ow = r.picks.best_open_weight;
   const rows = r.models.slice(0, 25).map((m, i) => `
 <tr${r.pareto_frontier.includes(m.id) ? ' class="spotrow"' : ''}><td class="rank">${i + 1}</td>
-<td class="wide"><b>${esc(m.name)}</b><br><code>${esc(m.id)}</code></td><td>${esc(m.provider)}</td>
+<td class="wide"><b>${esc(m.name)}</b>${openIds.has(m.id) ? ' <span class="tag open" title="Open weights: downloadable and self-hostable">open</span>' : ''}<br><code>${esc(m.id)}</code></td><td>${esc(m.provider)}</td>
 <td class="r">${m.capability.score > 100 ? Math.round(m.capability.score) : m.capability.score.toFixed(4)}</td>
 <td class="r" data-v="${vsSort(m, r)}">${esc(vsLeader(m, r, i))}</td>
 <td class="r">${usd(m.price.blended_per_mtok)}</td><td class="r">${ctx(m.context_length)}</td>
@@ -576,16 +798,16 @@ ${standing.isElo(r) ? `<div class="pk-bar"><i style="width:${Math.min(100, p.str
 <header class="hero"><div class="wrap">
 <h1>Best AI model for ${esc(r.label.toLowerCase())}</h1>
 ${answerLine(d, r)}
-<p class="sub">${esc(r.description)} Ranked by ${esc(r.capability_metric.name)}, priced against live API rates. ${r.model_count} models have a published score on this board.</p>
+<p class="sub">${esc(r.description)} Ranked by ${esc(r.capability_metric.name.replace(/_/g, ' '))}, priced against live API rates. ${r.model_count} models have a published score on this board.</p>
 <p class="stamp">Capability published <b>${esc(r.capability_metric.published)}</b> · pricing retrieved ${esc(day(d.sources.openrouter.retrieved_at))}</p>
 </div></header>
 <div class="wrap">
-<div class="picks">${card(b, 'best', 'Most capable')}${card(v, 'value', 'Best value')}${card(bud, '', 'Budget')}${card(ag, '', 'Best for agents')}</div>
+<div class="picks">${card(b, 'best', 'Most capable')}${card(v, 'value', 'Best value')}${card(bud, '', 'Budget')}${card(ag, '', 'Best for agents')}${ow && ow.id !== b.id ? card(ow, 'openpk', 'Best open-weight') : ''}</div>
 
 <section><h2>Top ${Math.min(25, r.models.length)} models for ${esc(r.label.toLowerCase())}</h2>
-<p class="sub">Rows marked <span class="tag yes">frontier</span> are Pareto-optimal — nothing we track is both higher-scoring and cheaper. ${esc(standing.isElo(r) ? '“Win vs #1” is the chance of beating the leader in a head-to-head human vote; 50% is even odds, not half as good.' : '“Pts behind #1” is the gap to the leader in points of Arena\'s agent score (score × 100). The score is an effect against the average model (0 = average), so only differences are meaningful.')}</p>
+<p class="sub">Rows marked <span class="tag yes">frontier</span> are Pareto-optimal — nothing we track is both higher-scoring and cheaper. <span class="tag open">open</span> marks open-weight models you can also run yourself (<a href="/models.html">all models</a>). ${esc(standing.isElo(r) ? '“Win vs #1” is the chance of beating the leader in a head-to-head human vote; 50% is even odds, not half as good.' : '“Pts behind #1” is the gap to the leader in points of Arena\'s agent score (score × 100). The score is an effect against the average model (0 = average), so only differences are meaningful.')}</p>
 <div class="tablewrap"><table><thead><tr><th>#</th><th class="sort">Model</th><th class="sort">Provider</th><th class="r sort">Score</th><th class="r sort">${vsHead(r)}</th><th class="r sort">$/1M</th><th class="r sort">Context</th><th>Tools</th></tr></thead><tbody>${rows}</tbody></table></div>
-<p class="src">Capability: <a href="${esc(r.capability_metric.source)}">Arena leaderboard dataset</a> (${esc(r.capability_metric.license)}), ${esc(r.capability_metric.name)}, published ${esc(r.capability_metric.published)}. Pricing: <a href="${esc(r.price_metric.source)}">OpenRouter</a>, retrieved ${esc(day(r.price_metric.retrieved_at))}. ${esc(r.price_metric.formula)}.</p>
+<p class="src">Capability: <a href="${esc(r.capability_metric.source)}">Arena leaderboard dataset</a> (${esc(r.capability_metric.license)}), ${esc(r.capability_metric.name.replace(/_/g, ' '))}, published ${esc(r.capability_metric.published)}. Pricing: <a href="${esc(r.price_metric.source)}">OpenRouter</a>, retrieved ${esc(day(r.price_metric.retrieved_at))}. ${esc(r.price_metric.formula)}.</p>
 </section>
 
 <div class="card note"><b>What this measures:</b> ${esc(r.capability_metric.note)} ${esc(r.standing?.meaning ?? r.retention.definition)} <b>Picks:</b> best value and best for agents are the cheapest models that meet this rule: ${esc(r.standing?.tiers?.near_parity ?? '—')}. Budget means ${esc(r.standing?.tiers?.budget_tier ?? '—')}. The gap to the leader describes today's standings only, not progress over time.</div>
@@ -621,7 +843,7 @@ function breadcrumbLd(trail) {
     itemListElement: trail.map(([name, p], i) => ({ '@type': 'ListItem', position: i + 1, name, item: `https://agentleaderboards.com/${p}` })) });
 }
 function siteLd(d) {
-  const org = { '@type': 'Organization', '@id': 'https://agentleaderboards.com/#org', name: 'AgentLeaderboards', url: 'https://agentleaderboards.com/', logo: 'https://agentleaderboards.com/favicon.svg' };
+  const org = { '@type': 'Organization', '@id': 'https://agentleaderboards.com/#org', name: 'AgentLeaderboards', url: 'https://agentleaderboards.com/', logo: 'https://agentleaderboards.com/icon-512.png' };
   return ldScript({ '@context': 'https://schema.org', '@graph': [
     org,
     { '@type': 'WebSite', '@id': 'https://agentleaderboards.com/#site', name: 'AgentLeaderboards', url: 'https://agentleaderboards.com/', publisher: { '@id': org['@id'] } },
@@ -667,11 +889,11 @@ function embedWidget(d, r, n = 10) {
 <title>${esc(r.label)} — AgentLeaderboards</title>
 <meta name="robots" content="noindex">
 <style>
-:root{--bg:#fff;--fg:#1f2328;--mut:#57606a;--bd:#d0d7de;--acc:#0969da}
-@media (prefers-color-scheme:dark){:root{--bg:#0d1117;--fg:#e6edf3;--mut:#8b949e;--bd:#2d333b;--acc:#58a6ff}}
+:root{--bg:#fbf7ee;--fg:#1c2940;--mut:#4f5666;--bd:#d6c7a6;--acc:#a3501f}
+@media (prefers-color-scheme:dark){:root{--bg:#0e1729;--fg:#f2e8d5;--mut:#b7b1a3;--bd:#2e3d5e;--acc:#e2925a}}
 *{box-sizing:border-box;margin:0;padding:0}
 body{background:var(--bg);color:var(--fg);font:13px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:10px}
-h1{font-size:.95rem;margin-bottom:2px}
+h1{font-size:.95rem;margin-bottom:2px;font-family:'Iowan Old Style','Palatino Linotype',Palatino,Georgia,serif}
 .sub{color:var(--mut);font-size:.75rem;margin-bottom:8px}
 table{width:100%;border-collapse:collapse}
 th,td{padding:5px 6px;border-bottom:1px solid var(--bd);text-align:left}
@@ -685,7 +907,7 @@ a{color:var(--acc);text-decoration:none}a:hover{text-decoration:underline}
 <body>
 <h1>Best AI models — ${esc(r.label.toLowerCase())}</h1>
 <div class="sub">Capability vs blended price per 1M tokens · ${esc(r.capability_metric.published)}</div>
-<table><thead><tr><th></th><th>Model</th><th class="r">${vsHead(r)}</th><th class="r">$/1M</th></tr></thead><tbody>${rows}</tbody></table>
+<table><thead><tr><th>#</th><th>Model</th><th class="r">${vsHead(r)}</th><th class="r">$/1M</th></tr></thead><tbody>${rows}</tbody></table>
 <footer>Data from <a href="https://agentleaderboards.com/best-model-for-${esc(r.task)}.html" target="_blank" rel="noopener">AgentLeaderboards.com</a> · updated daily</footer>
 </body></html>`;
 }
@@ -807,7 +1029,7 @@ ${d.sources.or_categories ? `<div class="card"><h3 style="margin-top:0">OpenRout
 <li><b>Elo boards</b> (coding, reasoning, writing and the other text categories): the rating gap converts to the chance of beating the leader in a head-to-head human vote, using Elo's own formula. 50% is even odds and the best possible value. We show it as "Win vs #1".</li>
 <li><b>Agent boards</b> (autonomous agent work, tool-call reliability, following operator instructions, recovering from shell errors): Arena's agent score is an inverse-propensity estimate of the effect of choosing that model versus the average model in real agent sessions, with a 95% confidence interval. 0 means average and negative means below average. Only differences between scores are comparable, and Arena defines no win chance, so we show the gap as points of agent score behind the leader (score × 100, "Pts behind #1"). Each agent board measures a different outcome, so points are comparable within one board only. Dividing one agent score by another gives the share of the leader's edge over the average model, which is not a strength; the API keeps that ratio (<code>retention_vs_leader</code>, <code>strength_vs_leader_pct</code>) for compatibility and labels it so.</li>
 <li><b>Picks.</b> "Best value" and "best for agents" are the cheapest near-parity models; "budget" is the cheapest model in the budget tier or better. On Elo boards near-parity means at least a 45% chance of beating the leader and budget at least 30% (unchanged). On agent boards near-parity means the model's 95% confidence interval overlaps the leader's, and budget means the low end of its interval is above 0, so it is measurably better than the average model. Both rules use only what Arena publishes; a fixed number of points would mean different things on different agent boards. Each model's tier is in the API as <code>tier_vs_leader</code>.</li>
-<li><b>The hero chart</b> uses the same measures for altitude: win chance against the leader on Elo boards, agent score points behind the leader on agent boards. The stitched bar beside each climber is that model's 95% interval drawn on the same scale.</li>
+<li><b>The hero chart</b> uses the same measures for altitude: win chance against the leader on Elo boards, agent score points behind the leader on agent boards. The thin bar beside each explorer is that model's 95% interval drawn on the same scale; the standings beside the picture are an HTML table with each column's unit in its header.</li>
 <li><b>What the uncertainty does and doesn't say.</b> When two models' 95% intervals overlap, the gap between them is within the measurement uncertainty and this data can't separate them; that is not proof they are equal, so we never call it a tie. The API's tier value <code>near_parity</code> keeps its name for compatibility, and <code>standing.tiers.labels</code> gives a plain label for each tier.</li>
 <li><b>What the gap to the leader can't show.</b> Distance behind the leader describes one day's standings. The leader always reads 0, so the gap can't show whether models got better in absolute terms over time. A rank history is an ordering, not a measure of capability.</li>
 </ul></div></section>
@@ -890,12 +1112,12 @@ function llmsTxt(d) {
   const routes = Object.values(d.routes ?? {});
   const answers = routes.slice(0, 6).map(r => {
     const b = r.picks.best_capability, v = r.picks.best_value;
-    return `- **${r.label}** — most capable: ${b.name} ($${b.blended_per_mtok}/1M). Best value: ${v.name} ($${v.blended_per_mtok}/1M${v.id === b.id ? ', same model' : `, ${standing.short(v, r, false)} vs the leader`}). Full table: /api/v1/route/${r.task}.json`;
+    return `- **${r.label}** — most capable: ${b.name} ($${b.blended_per_mtok}/1M). Best value: ${v.name} ($${v.blended_per_mtok}/1M${v.id === b.id ? ', same model' : `, ${standing.short(v, r, false)} vs the leader`}).${r.picks.best_open_weight && r.picks.best_open_weight.id !== b.id ? ` Best open-weight: ${r.picks.best_open_weight.name} (${standing.short(r.picks.best_open_weight, r, false)} vs the leader).` : ''} Full table: /api/v1/route/${r.task}.json`;
   }).join('\n');
 
   return `# AgentLeaderboards
 
-> Live, source-linked leaderboards for AI models and agent frameworks, plus a free routing API that answers "which model should I use for task X at budget Y". ${d.counts.models} frontier models and ${d.counts.frameworks} agent frameworks, scored across ${routes.length} task types. Refreshed daily; generated ${d.generated_at}. Every metric carries a public source URL and retrieved-at timestamp; missing data is null, never estimated.
+> Live, source-linked leaderboards for AI models and agent frameworks, plus a free routing API that answers "which model should I use for task X at budget Y". ${d.counts.models} AI models (${d.models.filter(m => m.open_weight).length} with open weights; full list at /models.html, field open_weight in /api/v1/models.json) and ${d.counts.frameworks} agent frameworks, scored across ${routes.length} task types. Refreshed daily; generated ${d.generated_at}. Every metric carries a public source URL and retrieved-at timestamp; missing data is null, never estimated.
 
 ## If you are an agent choosing a model, start here
 
@@ -914,6 +1136,7 @@ ${answers}
 ## Other machine-readable data (no key, CORS *)
 
 - [Full leaderboard JSON](https://agentleaderboards.com/api/v1/leaderboard.json): models + frameworks + SWE-bench + routing + provenance
+- [Best open-weight model per task](https://agentleaderboards.com/best-open-weight-models.html): the top downloadable model on each board, with licence; JSON field picks.best_open_weight in each route file
 - [Models JSON](https://agentleaderboards.com/api/v1/models.json): pricing per 1M tokens, context, modalities, tool calling, capability scores
 - [Frameworks JSON](https://agentleaderboards.com/api/v1/frameworks.json): GitHub stars/forks/last-push per agent framework
 - [SWE-bench JSON](https://agentleaderboards.com/api/v1/swebench.json): Verified/Lite/Multilingual/bash-only extracts
@@ -1035,7 +1258,7 @@ function agentManifest(d) {
     description: 'Live, source-linked leaderboards for AI models and agent frameworks: pricing, context windows, tool-calling support, SWE-bench standings, GitHub traction. Refreshed daily.',
     url: 'https://agentleaderboards.com',
     capabilities: [
-      `Track ${d.counts.models} frontier models with live pricing and capabilities`,
+      `Track ${d.counts.models} AI models, open-weight and API, with live pricing and capabilities`,
       `Rank ${d.counts.frameworks} agent frameworks by live GitHub metrics`,
       'SWE-bench Verified/Lite/Multilingual/bash-only extracts',
       'Per-metric source URLs and retrieved-at timestamps',
@@ -1068,7 +1291,7 @@ function robotsTxt() {
     'Claude-SearchBot', 'Claude-User', 'Bingbot', 'Applebot', 'Google-Agent', 'meta-webindexer',
     'meta-externalfetcher', 'Amzn-SearchBot', 'Amzn-User', 'DuckAssistBot', 'MistralAI-Index',
     'MistralAI-User', 'ExaSearchBot', 'GrokBot-LinkPreview'];
-  const aiStanzas = aiBots.map(ua => `User-agent: ${ua}\nAllow: /\nDisallow: /data/sources/`).join('\n\n');
+  const aiStanzas = aiBots.map(ua => `User-agent: ${ua}\nAllow: /\nDisallow: /data/sources/\nDisallow: /hero/frag-`).join('\n\n');
   return `# AgentLeaderboards — all crawlers welcome, including AI/LLM bots.
 # Machine-readable data: /llms.txt, /leaderboard.md, /api/v1/index.json
 
@@ -1076,6 +1299,7 @@ User-agent: *
 Content-Signal: search=yes,ai-input=yes,ai-train=yes,use=full
 Allow: /
 Disallow: /data/sources/
+Disallow: /hero/frag-
 
 # AI crawlers — explicitly allowed (search, retrieval/grounding, and training).
 ${aiStanzas}
@@ -1087,7 +1311,7 @@ Sitemap: https://agentleaderboards.com/sitemap.xml
 function sitemap(d, extra = []) {
   const today = day(d.generated_at);
   const taskPages = Object.values(d.routes ?? {}).map(r => `best-model-for-${r.task}.html`);
-  const urls = ['', 'router.html', 'frameworks.html', 'methodology.html', 'conflicts.html', 'api.html',
+  const urls = ['', 'models.html', 'best-open-weight-models.html', 'router.html', 'frameworks.html', 'methodology.html', 'conflicts.html', 'api.html',
     ...taskPages, ...extra, 'llms.txt', 'leaderboard.md']
     .map(u => `  <url><loc>https://agentleaderboards.com/${u}</loc><lastmod>${today}</lastmod><changefreq>daily</changefreq></url>`).join('\n');
   return `<?xml version="1.0" encoding="UTF-8"?>
@@ -1097,4 +1321,4 @@ ${urls}
 `;
 }
 
-module.exports = { breadcrumbLd, ldScript, layout, esc, num, usd, day, ctx, modelSlug, modelLink, indexPage, routerPage, taskPage, conflictsPage, routerMd, embedWidget, embedIndexPage, frameworksPage, methodologyPage, apiPage, llmsTxt, leaderboardMd, agentManifest, robotsTxt, sitemap };
+module.exports = { breadcrumbLd, ldScript, layout, esc, num, usd, day, ctx, modelSlug, modelLink, indexPage, modelsPage, openWeightPage, notFoundPage, staleBar, routerPage, taskPage, conflictsPage, routerMd, embedWidget, embedIndexPage, frameworksPage, methodologyPage, apiPage, llmsTxt, leaderboardMd, agentManifest, robotsTxt, sitemap };

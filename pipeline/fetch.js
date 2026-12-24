@@ -91,12 +91,42 @@ async function fetchGithub() {
   saveSnapshot('github', repos, 'https://api.github.com (per-repo)');
 }
 
+
+// Licences of open-weight models, from each model's Hugging Face card (free,
+// no key). Cached: a repo is re-read only after 30 days, so the nightly run
+// makes a handful of requests, not hundreds. Unreachable -> keep the cache.
+async function fetchHfLicences() {
+  const orFile = path.join(SRC_DIR, 'openrouter.json');
+  if (!fs.existsSync(orFile)) throw new Error('no openrouter snapshot yet');
+  const ids = [...new Set(JSON.parse(fs.readFileSync(orFile, 'utf8')).payload
+    .filter(m => m.is_open_weight === true && m.hugging_face_id).map(m => m.hugging_face_id))];
+  const file = path.join(SRC_DIR, 'hf_licences.json');
+  const cache = fs.existsSync(file) ? (JSON.parse(fs.readFileSync(file, 'utf8')).payload || {}) : {};
+  const stale = Date.now() - 30 * 86400e3;
+  let fetched = 0, failed = 0;
+  for (const id of ids) {
+    if (cache[id] && Date.parse(cache[id].retrieved_at) > stale) continue;
+    try {
+      const d = await get(`https://huggingface.co/api/models/${id.split('/').map(encodeURIComponent).join('/')}`);
+      const tag = (d.tags || []).find(t => t.startsWith('license:'));
+      const lic = (d.cardData && d.cardData.license) || (tag ? tag.slice(8) : null);
+      cache[id] = { license: Array.isArray(lic) ? lic.join(', ') : (lic || null), gated: d.gated ? true : false, retrieved_at: new Date().toISOString() };
+      fetched++;
+    } catch (e) { failed++; if (failed <= 3) console.error(`  hf ${id}: ${e.message}`); }
+    await new Promise(r => setTimeout(r, 300));
+  }
+  if (!fetched && failed && !Object.keys(cache).length) throw new Error(`all ${failed} Hugging Face lookups failed`);
+  saveSnapshot('hf_licences', cache, 'https://huggingface.co/api/models/<repo> (cardData.license)');
+  console.log(`  hf licences: ${fetched} fetched, ${failed} failed, ${Object.keys(cache).length} cached`);
+}
+
 (async () => {
   const jobs = [
     ['openrouter', fetchOpenRouter],
     ['or_categories', fetchOrCategories],
     ['swebench', fetchSwebench],
     ['github', fetchGithub],
+    ['hf_licences', fetchHfLicences],
   ];
   let failures = 0;
   for (const [name, fn] of jobs) {

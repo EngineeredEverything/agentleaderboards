@@ -884,7 +884,7 @@ function legendSvg(g, x0, y0, maxW) {
 
 // ---------- stage 4: accessible labels and exports ----------
 
-const money = (v) => v == null ? "—" : `$${v.toFixed(2)}`;
+const money = (v) => v == null ? "—" : v >= 1 ? `$${v.toFixed(2)}` : `$${(t => (t.split(".")[1] || "").length < 2 ? (+t).toFixed(2) : t)(String(+v.toPrecision(3)))}`;
 
 /** HTML standings: the complete text equivalent of the picture, plus price and the week's move. */
 function standingsHtml(g, opts = {}) {
@@ -1075,7 +1075,9 @@ function page(obs, opts = {}) {
 <title>${esc(title)} — AgentLeaderboards</title>
 <meta name="robots" content="noindex,nofollow">
 <meta name="description" content="Prototype: rank history woven into the mountain. Not linked from the site.">
-<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <style>${PAGE_CSS}</style><style id="wsel"></style>
 </head><body>
 <header><span class="lab">AgentLeaderboards lab · prototype · ${ART_VERSION} · data revision ${obs.revision ?? 1}</span>
@@ -1168,4 +1170,4 @@ function buildWeave(write, root = ROOT) {
   return built;
 }
 
-module.exports = { render, page, printSvg, buildWeave, geometry, daySection, standingToday, placeAscent, frameGeo, explorerFor, poseFor, distToPolyline, xOnPolyline, LAYOUTS, ART_VERSION, WEAVE_EPOCH, providerStyle, strandColor };
+module.exports = { render, page, printSvg, buildWeave, geometry, daySection, standingToday, placeAscent, frameGeo, explorerFor, poseFor, VARIANT_HEX, distToPolyline, xOnPolyline, LAYOUTS, ART_VERSION, WEAVE_EPOCH, providerStyle, strandColor };

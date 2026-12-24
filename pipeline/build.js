@@ -10,8 +10,11 @@ const templates = require('./templates');
 const matcher = require('./match');
 const router = require('./router');
 const growth = require('./growth');
+const tutorials = require('./tutorials');
 const hero = require('./hero');
 const modelPages = require('./models');
+const askIndex = require('./ask-index');
+const askPage = require('./ask-page');
 
 const ROOT = path.join(__dirname, '..');
 const SRC_DIR = path.join(ROOT, 'data', 'sources');
@@ -22,7 +25,9 @@ function loadSnapshot(name, optional = false) {
   return JSON.parse(fs.readFileSync(file, 'utf8'));
 }
 
+const WRITTEN = new Set();
 function write(rel, content) {
+  WRITTEN.add(rel.replace(/\\/g, '/'));
   const file = path.join(ROOT, rel);
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, content);
@@ -30,14 +35,49 @@ function write(rel, content) {
 }
 
 // ---------- normalize models (OpenRouter) ----------
+// Licences of open-weight models, read from each model's Hugging Face card by
+// fetch.js (hf_licences.json). Missing or unreachable -> null, never guessed.
+function loadLicences() {
+  try { return JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'sources', 'hf_licences.json'), 'utf8')).payload || {}; }
+  catch { return {}; }
+}
+
+// Display name for a provider slug: our own name where we have one, otherwise
+// the catalog's own prefix ("NVIDIA: Nemotron ..." -> "NVIDIA"), otherwise the slug.
+function providerName(slug, m) {
+  if (config.providers[slug]) return config.providers[slug];
+  const pre = /^([^:]{2,40}):\s/.exec(m.name || '');
+  return pre ? pre[1].trim() : slug;
+}
+
+// USD per million tokens, kept to 4 decimals so cheap models aren't rounded
+// away ($0.02475 used to read $0.02). A negative catalog price means "varies",
+// and a model billed per request with zero token prices has no per-token price:
+// both are null, never shown as free.
+const licenceNames = require('./licences');
+function perMtok(pricing, key) {
+  if (!pricing || pricing[key] == null) return null;
+  const v = parseFloat(pricing[key]);
+  if (!Number.isFinite(v) || v < 0) return null;
+  const perRequest = parseFloat(pricing.request || 0) > 0;
+  if (v === 0 && perRequest && !(parseFloat(pricing.prompt) > 0 || parseFloat(pricing.completion) > 0)) return null;
+  return +(v * 1e6).toFixed(4);
+}
+
 function buildModels(snap) {
   const seen = new Map(); // provider -> models
+  const licences = loadLicences();
   for (const m of snap.payload) {
     if (m.id.includes(':')) continue; // skip :free/:beta/:thinking variants
     const provider = m.id.split('/')[0];
-    if (!config.providers[provider]) continue;
+    // Every text model in the catalog is listed (open-weight and closed alike);
+    // config.providers only supplies nicer display names.
+    if (m.expiration_date && new Date(m.expiration_date) < new Date()) continue; // retired by its host
     const arch = m.architecture || {};
     if (!(arch.output_modalities || []).includes('text')) continue;
+    // Routers (OpenRouter Auto, Fusion, Switchyard, ...) pick another model per
+    // request. They are not models, and the catalog prices them at -1 ("varies").
+    if (arch.tokenizer === 'Router') continue;
     const sp = m.supported_parameters || [];
     // OpenRouter republishes Artificial Analysis indices for some models. Kept as
     // a separate, separately-attributed signal — never merged into the arena
@@ -50,13 +90,31 @@ function buildModels(snap) {
       id: m.id,
       name: m.name.replace(/^[^:]+:\s*/, ''), // "Qwen: Qwen3.8 Max" -> "Qwen3.8 Max"
       provider,
-      provider_name: config.providers[provider],
+      provider_name: providerName(provider, m),
       released: new Date(m.created * 1000).toISOString().slice(0, 10),
       context_length: m.context_length || null,
       input_modalities: arch.input_modalities || ['text'],
-      price_input_per_mtok: m.pricing ? +(parseFloat(m.pricing.prompt) * 1e6).toFixed(2) : null,
-      price_output_per_mtok: m.pricing ? +(parseFloat(m.pricing.completion) * 1e6).toFixed(2) : null,
+      price_input_per_mtok: perMtok(m.pricing, 'prompt'),
+      price_output_per_mtok: perMtok(m.pricing, 'completion'),
+      // Cached-input prices, where the catalog lists them (prompt caching changes the real cost a lot).
+      price_cache_read_per_mtok: perMtok(m.pricing, 'input_cache_read'),
+      price_cache_write_per_mtok: perMtok(m.pricing, 'input_cache_write'),
+      // Open weights: the catalog's own flag plus the Hugging Face repo it names.
+      // The price below is still the hosted API price; self-hosting cost depends
+      // on your hardware, so we don't invent one.
+      open_weight: m.is_open_weight === true,
+      weights: m.is_open_weight === true && m.hugging_face_id ? {
+        hf_id: m.hugging_face_id,
+        url: `https://huggingface.co/${m.hugging_face_id}`,
+        licence: licences[m.hugging_face_id]?.license ?? null,
+        licence_name: licenceNames.name(licences[m.hugging_face_id]?.license),
+        non_commercial: licenceNames.nonCommercial(licences[m.hugging_face_id]?.license),
+        gated: licences[m.hugging_face_id]?.gated ?? null,
+        licence_source: licences[m.hugging_face_id] ? 'Hugging Face model card' : null,
+      } : null,
       tool_calling: sp.includes('tools'),
+      json_mode: sp.includes('response_format') || sp.includes('structured_outputs'),
+      structured_outputs: sp.includes('structured_outputs'),
       reasoning: sp.includes('reasoning') || sp.includes('include_reasoning'),
       price_varies_by_schedule: !!(overrides && overrides.length),
       price_schedule: overrides && overrides.length ? overrides : null,
@@ -75,10 +133,10 @@ function buildModels(snap) {
   let models = [];
   for (const list of seen.values()) {
     list.sort((a, b) => b.released.localeCompare(a.released));
-    models.push(...list.slice(0, config.maxModelsPerProvider));
+    models.push(...(config.maxModelsPerProvider ? list.slice(0, config.maxModelsPerProvider) : list));
   }
   models.sort((a, b) => b.released.localeCompare(a.released));
-  models = models.slice(0, config.maxModelsTotal);
+  if (config.maxModelsTotal) models = models.slice(0, config.maxModelsTotal);
 
   const cutoff = new Date(Date.now() - config.newReleaseWindowDays * 86400e3).toISOString().slice(0, 10);
   const newReleases = models.filter(m => m.released >= cutoff);
@@ -291,6 +349,7 @@ write('api/v1/index.json', JSON.stringify({
     '/api/v1/openapi.json': 'OpenAPI 3.1 description of this API',
     '/api/v1/status.json': 'Freshness of every source and its evidence class (verified, third-party measured, vendor reported)',
     '/api/v1/hero.json': 'The homepage headline, its five answers and the top 10 standings it is drawn from',
+    '/api/v1/ask-index.json': 'Everything the Ask box (/ask.html) may say: per-board rows with rank, 95% interval, tier and price, plus models and frameworks. Answer engine: /js/ask-engine.js',
   },
   downloads: {
     '/api/v1/models.csv': 'All tracked models as CSV',
@@ -314,17 +373,48 @@ write('robots.txt', templates.robotsTxt());
 if (/^[A-Za-z0-9-]{8,128}$/.test(process.env.INDEXNOW_KEY || '')) write(`${process.env.INDEXNOW_KEY}.txt`, process.env.INDEXNOW_KEY);
 // Badges, comparison pages and the "what moved" page: built for sharing and links.
 const growthPaths = Object.keys(routes).length ? growth.buildGrowth(data, write, ROOT) : [];
+// Hands-on tutorials that use the free API (each ships an import file).
+const tutorialPaths = tutorials.buildTutorials(data, write);
 // One page per model, linked from every model name on the homepage.
 const modelPaths = modelPages.buildModelPages(data, write, growthPaths.filter(p => p.startsWith('compare/') && p.endsWith('.html')));
-write('sitemap.xml', templates.sitemap(data, [...growthPaths, ...modelPaths]));
+write('sitemap.xml', templates.sitemap(data, [...growthPaths, ...tutorialPaths, ...modelPaths, ...(Object.keys(routes).length ? ['ask.html'] : [])]));
 // The climb: homepage hero drawn from today's agent board, plus a standalone
 // SVG per board. Rank arrows compare with the newest daily snapshot that is at
 // least 7 days old, when the server's history archive has one.
 const weekAgo = growth.loadHistory(ROOT, data.generated_at, 7);
 hero.buildHeroFiles(data, write, weekAgo);
-const heroHtml = hero.heroInline(data, 'agentic', weekAgo);
+// Timeline and woven ribbons: each board's last 30 observed days, from the
+// tapestry's canonical observations (data/weave/<board>-observations.json),
+// as one standings snapshot per day (oldest first).
+const timelineFor = (task) => {
+  const r = data.routes?.[task];
+  let obs = null;
+  try { obs = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'weave', `${task}-observations.json`), 'utf8')); } catch { return []; }
+  if (!r || !obs?.days || obs.demo) return [];
+  const elo = /elo/i.test(obs.metric?.scale || '');
+  // Rank among the models this board lists today, so a day's rank and today's line up.
+  const listed = new Set(r.models.map(m => m.id));
+  const today = data.generated_at.slice(0, 10);
+  return obs.days.filter(day => day.status === 'observed' && day.date < today && (day.models || []).length >= 3).slice(-30).map(day => {
+    const ms = [...day.models].filter(m => m.score != null && listed.has(m.id)).sort((x, y) => y.score - x.score);
+    if (ms.length < 3) return null;
+    const top = ms[0].score;
+    const models = ms.map(m => ({ id: m.id, name: m.name, provider: m.provider, capability: {
+      score: m.score, points_behind_leader: top - m.score,
+      retention_vs_leader: elo ? 1 / (1 + Math.pow(10, (top - m.score) / 400)) : (top > 0 ? m.score / top : null) } }));
+    return { day: day.date, snap: { generated_at: `${day.date}T12:00:00Z`, routes: { [task]: { retention: { parity_value: elo ? 0.5 : 1 }, models } } } };
+  }).filter(Boolean);
+};
+const heroHtml = hero.heroInline(data, 'agentic', weekAgo, timelineFor('agentic'));
+// The other mountains on the homepage switcher: prebuilt fragments the page
+// fetches when a tab is pressed (each tab also links to that board's page).
+const heroFrags = hero.HERO_BOARDS.filter(([t]) => data.routes?.[t]).map(([t]) => {
+  const html = t === 'agentic' ? heroHtml : hero.heroInline(data, t, weekAgo, timelineFor(t));
+  if (html) write(`hero/frag-${t}.html`, html);
+  return html || '';
+}).join('');
 // The panel only needs the models the page actually links with data-model.
-const linked = new Set([...templates.indexPage(data, heroHtml).matchAll(/data-model="([^"]+)"/g)].map(x => x[1]));
+const linked = new Set([...(templates.indexPage(data, heroHtml) + heroFrags).matchAll(/data-model="([^"]+)"/g)].map(x => x[1]));
 write('index.html', templates.indexPage(data, heroHtml + modelPages.modelPanel(data, new Set(data.models.map(m => m.id).filter(id => linked.has(templates.esc(id)))))));
 // Lab prototype (not linked, noindex): the living tapestry, woven from
 // data/weave/<board>-observations.json (written on the server by
@@ -332,8 +422,17 @@ write('index.html', templates.indexPage(data, heroHtml + modelPages.modelPanel(d
 require('./weave').buildWeave(write, ROOT);
 const heroJson = hero.heroData(data, 'agentic', weekAgo);
 if (heroJson) write('api/v1/hero.json', JSON.stringify(heroJson, null, 2));
+// Ask box: one compact file the answer engine (js/ask-engine.js) reads, in the
+// browser and in server/ask-server.js. Answers can only cite what is in it.
+if (Object.keys(routes).length) {
+  write('api/v1/ask-index.json', JSON.stringify(askIndex.buildAskIndex(data)));
+  write('ask.html', askPage.askPage(data));
+}
 write('frameworks.html', templates.frameworksPage(data));
 write('methodology.html', templates.methodologyPage(data));
+write('models.html', templates.modelsPage(data));
+write('404.html', templates.notFoundPage(data));
+write('best-open-weight-models.html', templates.openWeightPage(data));
 write('conflicts.html', templates.conflictsPage(data));
 write('api.html', templates.apiPage(data));
 if (Object.keys(routes).length) {
@@ -348,6 +447,32 @@ if (Object.keys(routes).length) {
       write(`embed/${r.task}-${n}.html`, templates.embedWidget(data, r, n));
     }
   }
+}
+
+// Leftover pages: files in fully generated folders that this build didn't
+// write (badges are neutralised, not deleted; see below) (a model that left the catalog, a comparison no longer picked). They
+// would otherwise stay online, unlinked and out of date. Only these folders,
+// only .html and .svg, and never when the build wrote almost nothing there.
+const NEUTRAL_BADGE = growth.badgeSvg('AgentLeaderboards', 'see current rank', '#5a6170', 'This model is not in the top 25 on any AgentLeaderboards board today');
+for (const dir of ['model', 'compare', 'badge', 'embed']) {
+  const base = path.join(ROOT, dir);
+  if (!fs.existsSync(base)) continue;
+  const written = [...WRITTEN].filter(p => p.startsWith(dir + '/')).length;
+  if (written < 10) { console.log(`  sweep ${dir}/: skipped (only ${written} written)`); continue; }
+  let removed = 0;
+  const walk = d => { for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+    const f = path.join(d, e.name);
+    if (e.isDirectory()) { walk(f); continue; }
+    const rel = path.relative(ROOT, f).split(path.sep).join('/');
+    if (!/\.(html|svg)$/.test(e.name) || WRITTEN.has(rel)) continue;
+    // A badge may be embedded on someone else's site: never break it. Turn a
+    // badge whose model left the top 25 into a neutral "see current rank" one.
+    // Already-neutral badges are left as they are, so the count only shows new ones.
+    if (dir === 'badge') { if (fs.readFileSync(f, 'utf8') !== NEUTRAL_BADGE) { fs.writeFileSync(f, NEUTRAL_BADGE); removed++; } }
+    else { fs.unlinkSync(f); removed++; }
+  } };
+  walk(base);
+  console.log(`  sweep ${dir}/: ${dir === 'badge' ? 'neutralised' : 'removed'} ${removed} leftover file(s)`);
 }
 
 console.log(`\nBuild complete: ${models.length} models, ${frameworks.length} frameworks, SWE-bench Verified top ${swebench['Verified']?.top.length ?? 0}.`);
