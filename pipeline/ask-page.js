@@ -19,16 +19,16 @@ const CSS = `
 .askbox input{flex:1;min-width:0;padding:12px 14px;border-radius:8px;border:1px solid var(--border);background:var(--panel);color:var(--text);font:inherit}
 .askbox input:focus{outline:2px solid var(--accent2);outline-offset:1px}
 .askbox button{padding:0 18px;border-radius:8px;border:1px solid var(--accent);background:var(--accent);color:var(--bg);font-weight:700;font:inherit;cursor:pointer}
-.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;max-width:760px}
-.chips button{border:1px solid var(--border);background:var(--panel2);color:var(--text);border-radius:16px;padding:4px 12px;font-size:.88rem;cursor:pointer}
-.chips button:hover{border-color:var(--accent2)}
+.chips,.alb-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;max-width:760px}
+.chips button,.alb-chips button{border:1px solid var(--border);background:var(--panel2);color:var(--text);border-radius:16px;padding:4px 12px;font-size:.88rem;cursor:pointer}
+.chips button:hover,.alb-chips button:hover{border-color:var(--accent2)}
 #ask-out{max-width:760px;margin-top:22px}
-#ask-out .readas{color:var(--muted);font-size:.88rem;margin-bottom:8px}
-#ask-out .readas b{color:var(--text);font-weight:600}
+#ask-out .alb-readas{color:var(--muted);font-size:.88rem;margin-bottom:8px}
+#ask-out .alb-readas b{color:var(--text);font-weight:600}
 #ask-out p{margin:0 0 10px}
 #ask-out details{margin-top:12px;color:var(--muted);font-size:.88rem}
 #ask-out details li{margin:4px 0 0 18px}
-#ask-out .conf-low{color:var(--accent)}
+#ask-out .alb-guess{color:var(--accent)}
 .askfoot{color:var(--muted);font-size:.85rem;max-width:760px;margin-top:26px}
 `;
 

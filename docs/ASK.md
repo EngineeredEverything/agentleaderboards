@@ -10,6 +10,7 @@ our own boards, with links to each board, model page and upstream source.
 | Ask index | `pipeline/ask-index.js` → `/api/v1/ask-index.json` | Written by the nightly build from `data/leaderboard.json`: every board's rows (rank, score, 95% interval, tier, price), models, frameworks, source dates. ~490 KB, ~80 KB gzipped with all 358 models. |
 | Answer engine | `js/ask-engine.js` | Reads a question with fixed word lists (18 boards, model and brand names, price cap, images, context size, tool calling), then fills sentences from the index. Same file runs in the browser and in Node. |
 | Page | `pipeline/ask-page.js` → `/ask.html`, `js/ask.js` | Answers in the browser. No server call, no model call. The question lives in the URL fragment (`#q=`), which is never sent to a server, so it never reaches an access log. |
+| Bubble | `js/ask-bubble.js` on every page but /ask.html | A corner "Ask which model" button that opens a chat panel. Loads the engine and index only when first opened; steps aside while it would cover the homepage hero; Escape closes; nothing saved. |
 | Endpoint (not deployed) | `server/ask-server.js` | `GET/POST /api/v1/ask` for API users, bots and the planned MCP server. Rate limits, no question storage, optional language-model step with a monthly cap. |
 
 ### Why no language model writes the answer

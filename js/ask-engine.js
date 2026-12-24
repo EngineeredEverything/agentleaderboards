@@ -435,5 +435,44 @@
     return `${body}${src}`;
   }
 
-  return { ENGINE, MAX_Q, parse, recommend, answer, toMarkdown, norm };
+  /**
+   * Answer -> DocumentFragment, for the Ask page and the chat bubble. Built
+   * with createElement and textContent only; links are kept to this site's own
+   * paths or https addresses copied from the index.
+   */
+  function renderAnswer(a, doc) {
+    const el = (tag, cls, text) => { const e = doc.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+    const safe = h => (typeof h === 'string' && (/^\/[^/]/.test(h) || /^https:\/\//.test(h)) ? h : null);
+    const seg = s => {
+      if (typeof s === 'string') return doc.createTextNode(s);
+      if (s.b) return el('b', null, s.b);
+      const h = safe(s.href);
+      if (!h) return doc.createTextNode(s.text || '');
+      const x = el('a', null, s.text); x.href = h;
+      if (/^https:/.test(h)) x.rel = 'noopener';
+      return x;
+    };
+    const f = doc.createDocumentFragment();
+    const ra = el('p', 'alb-readas');
+    ra.appendChild(doc.createTextNode('I read this as: '));
+    ra.appendChild(el('b', null, a.read_as));
+    if (a.confidence === 'low') ra.appendChild(el('span', 'alb-guess', ' (a guess; add the task for a sharper answer)'));
+    f.appendChild(ra);
+    for (const b of a.blocks) { const p = el('p'); b.forEach(s => p.appendChild(seg(s))); f.appendChild(p); }
+    if (a.sources.length) {
+      const d = el('details', 'alb-sources');
+      d.appendChild(el('summary', null, `Sources and data date (built ${String(a.data_as_of.built).slice(0, 10)})`));
+      const ul = el('ul');
+      for (const s of a.sources) { const li = el('li'); li.appendChild(seg({ text: s.text, href: s.href })); ul.appendChild(li); }
+      d.appendChild(ul); f.appendChild(d);
+    }
+    if (a.followups && a.followups.length) {
+      const c = el('div', 'alb-chips'); c.setAttribute('aria-label', 'Related questions');
+      for (const q of a.followups) { const b = el('button', null, q); b.type = 'button'; b.setAttribute('data-q', q); c.appendChild(b); }
+      f.appendChild(c);
+    }
+    return f;
+  }
+
+  return { ENGINE, MAX_Q, parse, recommend, answer, toMarkdown, renderAnswer, norm };
 });
