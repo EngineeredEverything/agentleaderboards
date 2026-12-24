@@ -241,8 +241,21 @@ test('hero motion: explorers move only where the standings changed, never for re
   assert.match(html, /class="ah-mo"/); assert.match(html, /class="ah-bdg" data-for="/); assert.match(html, /class="ah-flag"/);
   assert.match(html, /prefers-reduced-motion: reduce/); assert.match(html, /Replay this week's climb/);
   assert.ok(html.indexOf('ah-replay') < html.indexOf('function walk('), 'motion script runs after the replay button exists');
-  assert.match(html, /<g class="ah-f1">[\s\S]*?<g class="ah-f2" opacity="0">/, 'a walking explorer carries both halves of its stride');
+  assert.doesNotMatch(html, /class="ah-f2"/, 'no pose swap: a walking explorer keeps one pose and glides');
   assert.ok(!/localStorage/.test(html), 'the climb plays on every load');
+});
+
+test('polish: every explorer faces the peak; the scene drops interval bars, week-ago rings and badge bands', () => {
+  const html = hero.heroInline(d, 'agentic', null);
+  assert.match(html, /data-face="right"/);
+  const xs = [...html.matchAll(/data-face="(left|right)"[^>]*>(?:<title>[^<]*<\/title>)?<g class="ah-mo"><g transform="translate\(([\d.]+),/g)];
+  assert.ok(xs.length >= 6, 'faces found');
+  const maxRight = Math.max(...xs.filter(m => m[1] === 'right').map(m => +m[2]));
+  const minLeft = Math.min(...xs.filter(m => m[1] === 'left').map(m => +m[2]), Infinity);
+  assert.ok(minLeft === Infinity || minLeft > 0, 'left-facing explorers stand past the summit');
+  assert.ok(!/class="ah-ci"/.test(html.split('<table')[0]) && !/class="ah-trail"/.test(html), 'no bars or rings in the art');
+  assert.ok(!/<g class="ah-bdg"[^>]*>(?:(?!<\/g>)[\s\S])*<rect /.test(html), 'badges carry no band');
+  assert.ok(maxRight > 0);
 });
 
 test('round 3: a mountain per skill (tabs + fragments), and a label when rank and height disagree', () => {

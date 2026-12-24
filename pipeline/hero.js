@@ -168,26 +168,10 @@ function figureImage(fg, extra = '') {
 }
 
 /**
- * The other half of a stride for a figure: the pose its limbs swap to while it
- * walks (stride <-> reach). Machines and cast sprites each have two step poses;
- * a figure standing still never needs one. Null when the art has no pair.
+ * Turn a figure round (every pose is drawn facing right, up the slope): an
+ * explorer standing right of the summit faces left, so every one looks to the peak.
  */
-const STRIDE = { climbing: 'scrambling', scrambling: 'climbing', standing: 'climbing', summit: 'climbing', celebrating: 'climbing' };
-function strideFrame(fg) {
-  const alt = STRIDE[fg.pose];
-  if (!alt) return null;
-  if (fg.kind === 'machine') {
-    const key = `${fg.ex.family}-${alt}`, sp = MACHINES?.[key];
-    if (!sp) return null;
-    const k = MACHINE_H / (MACHINES._?.unit_px || 240), w = sp.w * k, h = sp.h * k;
-    const mirrored = !!sp.mirrored || sp.facing === 'left';
-    return { ...fg, key, pose: alt, w, h, fx: mirrored ? 1 - sp.foot_x : sp.foot_x, fy: sp.foot_y ?? 1, mirrored };
-  }
-  const key = fg.key.replace(/-[a-z]+$/, `-${alt}`), sp = SPRITES?.[key];
-  if (!sp) return null;
-  const h = SPRITE_H * sp.h / 240, w = h * sp.w / sp.h;
-  return { ...fg, key, pose: alt, w, h, fx: sp.foot_x, fy: 1, mirrored: false };
-}
+const turned = (fg) => ({ ...fg, mirrored: !fg.mirrored, fx: 1 - fg.fx });
 
 // Woven Atlas scene layers (art/scene/<layer>.webp, made by art/build_scene.py):
 // painted backgrounds and textures that the SVG clips and places, while
@@ -436,7 +420,8 @@ function vectorScene(list, L, uid, H) {
     ticks.push(`<text class="ah-mono" x="24" y="${f1(y + 4)}" font-size="${wide ? 11 : 13}">${tickLabel(route, p)}</text><line class="ah-guide" x1="${wide ? 66 : 68}" x2="${f1(xOf(y) - 4)}" y1="${f1(y)}" y2="${f1(y)}"/>`);
   }
   const gTop = yOf(100) - 14, gBot = yOf(floor) + 12;
-  const gauge = `<rect x="14" y="${f1(gTop)}" width="48" height="${f1(gBot - gTop)}" fill="${P.rule}" fill-opacity=".85"/><path d="M14,${f1(gTop)} V${f1(gBot)} M62,${f1(gTop)} V${f1(gBot)}" stroke="${P.navy}" stroke-width="1" stroke-dasharray="3 2" fill="none"/>`
+  // The scale is a plain ruled axis in the margin: no panel laid over the rock.
+  const gauge = `<path d="M14,${f1(gTop)} V${f1(gBot)}" stroke="${P.navy}" stroke-width="1.2" stroke-opacity=".7" fill="none"/>`
     + `<text class="ah-sans ah-muted" x="14" y="${f1(gTop - 7)}" font-size="${wide ? 11 : 13}">${esc(standing.tableText(route).axis)}</text>`;
 
   // Uncertainty: a bar beside each climber spans its 95% interval on the same
@@ -612,6 +597,8 @@ function artScene(list, L, uid) {
     }
     items.push(it);
   });
+  // Everyone faces the peak: past the summit, an explorer turns to look back up to it.
+  for (const it of items) if (it.i && it.x > peakX + 2) { it.fg = turned(it.fg); it.fx = 1 - it.fx; it.facing = 'left'; }
   const boxOf = o => ({ x0: o.x - o.fx * o.w, x1: o.x + (1 - o.fx) * o.w, y0: o.y - o.h, y1: o.y });
 
   // ----- the rock, with the steps cut into its ridge -----
@@ -643,31 +630,12 @@ function artScene(list, L, uid) {
   for (let p = floor; p <= 100; p += 10) {
     const y = yOf(p);
     contours.push(`<line class="ah-contour-st" x1="0" x2="${L.w}" y1="${f1(y)}" y2="${f1(y)}"/>`);
-    ticks.push(`<text class="ah-mono" x="22" y="${f1(y + 4)}" font-size="${L.tickFs}">${tickLabel(L.route, p)}</text><line class="ah-guide" x1="${f1(14 + 48)}" x2="${f1(ridgeX(y) - 6)}" y1="${f1(y)}" y2="${f1(y)}"/>`);
+    ticks.push(`<text class="ah-mono" x="22" y="${f1(y + 4)}" font-size="${L.tickFs}" stroke="${P.paper}" stroke-width="3" paint-order="stroke">${tickLabel(L.route, p)}</text><line class="ah-guide" x1="${f1(14 + 48)}" x2="${f1(ridgeX(y) - 6)}" y1="${f1(y)}" y2="${f1(y)}"/>`);
   }
   const gTop = yOf(100) - 14, gBot = yOf(floor) + 12;
-  const gauge = `<rect x="14" y="${f1(gTop)}" width="48" height="${f1(gBot - gTop)}" fill="${P.rule}" fill-opacity=".85"/><path d="M14,${f1(gTop)} V${f1(gBot)} M62,${f1(gTop)} V${f1(gBot)}" stroke="${P.navy}" stroke-width="1" stroke-dasharray="3 2" fill="none"/>`
+  // The scale is a plain ruled axis in the margin: no panel laid over the rock.
+  const gauge = `<path d="M14,${f1(gTop)} V${f1(gBot)}" stroke="${P.navy}" stroke-width="1.2" stroke-opacity=".7" fill="none"/>`
     + `<text class="ah-sans ah-muted" x="14" y="${f1(gTop - 8)}" font-size="${L.tickFs}" font-weight="600">${esc(standing.tableText(L.route).axis)}</text>`;
-
-  // Interval bars: thin, solid, beside each explorer (left of the body, or
-  // right where the left would cross a neighbour), never across a face.
-  const yMin = L.yTop - 50 * S, yMax = sceneBottom - 8;
-  const whiskers = items.map(it => {
-    const c = it.c;
-    if (c.strengthLo == null || c.strengthHi == null) return '';
-    const hiRaw = yRaw(c.strengthHi), loRaw = yRaw(c.strengthLo);
-    const y1 = Math.max(yMin, hiRaw), y2 = Math.min(yMax, loRaw);
-    if (!(y2 > y1)) return '';
-    const b = boxOf(it);
-    const crosses = x => items.some(o => o !== it && (() => { const q = boxOf(o); return x > q.x0 + 2 && x < q.x1 - 2 && Math.min(y2, q.y1) - Math.max(y1, q.y0) > 2; })());
-    // The leader's bar stays on its left: its right is the flag's.
-    const cands = it.i === 0 ? [b.x0 - 3 * S] : [b.x0 - 3 * S, b.x1 + 3 * S];
-    const x = cands.find(v => !crosses(v)) ?? cands[0];
-    it.ciX = x;
-    const cap = 2.4 * S;
-    const caps = (hiRaw >= yMin ? ` M${f1(x - cap)},${f1(y1)} H${f1(x + cap)}` : '') + (loRaw <= yMax ? ` M${f1(x - cap)},${f1(y2)} H${f1(x + cap)}` : '');
-    return `<path class="ah-ci-h" d="M${f1(x)},${f1(y1)} V${f1(y2)}"/><path class="ah-ci" d="M${f1(x)},${f1(y1)} V${f1(y2)}${caps} M${f1(x - cap)},${f1(it.y)} H${f1(x + cap)}"/>`;
-  });
 
   // Footholds cut flush into the face: a shadowed lower lip and a lit upper edge.
   const cut = (fh) =>
@@ -676,16 +644,6 @@ function artScene(list, L, uid) {
   const snowHolds = items.filter(it => it.foothold?.snow).map(it => cut(it.foothold)).join('');
   // Step treads catch the light; their risers sit in shade.
   const treads = steps.map(st => `<path d="M${f1(st.x0)},${f1(st.y + 1.2)} H${f1(st.x1)}" stroke="${P.snow}" stroke-width=".9" stroke-opacity=".6"/><path d="M${f1(st.x1)},${f1(st.y)} L${f1(st.xr)},${f1(st.yr)} L${f1(st.xr + 4 * S)},${f1(st.yr + 4 * S)} L${f1(st.x1 + 3 * S)},${f1(st.y + 2)} Z" fill="${P.navy}" fill-opacity=".35"/>`).join('');
-
-  // Last week: where a model that moved 3+ points stood, a stitched survey ring
-  // on the ridge and a dotted line of footfalls to where it stands now.
-  const trails = items.map(it => {
-    const c = it.c;
-    if (c.oldStrength == null || Math.abs(c.oldStrength - c.strength) < 3 || !it.i) return '';
-    const oy = yOf(c.oldStrength), ox = ridgeX(oy) + 2 * S;
-    const r = 3.2 * S;
-    return `<path class="ah-trail" d="M${f1(ox)},${f1(oy)} L${f1(ridgeX(it.y) + 2 * S)},${f1(it.y)}"/><circle cx="${f1(ox)}" cy="${f1(oy)}" r="${f1(r)}" fill="${P.paper}" stroke="${P.vermilionInk}" stroke-width="1.2"/><circle cx="${f1(ox)}" cy="${f1(oy)}" r="${f1(r * 0.35)}" fill="${P.vermilionInk}"/>`;
-  }).join('');
 
   // ----- motion: how each explorer got here since the comparison snapshot -----
   // Only what the data says moved: a climb, a step down, a new #1 (summit) or
@@ -697,7 +655,8 @@ function artScene(list, L, uid) {
     if (c.oldRank == null) return c.isNew ? { kind: 'arrive', dx: 0, dy: 0 } : null;
     if (c.oldStrength == null) return null;
     const oy = yOf(c.oldStrength);
-    const dy = oy - it.y, dx = ridgeX(oy) - ridgeX(it.y);
+    // Past the summit the slope runs the other way, so the old spot lies to the right.
+    const dy = oy - it.y, dx = (ridgeX(oy) - ridgeX(it.y)) * (it.facing === 'left' ? -1 : 1);
     if (Math.abs(dy) < 2.5 && c.oldRank === c.rank) return null;
     const kind = it.i === 0 && c.oldRank !== 1 ? 'summit' : dy > 0 ? 'climb' : 'descend';
     return { kind, dx: Math.round(dx * 10) / 10, dy: Math.round(dy * 10) / 10 };
@@ -728,11 +687,7 @@ function artScene(list, L, uid) {
       : (mv.kind === 'descend' && c.rank < c.oldRank) ? ' · gap to #1 widened, but moved up' : '');
     const tip = (`#${i + 1} ${c.name} · ${c.behind ?? ''}`.replace(/ · $/, '')) + (odd || '');
     const mvAttr = mv ? ` data-mv="${mv.kind}" data-dx="${mv.dx}" data-dy="${mv.dy}"` : '';
-    // A figure that walks carries both halves of its stride; the page swaps them
-    // step by step. The second frame stays hidden unless the walk is playing.
-    const f2 = mv && strideFrame(fg);
-    const frames = f2 ? `<g class="ah-f1">${figureImage(fg)}</g><g class="ah-f2" opacity="0">${figureImage(f2)}</g>` : figureImage(fg);
-    return `<a class="ah-hit" href="${href(c, false)}" data-model="${esc(c.id)}" data-tip="${esc(tip)}" data-explorer="${esc(fg.ex ? fg.ex.family : 'cast')}" data-pose="${fg.pose}" data-on="${it.on}"${mvAttr} tabindex="-1" aria-hidden="true"><title>${esc(tip)}</title><g class="ah-mo"><g transform="translate(${f1(it.x)},${f1(it.y)}) scale(${Math.round(sc * 1000) / 1000})">${glow}${shadow}<g filter="url(#${uid}-${pale ? 'rim2' : 'rim'})">${frames}</g>${focus}</g></g></a>`;
+    return `<a class="ah-hit" href="${href(c, false)}" data-model="${esc(c.id)}" data-tip="${esc(tip)}" data-explorer="${esc(fg.ex ? fg.ex.family : 'cast')}" data-pose="${fg.pose}" data-on="${it.on}" data-face="${it.facing || 'right'}"${mvAttr} tabindex="-1" aria-hidden="true"><title>${esc(tip)}</title><g class="ah-mo"><g transform="translate(${f1(it.x)},${f1(it.y)}) scale(${Math.round(sc * 1000) / 1000})">${glow}${shadow}<g filter="url(#${uid}-${pale ? 'rim2' : 'rim'})">${figureImage(fg)}</g>${focus}</g></g></a>`;
   }).reverse().join('\n');
 
   // Flag on the summit, clear of the leader's own drawing.
@@ -746,13 +701,13 @@ function artScene(list, L, uid) {
   const fyF = sy0 + summitSurface((fxF - sx0) / sw) * shh + 3;
   const flag = layer('flag', fxF, fyF, flagW);
 
-  // Rank badges (with the variant band for machines), one layer above every
-  // figure, placed at the first spot clear of every figure and badge.
-  const br = 7.5 * S, bandH = 4.2 * S, bandW = 2.3 * br;
+  // Rank badges, one layer above every figure, placed at the first spot clear
+  // of every figure and badge, with a little air between neighbouring badges.
+  const br = 7.5 * S, gap = 3 * S;
   const placed = [];
   const obstacles = items.map(boxOf).concat([{ x0: fxF - 4, x1: fxF + flagH * SCENE.flag.w / SCENE.flag.h, y0: fyF - flagH, y1: fyF }]);
   const badgeSvg = items.map(it => {
-    const b = boxOf(it), ex = it.fg.ex, tall = br * 2 + (ex ? bandH + 3 * S : 0);
+    const b = boxOf(it), tall = br * 2;
     const cx = (b.x0 + b.x1) / 2;
     const tries = it.i === 0
       ? [[b.x0 - br - 9 * S, it.y - it.h * 0.7], [b.x0 - br - 9 * S, it.y - it.h * 0.95], [b.x0 - br - 18 * S, it.y - it.h * 0.55]]
@@ -760,18 +715,13 @@ function artScene(list, L, uid) {
     const clear = ([x, y]) => {
       const q = { x0: x - br - 1, x1: x + br + 1, y0: y - br - 1, y1: y - br + tall + 1 };
       const hit = (o) => Math.min(q.x1, o.x1) - Math.max(q.x0, o.x0) > 0 && Math.min(q.y1, o.y1) - Math.max(q.y0, o.y0) > 0;
-      return !placed.some(hit) && !obstacles.some((o, k) => k !== items.indexOf(it) && hit(o)) && q.y0 > 4;
+      const near = (o) => Math.min(q.x1 + gap, o.x1) - Math.max(q.x0 - gap, o.x0) > 0 && Math.min(q.y1 + gap, o.y1) - Math.max(q.y0 - gap, o.y0) > 0;
+      return !placed.some(near) && !obstacles.some((o, k) => k !== items.indexOf(it) && hit(o)) && q.y0 > 4;
     };
     const [x, y] = tries.find(clear) || tries[0];
     placed.push({ x0: x - br - 1, x1: x + br + 1, y0: y - br - 1, y1: y - br + tall + 1 });
     it.badge = { x, y };
-    let band = '';
-    if (ex) {
-      const v = ex.variant, by = y + br + 2.4 * S;
-      const dashes = Array.from({ length: v.dashes }, (_, k) => `<path d="M${f1(x - bandW / 2 + 3 * S + k * 3.6 * S)},${f1(by + bandH / 2)} h${f1(2 * S)}" stroke="${P.navy}" stroke-width="${f1(1.1 * S)}"/>`).join('');
-      band = `<rect x="${f1(x - bandW / 2)}" y="${f1(by)}" width="${f1(bandW)}" height="${f1(bandH)}" rx="1" fill="${v.hex}" stroke="${P.navy}" stroke-width=".7"/>${dashes}`;
-    }
-    return `<g class="ah-bdg" data-for="${esc(it.c.id)}">${badge(x, y, it.i + 1, br)}${band}</g>`;
+    return `<g class="ah-bdg" data-for="${esc(it.c.id)}">${badge(x, y, it.i + 1, br)}</g>`;
   }).join('');
 
   // ----- layers -----
@@ -803,8 +753,6 @@ ${fade(`${farImg}
 ${fade(fgTiles.join('') + hem)}
 ${summit}${snowHolds}
 ${gauge}${ticks.join('')}
-${trails}
-${whiskers.join('')}
 <g class="ah-flag">${flag}</g>
 </g>
 ${figures}
@@ -1115,23 +1063,17 @@ const MOTION_JS = `(function(){var art=document.querySelector('.ah-art');if(!art
 var rm=matchMedia('(prefers-reduced-motion: reduce)');if(rm.matches)return;
 var sig=art.getAttribute('data-moves')||'',btn=art.closest('.climb-fig')&&art.closest('.climb-fig').querySelector('.ah-replay');
 function svgs(){var cur=document.querySelector('.ah-art')||art;return [].slice.call(cur.querySelectorAll('svg')).filter(function(s){return s.getBoundingClientRect().width>0})}
-function tr(x,y){return 'translate('+x.toFixed(2)+'px,'+y.toFixed(2)+'px)'}
-function walk(dx,dy,n,up){var f=[],k;for(k=0;k<n;k++){var a=1-k/n,b=1-(k+1)/n,o=k/n,w=1/n;
-f.push({transform:tr(dx*a,dy*a),offset:o,easing:'ease-out'});
-f.push({transform:tr(dx*a,dy*a+0.9),offset:o+w*0.18,easing:'ease-in-out'});
-f.push({transform:tr(dx*(a*0.4+b*0.6),dy*(a*0.4+b*0.6)-(up?1.6:0.6)),offset:o+w*0.62,easing:'ease-in'})}
-f.push({transform:tr(0,0),offset:1});return f}
-function gait(n,show){var f=[{opacity:show?0:1,offset:0}],k;for(k=0;k<n;k++){var o=k/n,w=1/n;
-f.push({opacity:show?1:0,offset:o+w*0.05});f.push({opacity:show?1:0,offset:o+w*0.55});f.push({opacity:show?0:1,offset:o+w*0.62})}
-f.push({opacity:show?0:1,offset:1});return f}
+function tr(x,y,r){return 'translate('+x.toFixed(2)+'px,'+y.toFixed(2)+'px)'+(r!=null?' rotate('+r.toFixed(2)+'deg)':'')}
+function walk(dx,dy,n,up,lean){var f=[],m=n*14,j;for(j=0;j<=m;j++){var t=j/m,u=t*t*(3-2*t),q=Math.PI*2*n*u,p=u-0.55*Math.sin(q)/(Math.PI*2*n),a=1-p,
+bob=-(up?1.3:0.7)*Math.pow(Math.sin(q/2),2);f.push({transform:tr(dx*a,dy*a+bob,lean==null?null:lean*(0.6+0.4*Math.pow(Math.sin(q/2),2))*Math.sin(Math.PI*t)),offset:t})}return f}
 var busy=false;
 function play(){if(busy)return;busy=true;var end=0;svgs().forEach(function(svg){var mv=[].slice.call(svg.querySelectorAll('a.ah-hit[data-mv]'));
 mv.forEach(function(a,k){var kind=a.getAttribute('data-mv'),dx=+a.getAttribute('data-dx')||0,dy=+a.getAttribute('data-dy')||0;
-var g=a.querySelector('.ah-mo'),f1=a.querySelector('.ah-f1'),f2=a.querySelector('.ah-f2'),b=svg.querySelector('.ah-bdg[data-for="'+a.getAttribute('data-model')+'"]'),els=[g,b].filter(Boolean),delay=400+k*260;
-if(kind==='arrive'){dx=-16;dy=14}
-var up=kind!=='descend',n=Math.max(3,Math.min(9,Math.round(Math.hypot(dx,dy)/12))),dur=n*(up?950:1150);
-els.forEach(function(e){e.animate(walk(dx,dy,n,up),{duration:dur,delay:delay,fill:'backwards'})});
-if(f1&&f2){f2.animate(gait(n,true),{duration:dur,delay:delay});f1.animate(gait(n,false),{duration:dur,delay:delay})}
+var g=a.querySelector('.ah-mo'),b=svg.querySelector('.ah-bdg[data-for="'+a.getAttribute('data-model')+'"]'),delay=400+k*260;
+if(kind==='arrive'){dx=a.getAttribute('data-face')==='left'?16:-16;dy=14}
+var up=kind!=='descend',n=Math.max(3,Math.min(9,Math.round(Math.hypot(dx,dy)/12))),dur=n*(up?950:1150),dir=dx>0?-1:1,els=[g,b].filter(Boolean);
+if(g){g.style.transformBox='fill-box';g.style.transformOrigin='50% 100%';g.animate(walk(dx,dy,n,up,dir*(up?2.2:1.2)),{duration:dur,delay:delay,fill:'backwards'})}
+if(b)b.animate(walk(dx,dy,n,up,null),{duration:dur,delay:delay,fill:'backwards'});
 if(kind==='arrive')els.forEach(function(e){e.animate([{opacity:0},{opacity:1,offset:0.35},{opacity:1}],{duration:dur,delay:delay,fill:'backwards'})});
 if(kind==='summit'){var fl=svg.querySelector('.ah-flag');if(fl)fl.animate([{transform:'scaleY(.05)',opacity:.2},{transform:'scaleY(1)',opacity:1}],{duration:1100,delay:delay+dur,easing:'ease-out',fill:'backwards'})}
 end=Math.max(end,delay+dur+1100)})});setTimeout(function(){busy=false},end)}
@@ -1193,7 +1135,7 @@ ${standingsTable(climbers.slice(0, ART_WIDE.n), r, previous?.routes?.[task] ? pr
 ${factsHtml(optsW.story.facts)}
 </div>
 <script>${TIP_JS}</script>
-<figcaption class="src">${sig ? '<button type="button" class="ah-replay" hidden>Replay this week\'s climb</button> ' : ''}Drawn from today's <a href="/best-model-for-${esc(task)}.html">${esc(r.label)}</a> board. Height on the mountain is ${standing.isElo(r) ? "each model's chance of beating the leader head-to-head" : "each model's gap to the leader in Arena agent score points"}; the thin bar beside each explorer is its 95% interval on the same scale. Where two bars overlap, the gap is within the measurement uncertainty, which is not proof the models are equal. Height shows today's standings only: the leader is always at the summit, so it can't show progress over time. ${fams.length ? `Each company has its own original machine explorer (${fams.join(', ')}); the stitched band under a rank badge, also beside the name in the table, tells one company's models apart (colour = model line, dashes = version). Other companies keep a climber until their machine is drawn. ` : ''}A red ring marks where a model stood a week ago when it moved 3 or more points. Click or tap any explorer or row for details. Redrawn daily. <a href="/hero/${esc(task)}.svg">Image file</a>.</figcaption>
+<figcaption class="src">${sig ? '<button type="button" class="ah-replay" hidden>Replay this week\'s climb</button> ' : ''}Drawn from today's <a href="/best-model-for-${esc(task)}.html">${esc(r.label)}</a> board. Height on the mountain is ${standing.isElo(r) ? "each model's chance of beating the leader head-to-head" : "each model's gap to the leader in Arena agent score points"}; every explorer faces the summit. The 95% interval for each score is in the full board's table. Height shows today's standings only: the leader is always at the summit, so it can't show progress over time. ${fams.length ? `Each company has its own original machine explorer (${fams.join(', ')}); the stitched band beside each name in the table tells one company's models apart (colour = model line, dashes = version). Other companies keep a climber until their machine is drawn. ` : ''}Models that moved this week walk to today's place when the page loads. Click or tap any explorer or row for details. Redrawn daily. <a href="/hero/${esc(task)}.svg">Image file</a>.</figcaption>
 <script>${MOTION_JS}</script>
 <script>${SWITCH_JS}</script>
 </figure>`;
