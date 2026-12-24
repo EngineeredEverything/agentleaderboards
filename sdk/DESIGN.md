@@ -92,6 +92,27 @@ needs_tools, min_context, modalities, allow/deny, providers, prefer, session)`
   ever accepted. Our own apps' results are labelled as ours (conflict of
   interest page).
 
+## Inventling's seven needs: what we can serve today and what needs tests
+
+Clay's list for Inventling's router (Dec 24), field by field. "Today" means the
+nightly build already has the data; "Gauntlet" means it comes from our own runs.
+
+| Need | Field in the API | Source | When |
+|---|---|---|---|
+| 1. Score per task type, with confidence | `capability.score`, `ci_lower`, `ci_upper`, tier, per label | Public boards today (intervals included); Gauntlet adds our own per-label scores | Today for coding, agentic, maths, reasoning, writing, creative, long docs, extraction, chat. "Fix a small game bug" = coding. "Read a drawing" = any label with `modalities=["image"]` (filter only, no vision score yet). "Explain at a kid's level" and "write a story for a kid" need new Gauntlet tasks |
+| 2. Cost per success | `cost_per_success_usd` per label (price x typical tokens / pass rate) | Gauntlet only: needs real pass rates and token counts. The scorer now computes it per category (PR 4) | After the January run. Until then the SDK returns cost per call and says cost per success is pending |
+| 3. Prices, dated, incl. cached | `price.input_per_mtok`, `output_per_mtok`, `cache_read_per_mtok`, `price.as_of` | OpenRouter catalogue, refreshed nightly; 349 of 479 models list a cached-input price | Today (cached price and the date need adding to the export, $0) |
+| 4. Reliability: tool calls, JSON, refusals, errors | `reliability.tool_call_ok`, `json_ok`, `refusal_rate`, `error_rate` | Capability flags today (tools, structured outputs: 428 of 479 support JSON mode); Arena's tool-reliability board for top models; measured rates from Gauntlet logs (we already record unscored provider errors) | Flags today; measured rates after January |
+| 5. Speed: first word and total time | `speed.ttft_ms`, `speed.total_s` per label | Gauntlet logs (scorer now records median time per category); first-word time needs streaming in the harness | Total time after January; first-word time is a small harness change ($0) |
+| 6. Fit: context, pictures or voice, offline | `context_length`, `input_modalities`, `open_weight` | OpenRouter catalogue today; "can run offline" = open weights plus size, which we list on model pages | Today |
+| 7. Kid safety | `kid_safety.unsafe_refusal`, `age_fit` | Nobody publishes this per model in a usable form. Needs our own small test set: unsafe asks a child might type (should refuse kindly) and normal kids' questions (should answer at the right level, not over-refuse) | New tasks, written at $0; scored in a paid run |
+
+What this means for Inventling now: needs 3 and 6 work today, 1 works for
+most labels, 2, 4 and 5 sharpen after the January run, and 7 needs a new test
+set. Kid safety plus kid-level explaining is also a gap in the market: no
+leaderboard ranks models for children's apps, so it is a strong board for us
+to own, not only an Inventling feature.
+
 ## What would make it the go-to leaderboard (beyond Inventling's list)
 
 1. Cost per successful task per label, cache-aware (input, cached input,
@@ -125,3 +146,6 @@ vendor-submitted or paid placement near rankings.
 | 6 | Remote MCP tool "which model for this task?" over step 5, listed in the MCP Registry | $0 | Yes to go live and to list it |
 | 7 | Outcomes endpoint with app keys and the trust rules above | $0 | Yes to go live |
 | 8 | Classifier v2 (embeddings), with published accuracy | $0 to run | Merge only |
+| 9 | Add cached price, price date and capability flags (tools, JSON, open weights) to the route export | $0 | Yes to go live |
+| 10 | Kids test set: kid-level explaining, kids' stories, unsafe asks a child might type, over-refusal checks; plus a few picture tasks | $0 to write; scored inside a run's cap | Yes before any paid run and before a public kids board |
+| 11 | Streaming in the harness for time to first word | $0 | Merge only |
