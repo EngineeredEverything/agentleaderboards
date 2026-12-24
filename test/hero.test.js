@@ -230,4 +230,17 @@ test('audit round 2: 404 page, stale-data notice, stronger-and-cheaper, legacy M
   assert.ok(!JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).dependencies, 'no runtime dependencies');
 });
 
+test('hero motion: explorers move only where the standings changed, never for reduced motion', () => {
+  const still = hero.heroInline(d, 'agentic', null);
+  assert.ok(!/data-mv=/.test(still) && !/data-moves=/.test(still), 'no comparison, no motion');
+  const prev = JSON.parse(JSON.stringify(d)), ms = prev.routes.agentic.models;
+  [ms[0], ms[2]] = [ms[2], ms[0]];
+  const html = hero.heroInline(d, 'agentic', prev);
+  assert.match(html, /data-moves="/);
+  assert.match(html, /data-mv="(climb|summit)"/); assert.match(html, /data-mv="descend"/);
+  assert.match(html, /class="ah-mo"/); assert.match(html, /class="ah-bdg" data-for="/); assert.match(html, /class="ah-flag"/);
+  assert.match(html, /prefers-reduced-motion: reduce/); assert.match(html, /Replay this week's moves/);
+  assert.ok(html.indexOf('ah-replay') < html.indexOf("alb-hero-moves"), 'motion script runs after the replay button exists');
+});
+
 console.log(`\n${passed} hero checks passed.`);

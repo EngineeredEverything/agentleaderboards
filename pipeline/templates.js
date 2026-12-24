@@ -176,6 +176,7 @@ section{margin-top:8px}
 .ah-tag{font-size:11px;font-weight:800;letter-spacing:.06em;color:#b3371f;margin-left:4px;white-space:nowrap}
 .ah-tag.ah-val{color:#276b3f}
 .ah-up{color:#1f5c34;font-weight:800}.ah-dn{color:#9e2f1a;font-weight:800}.ah-mv{color:#3d4556}
+.ah-replay{font:inherit;font-size:.85em;color:var(--accent2);background:none;border:1px solid var(--border);border-radius:12px;padding:1px 10px;margin-right:8px;cursor:pointer}.ah-replay:hover{border-color:var(--accent)}
 .ah-key{display:flex;flex-wrap:wrap;gap:2px 14px;margin:10px 0 0;font-size:13px;color:#2b3447}
 .ah-key i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
 .ah-ex[open]{flex-basis:100%}.ah-ex summary{cursor:pointer;list-style:none;text-decoration:underline dotted #4f5666;text-underline-offset:3px}.ah-ex summary::-webkit-details-marker{display:none}
