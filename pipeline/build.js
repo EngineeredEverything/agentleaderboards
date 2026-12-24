@@ -379,8 +379,15 @@ write('sitemap.xml', templates.sitemap(data, [...growthPaths, ...tutorialPaths, 
 const weekAgo = growth.loadHistory(ROOT, data.generated_at, 7);
 hero.buildHeroFiles(data, write, weekAgo);
 const heroHtml = hero.heroInline(data, 'agentic', weekAgo);
+// The other mountains on the homepage switcher: prebuilt fragments the page
+// fetches when a tab is pressed (each tab also links to that board's page).
+const heroFrags = hero.HERO_BOARDS.filter(([t]) => data.routes?.[t]).map(([t]) => {
+  const html = t === 'agentic' ? heroHtml : hero.heroInline(data, t, weekAgo);
+  if (html) write(`hero/frag-${t}.html`, html);
+  return html || '';
+}).join('');
 // The panel only needs the models the page actually links with data-model.
-const linked = new Set([...templates.indexPage(data, heroHtml).matchAll(/data-model="([^"]+)"/g)].map(x => x[1]));
+const linked = new Set([...(templates.indexPage(data, heroHtml) + heroFrags).matchAll(/data-model="([^"]+)"/g)].map(x => x[1]));
 write('index.html', templates.indexPage(data, heroHtml + modelPages.modelPanel(data, new Set(data.models.map(m => m.id).filter(id => linked.has(templates.esc(id)))))));
 // Lab prototype (not linked, noindex): the living tapestry, woven from
 // data/weave/<board>-observations.json (written on the server by

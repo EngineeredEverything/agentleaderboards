@@ -176,6 +176,7 @@ section{margin-top:8px}
 .ah-tag{font-size:11px;font-weight:800;letter-spacing:.06em;color:#b3371f;margin-left:4px;white-space:nowrap}
 .ah-tag.ah-val{color:#276b3f}
 .ah-up{color:#1f5c34;font-weight:800}.ah-dn{color:#9e2f1a;font-weight:800}.ah-mv{color:#3d4556}
+.ah-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}.ah-tabs a{padding:4px 14px;border:1px solid var(--border);border-radius:16px;color:var(--muted);font-size:.9rem;text-decoration:none}.ah-tabs a:hover{color:var(--text);border-color:var(--accent)}.ah-tabs a[aria-current]{color:var(--bg);background:var(--accent);border-color:var(--accent)}.climb-fig[aria-busy]{opacity:.7}
 .ah-replay{font:inherit;font-size:.85em;color:var(--accent2);background:none;border:1px solid var(--border);border-radius:12px;padding:1px 10px;margin-right:8px;cursor:pointer}.ah-replay:hover{border-color:var(--accent)}
 .ah-key{display:flex;flex-wrap:wrap;gap:2px 14px;margin:10px 0 0;font-size:13px;color:#2b3447}
 .ah-key i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
@@ -1286,7 +1287,7 @@ function robotsTxt() {
     'Claude-SearchBot', 'Claude-User', 'Bingbot', 'Applebot', 'Google-Agent', 'meta-webindexer',
     'meta-externalfetcher', 'Amzn-SearchBot', 'Amzn-User', 'DuckAssistBot', 'MistralAI-Index',
     'MistralAI-User', 'ExaSearchBot', 'GrokBot-LinkPreview'];
-  const aiStanzas = aiBots.map(ua => `User-agent: ${ua}\nAllow: /\nDisallow: /data/sources/`).join('\n\n');
+  const aiStanzas = aiBots.map(ua => `User-agent: ${ua}\nAllow: /\nDisallow: /data/sources/\nDisallow: /hero/frag-`).join('\n\n');
   return `# AgentLeaderboards — all crawlers welcome, including AI/LLM bots.
 # Machine-readable data: /llms.txt, /leaderboard.md, /api/v1/index.json
 
@@ -1294,6 +1295,7 @@ User-agent: *
 Content-Signal: search=yes,ai-input=yes,ai-train=yes,use=full
 Allow: /
 Disallow: /data/sources/
+Disallow: /hero/frag-
 
 # AI crawlers — explicitly allowed (search, retrieval/grounding, and training).
 ${aiStanzas}

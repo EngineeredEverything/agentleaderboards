@@ -699,8 +699,12 @@ function artScene(list, L, uid) {
     const glow = pale
       ? `<ellipse cx="${f1(lx)}" cy="${f1(ly)}" rx="${f1(fg.w * 0.55)}" ry="${f1(fg.h * 0.56)}" fill="${P.navy}" fill-opacity=".2" filter="url(#${uid}-glow)"/>`
       : `<ellipse cx="${f1(lx)}" cy="${f1(ly)}" rx="${f1(fg.w * 0.62)}" ry="${f1(fg.h * 0.6)}" fill="${P.paper}" fill-opacity=".74" filter="url(#${uid}-glow)"/>`;
-    const tip = `#${i + 1} ${c.name} · ${c.behind ?? ''}`.replace(/ · $/, '');
     const mv = motionOf(it);
+    // Height is the gap to #1, rank is the order: they can move apart. Say so
+    // when they do, so a climb after losing a place isn't read as a mistake.
+    const odd = mv && c.oldRank != null && ((mv.kind === 'climb' && c.rank > c.oldRank) ? ' · gap to #1 narrowed, but overtaken'
+      : (mv.kind === 'descend' && c.rank < c.oldRank) ? ' · gap to #1 widened, but moved up' : '');
+    const tip = (`#${i + 1} ${c.name} · ${c.behind ?? ''}`.replace(/ · $/, '')) + (odd || '');
     const mvAttr = mv ? ` data-mv="${mv.kind}" data-dx="${mv.dx}" data-dy="${mv.dy}"` : '';
     return `<a class="ah-hit" href="${href(c, false)}" data-model="${esc(c.id)}" data-tip="${esc(tip)}" data-explorer="${esc(fg.ex ? fg.ex.family : 'cast')}" data-pose="${fg.pose}" data-on="${it.on}"${mvAttr} tabindex="-1" aria-hidden="true"><title>${esc(tip)}</title><g class="ah-mo"><g transform="translate(${f1(it.x)},${f1(it.y)}) scale(${Math.round(sc * 1000) / 1000})">${glow}${shadow}<g filter="url(#${uid}-${pale ? 'rim2' : 'rim'})">${figureImage(fg)}</g>${focus}</g></g></a>`;
   }).reverse().join('\n');
@@ -1084,7 +1088,7 @@ addEventListener('resize',hide)})();`;
 const MOTION_JS = `(function(){var art=document.querySelector('.ah-art');if(!art||!art.animate)return;
 var rm=matchMedia('(prefers-reduced-motion: reduce)');if(rm.matches)return;
 var sig=art.getAttribute('data-moves')||'',btn=document.querySelector('.ah-replay'),K='alb-hero-moves';
-function svgs(){return [].slice.call(art.querySelectorAll('svg')).filter(function(s){return s.getBoundingClientRect().width>0})}
+function svgs(){var cur=document.querySelector('.ah-art')||art;return [].slice.call(cur.querySelectorAll('svg')).filter(function(s){return s.getBoundingClientRect().width>0})}
 function steps(dx,dy,n,up){var f=[],k;for(k=0;k<=n;k++){var p=1-k/n,o=k/n;f.push({transform:'translate('+(dx*p).toFixed(1)+'px,'+(dy*p).toFixed(1)+'px)',offset:Math.min(1,o*0.92+(k?0.08:0)),easing:'ease-in-out'});
 if(k<n){var q=1-(k+0.7)/n;f.push({transform:'translate('+(dx*q).toFixed(1)+'px,'+(dy*q-(up?1.4:0)).toFixed(1)+'px)',offset:Math.min(1,(k+0.7)/n*0.92+0.08),easing:'ease-out'})}}
 f[0].offset=0;f[f.length-1].offset=1;return f}
@@ -1100,8 +1104,29 @@ end=Math.max(end,delay+dur+900)})});setTimeout(function(){busy=false},end)}
 if(sig){var seen=null;try{seen=localStorage.getItem(K)}catch(e){}
 if(btn){btn.hidden=false;btn.addEventListener('click',play)}
 if(seen!==sig){setTimeout(play,250);try{localStorage.setItem(K,sig)}catch(e){}}}
-setInterval(function(){if(document.hidden||busy||rm.matches)return;var s=svgs()[0];if(!s)return;var all=s.querySelectorAll('a.ah-hit:not(.ah-on) .ah-mo');if(!all.length)return;
-var g=all[Math.floor(Math.random()*all.length)];g.animate([{transform:'translate(0,0)'},{transform:'translate(.7px,-.5px)'},{transform:'translate(0,0)'}],{duration:1800,easing:'ease-in-out'})},11000)})();`;
+if(!window.__albIdle){window.__albIdle=1;setInterval(function(){if(document.hidden||rm.matches)return;var s=svgs()[0];if(!s)return;var all=s.querySelectorAll('a.ah-hit:not(.ah-on) .ah-mo');if(!all.length)return;
+var g=all[Math.floor(Math.random()*all.length)];g.animate([{transform:'translate(0,0)'},{transform:'translate(.7px,-.5px)'},{transform:'translate(0,0)'}],{duration:1800,easing:'ease-in-out'})},11000)}})();`;
+
+/** The mountains people can switch between on the homepage, in this order. */
+const HERO_BOARDS = [['agentic', 'Agents'], ['coding', 'Coding'], ['math', 'Maths'], ['general', 'General']];
+
+/**
+ * Board switcher: each tab is a link to that board's page (no-JS fallback);
+ * with JS it fetches that mountain's prebuilt fragment and swaps it in place.
+ * Installed once, by event delegation, so swapped-in copies don't stack.
+ */
+const SWITCH_JS = `(function(){if(window.__albSw)return;window.__albSw=1;
+document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('.ah-tabs a[data-board]');if(!a||e.metaKey||e.ctrlKey||e.shiftKey||e.button)return;
+var fig=a.closest('.climb-fig');if(!fig||!window.fetch)return;e.preventDefault();if(a.getAttribute('aria-current'))return;fig.setAttribute('aria-busy','true');
+fetch('/hero/frag-'+a.getAttribute('data-board')+'.html').then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(h){var t=document.createElement('div');t.innerHTML=h;var nf=t.querySelector('.climb-fig');if(!nf)throw 0;
+fig.replaceWith(nf);nf.querySelectorAll('script').forEach(function(s){var n=document.createElement('script');n.textContent=s.textContent;s.replaceWith(n)});var na=nf.querySelector('.ah-tabs a[aria-current]');if(na)na.focus()}).catch(function(){location.href=a.href})})})();`;
+
+function heroTabs(d, task) {
+  const boards = HERO_BOARDS.filter(([t]) => d.routes?.[t]);
+  if (boards.length < 2) return '';
+  return `<nav class="ah-tabs" aria-label="Choose a mountain">${boards.map(([t, label]) =>
+    `<a href="/best-model-for-${t}.html" data-board="${t}"${t === task ? ' aria-current="true"' : ''}>${label}</a>`).join('')}</nav>`;
+}
 
 /** The five answers as HTML: label over value, values wrap instead of being cut. */
 const factsHtml = (facts) => `<dl class="ah-facts">${facts.map(([k, v]) => `<div><dt>${esc(k.charAt(0) + k.slice(1).toLowerCase())}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`;
@@ -1121,6 +1146,7 @@ function heroInline(d, task = 'agentic', previous = null) {
   const moved = climbers.slice(0, ART_WIDE.n).filter(c => c.oldRank !== c.rank && (c.oldRank != null || c.isNew));
   const sig = previous ? moved.map(c => `${c.id}:${c.oldRank ?? 'new'}>${c.rank}`).join('|') : '';
   return `<figure class="climb-fig">
+${heroTabs(d, task)}
 <div class="ah-poster"${linen}>
 <div class="ah-grid">
 <div class="ah-art"${sig ? ` data-moves="${esc(sig)}"` : ''}>
@@ -1137,6 +1163,7 @@ ${factsHtml(optsW.story.facts)}
 <script>${TIP_JS}</script>
 <figcaption class="src">${sig ? '<button type="button" class="ah-replay" hidden>Replay this week\'s moves</button> ' : ''}Drawn from today's <a href="/best-model-for-${esc(task)}.html">${esc(r.label)}</a> board. Height on the mountain is ${standing.isElo(r) ? "each model's chance of beating the leader head-to-head" : "each model's gap to the leader in Arena agent score points"}; the thin bar beside each explorer is its 95% interval on the same scale. Where two bars overlap, the gap is within the measurement uncertainty, which is not proof the models are equal. Height shows today's standings only: the leader is always at the summit, so it can't show progress over time. ${fams.length ? `Each company has its own original machine explorer (${fams.join(', ')}); the stitched band under a rank badge, also beside the name in the table, tells one company's models apart (colour = model line, dashes = version). Other companies keep a climber until their machine is drawn. ` : ''}A red ring marks where a model stood a week ago when it moved 3 or more points. Click or tap any explorer or row for details. Redrawn daily. <a href="/hero/${esc(task)}.svg">Image file</a>.</figcaption>
 <script>${MOTION_JS}</script>
+<script>${SWITCH_JS}</script>
 </figure>`;
 }
 
@@ -1187,4 +1214,4 @@ function heroPlacement(d, task = 'agentic', previous = null, layout = 'wide') {
   return renderArt(climbers, sceneOpts(d, r, climbers, previous, { layout, id: 'ah-t', className: 'climb' })).placement;
 }
 
-module.exports = { heroPlacement, explorerMap, heroInline, heroData, buildHeroFiles, renderClimb, boardClimbers, story, CHARACTERS, poseFor };
+module.exports = { heroPlacement, explorerMap, heroInline, heroData, buildHeroFiles, renderClimb, boardClimbers, story, CHARACTERS, poseFor, HERO_BOARDS };

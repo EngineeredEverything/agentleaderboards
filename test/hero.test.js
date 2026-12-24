@@ -243,4 +243,23 @@ test('hero motion: explorers move only where the standings changed, never for re
   assert.ok(html.indexOf('ah-replay') < html.indexOf("alb-hero-moves"), 'motion script runs after the replay button exists');
 });
 
+test('round 3: a mountain per skill (tabs + fragments), and a label when rank and height disagree', () => {
+  const html = hero.heroInline(d, 'coding', null);
+  assert.match(html, /<nav class="ah-tabs" aria-label="Choose a mountain">/);
+  assert.match(html, /<a href="\/best-model-for-coding\.html" data-board="coding" aria-current="true">Coding<\/a>/);
+  assert.match(html, /window\.__albSw/); assert.match(html, /hero\/frag-/);
+  assert.ok(hero.HERO_BOARDS.length >= 2);
+  const fs = require('fs'), path = require('path');
+  for (const [t] of hero.HERO_BOARDS) if (d.routes[t]) assert.ok(fs.existsSync(path.join(__dirname, '..', 'hero', `frag-${t}.html`)), t);
+  assert.match(require('../pipeline/templates').robotsTxt(d), /Disallow: \/hero\/frag-/);
+  const now = d.routes.agentic.models, prev = JSON.parse(JSON.stringify(d));
+  const [A, B, C] = now.map(m => JSON.parse(JSON.stringify(m)));
+  // A week ago C was #2 but further behind than it is today, and B was #3: C climbed while losing a place.
+  C.capability.points_behind_leader = now[2].capability.points_behind_leader + 0.2;
+  B.capability.points_behind_leader = now[2].capability.points_behind_leader + 0.4;
+  prev.routes.agentic.models = [A, C, B, ...now.slice(3)];
+  const out = hero.heroInline(d, 'agentic', prev);
+  assert.match(out, /gap to #1 narrowed, but overtaken/);
+});
+
 console.log(`\n${passed} hero checks passed.`);
