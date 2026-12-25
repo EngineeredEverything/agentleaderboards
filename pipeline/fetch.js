@@ -120,6 +120,37 @@ async function fetchHfLicences() {
   console.log(`  hf licences: ${fetched} fetched, ${failed} failed, ${Object.keys(cache).length} cached`);
 }
 
+// Every host's price for each open-weight model (OpenRouter endpoint lists).
+// Re-read once a day per model, 250 ms apart; a failed model keeps its last
+// list. Used for the price range shown next to the catalog price.
+async function fetchHostPrices() {
+  const orFile = path.join(SRC_DIR, 'openrouter.json');
+  if (!fs.existsSync(orFile)) throw new Error('no openrouter snapshot yet');
+  const ids = JSON.parse(fs.readFileSync(orFile, 'utf8')).payload
+    .filter(m => m.is_open_weight === true && /^[\w.-]+\/[\w.:-]+$/.test(m.id) && !m.id.includes(':'))
+    .map(m => m.id);
+  const file = path.join(SRC_DIR, 'host_prices.json');
+  const cache = fs.existsSync(file) ? (JSON.parse(fs.readFileSync(file, 'utf8')).payload || {}) : {};
+  const stale = Date.now() - 20 * 3600e3;
+  let fetched = 0, failed = 0;
+  for (const id of ids) {
+    if (cache[id] && Date.parse(cache[id].retrieved_at) > stale) continue;
+    try {
+      const d = await get(`https://openrouter.ai/api/v1/models/${id.split('/').map(encodeURIComponent).join('/')}/endpoints`);
+      const eps = (d.data && d.data.endpoints) || [];
+      cache[id] = { endpoints: eps.map(e => ({ provider_name: e.provider_name || e.name, quantization: e.quantization || null,
+        status: e.status ?? null, pricing: { prompt: e.pricing?.prompt ?? null, completion: e.pricing?.completion ?? null } })),
+        retrieved_at: new Date().toISOString() };
+      fetched++;
+    } catch (e) { failed++; if (failed <= 3) console.error(`  hosts ${id}: ${e.message}`); }
+    await new Promise(r => setTimeout(r, 250));
+  }
+  for (const id of Object.keys(cache)) if (!ids.includes(id)) delete cache[id]; // model left the catalog
+  if (!fetched && failed && !Object.keys(cache).length) throw new Error(`all ${failed} endpoint lookups failed`);
+  saveSnapshot('host_prices', cache, 'https://openrouter.ai/api/v1/models/<id>/endpoints');
+  console.log(`  host prices: ${fetched} fetched, ${failed} failed, ${Object.keys(cache).length} cached`);
+}
+
 (async () => {
   const jobs = [
     ['openrouter', fetchOpenRouter],
@@ -127,6 +158,7 @@ async function fetchHfLicences() {
     ['swebench', fetchSwebench],
     ['github', fetchGithub],
     ['hf_licences', fetchHfLicences],
+    ['host_prices', fetchHostPrices],
   ];
   let failures = 0;
   for (const [name, fn] of jobs) {

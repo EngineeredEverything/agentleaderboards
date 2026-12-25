@@ -52,6 +52,7 @@ function checkedAt(store) {
   const f = store.freshness && store.freshness();
   return f && f.prices_checked_at ? f.prices_checked_at : null;
 }
+function hostNote(pr) { return pr ? ` Sold by ${pr.hosts} hosts from $${pr.min_blended_per_mtok} to $${pr.max_blended_per_mtok} per 1M blended (median $${pr.median_blended_per_mtok}; cheapest ${pr.cheapest.provider}).` : ''; }
 function checkedNote(at) { return at ? ` Prices checked ${String(at).slice(0, 16).replace('T', ' ')} UTC.` : ''; }
 
 function strengthPct(m, r) {
@@ -162,9 +163,9 @@ async function callTool(store, name, args, ask) {
     const ranks = ranksFor(store, m.id);
     const out = { id: m.id, name: m.name, provider: m.provider_name || m.provider, released: m.released, context_length: m.context_length,
       input_per_mtok: money(m.price_input_per_mtok), output_per_mtok: money(m.price_output_per_mtok), blended_price_per_mtok: money(m.price_blended_per_mtok),
-      tool_calling: !!m.tool_calling, open_weight: !!m.open_weight, page: pageOf(m.id), prices_checked_at: checkedAt(store), ranks };
+      tool_calling: !!m.tool_calling, open_weight: !!m.open_weight, price_range: m.price_range || null, page: pageOf(m.id), prices_checked_at: checkedAt(store), ranks };
     const r = ranks.length ? ranks.map(x => `#${x.rank} of ${x.of} on ${x.label}`).join('; ') : 'no published score on any board yet';
-    return ok(`${m.name} (${out.provider}): $${out.input_per_mtok} in / $${out.output_per_mtok} out per 1M tokens, ${m.context_length ?? '?'} context${m.tool_calling ? ', tool calling' : ''}. Ranks: ${r}. ${out.page}${checkedNote(out.prices_checked_at)}`, out);
+    return ok(`${m.name} (${out.provider}): $${out.input_per_mtok} in / $${out.output_per_mtok} out per 1M tokens, ${m.context_length ?? '?'} context${m.tool_calling ? ', tool calling' : ''}. Ranks: ${r}.${hostNote(m.price_range)} ${out.page}${checkedNote(out.prices_checked_at)}`, out);
   }
   if (name === 'compare_models') {
     const a = findModel(store, args.a), b = findModel(store, args.b);
