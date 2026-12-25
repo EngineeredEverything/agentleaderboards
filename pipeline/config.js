@@ -30,7 +30,7 @@ module.exports = {
   // Remote MCP server at /mcp (server/mcp.js, pipeline/mcp-pages.js). While false
   // the site doesn't advertise it. Set true in the deploy that adds the nginx
   // location from deploy/nginx-mcp.conf.
-  mcpServer: false,
+  mcpServer: true,
   newReleaseWindowDays: 21,
 
   // Agent frameworks tracked via live GitHub stats.

@@ -98,6 +98,9 @@ function build(d, write, t) {
   write('privacy.html', privacyPage(d, t));
   if (!LIVE) return ['privacy.html'];
   write('mcp.html', mcpPage(d, t));
+  // Public key that proves to the official MCP Registry that we own the
+  // com.agentleaderboards namespace (HTTP domain verification).
+  write('.well-known/mcp-registry-auth', 'v=MCPv1; k=ed25519; p=baKkUWn1aVYPdtOUibGfNGfleDMxWz/QfJWmD0gis1c=\n');
   return ['privacy.html', 'mcp.html'];
 }
 
