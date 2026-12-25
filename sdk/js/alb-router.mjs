@@ -32,7 +32,7 @@ const SIG = [
   ["reasoning", 2, /\b(why|trade-?offs?|step by step|reason|logic puzzle|plan|analy[sz]e|compare|pros and cons|which is better)\b/i, "reasoning words"],
   ["writing", 2, /\b(translate|translation|proofread|rewrite|edit (this|my)|email|cover letter|report|summary for)\b/i, "writing task"],
   ["creative", 3, /\b(story|poem|lyrics|novel|fiction|slogan|tagline|ad copy|character|screenplay|joke)\b/i, "creative task"],
-  ["extraction", 3, /\b(extract|classify|categori[sz]e|label (each|these)|return (only )?(valid )?json|json schema|fill (in )?the fields|parse)\b/i, "strict format"],
+  ["extraction", 3, /\b(extract|classify|categori[sz]e|label (each|these)|return (only )?(valid )?json|json schema|fill (in )?the fields|parse (this|these|the following) (into|as))\b/i, "strict format"],
 ];
 const HARD = /\b(prove|optimi[sz]e|architecture|design a|edge cases|production|security|concurren|race condition|formal|rigorous|from scratch)\b/i;
 const EASY = /^(hi|hello|thanks|what is|what's|who is|define|translate this word)\b/i;

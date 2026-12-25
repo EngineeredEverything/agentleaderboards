@@ -1,0 +1,34 @@
+# systemd unit for the API process: /api/v1/ask and /api/v1/keys.
+# Install: cp deploy/alb-api.service /etc/systemd/system/ && systemctl daemon-reload
+#          && systemctl enable --now alb-api
+# Runs as an unprivileged dynamic user; state lives in /var/lib/alb-keys and
+# /var/lib/alb-ask (key hashes and monthly counters only, no prompts).
+[Unit]
+Description=AgentLeaderboards API (ask + self-serve keys)
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/var/www/dashboard/apps/agentleaderboards
+ExecStart=/usr/bin/node server/ask-server.js
+Environment=PORT=8787
+Environment=ALB_ROOT=/var/www/dashboard/apps/agentleaderboards
+# nginx sets X-Real-IP to the real client (realip trusts CF-Connecting-IP only
+# from Cloudflare ranges) and replaces any value a client sends; the app
+# listens on loopback only, so the header cannot be forged from outside.
+Environment=ALB_TRUST_PROXY_HEADER=x-real-ip
+Environment=ALB_KEYS_STATE=/var/lib/alb-keys/keys.json
+Environment=ALB_ASK_STATE=/var/lib/alb-ask/state.json
+DynamicUser=yes
+StateDirectory=alb-keys alb-ask
+ReadOnlyPaths=/var/www/dashboard/apps/agentleaderboards
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+Restart=on-failure
+RestartSec=3
+MemoryMax=256M
+
+[Install]
+WantedBy=multi-user.target

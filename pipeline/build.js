@@ -15,6 +15,8 @@ const hero = require('./hero');
 const modelPages = require('./models');
 const askIndex = require('./ask-index');
 const askPage = require('./ask-page');
+const keysPages = require('./keys-pages');
+const mcpPages = require('./mcp-pages');
 
 const ROOT = path.join(__dirname, '..');
 const SRC_DIR = path.join(ROOT, 'data', 'sources');
@@ -37,6 +39,12 @@ function write(rel, content) {
 // ---------- normalize models (OpenRouter) ----------
 // Licences of open-weight models, read from each model's Hugging Face card by
 // fetch.js (hf_licences.json). Missing or unreachable -> null, never guessed.
+const hostPrices = require('./host-prices');
+function loadHostPrices() {
+  try { return JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'sources', 'host_prices.json'), 'utf8')).payload || {}; }
+  catch { return {}; }
+}
+
 function loadLicences() {
   try { return JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'sources', 'hf_licences.json'), 'utf8')).payload || {}; }
   catch { return {}; }
@@ -67,6 +75,7 @@ function perMtok(pricing, key) {
 function buildModels(snap) {
   const seen = new Map(); // provider -> models
   const licences = loadLicences();
+  const hostPriceData = loadHostPrices();
   for (const m of snap.payload) {
     if (m.id.includes(':')) continue; // skip :free/:beta/:thinking variants
     const provider = m.id.split('/')[0];
@@ -118,6 +127,8 @@ function buildModels(snap) {
       reasoning: sp.includes('reasoning') || sp.includes('include_reasoning'),
       price_varies_by_schedule: !!(overrides && overrides.length),
       price_schedule: overrides && overrides.length ? overrides : null,
+      // Range across every host that sells this open-weight model (null with one host or no data).
+      price_range: m.is_open_weight === true && hostPriceData[m.id] ? hostPrices.rangeFor(hostPriceData[m.id].endpoints) : null,
       artificial_analysis: aa ? {
         intelligence_index: aa.intelligence_index ?? null,
         coding_index: aa.coding_index ?? null,
@@ -332,12 +343,14 @@ write('api/v1/index.json', JSON.stringify({
   openapi: '/api/v1/openapi.json',
   base: config.siteUrl + '/api/v1/',
   auth: 'none',
+  ...(keysPages.LIVE ? { optional_keys: { signup: 'POST /api/v1/keys', me: 'GET /api/v1/keys/me', docs: '/api.html#keys', terms: '/api-terms.html', note: 'Data needs no key. A free key only raises limits on endpoints that run code.' } } : {}),
   cors: '*',
   update_frequency: 'daily',
   attribution: 'Free to use with a link back to https://agentleaderboards.com',
   endpoints: {
     '/api/v1/leaderboard.json': 'Everything: models, frameworks, SWE-bench boards, sources',
     '/api/v1/models.json': 'Frontier models with live pricing, context, modalities, tool-calling support',
+    '/api/v1/freshness.json': 'When prices and the model list were last checked against the source (every 15 minutes) and last changed',
     '/api/v1/frameworks.json': 'Agent framework standings with live GitHub metrics',
     '/api/v1/swebench.json': 'SWE-bench leaderboard extracts (Verified, Lite, Multilingual, bash-only)',
     '/api/v1/route/index.json': 'Per-task routing: every task board, what it measures, current picks',
@@ -376,8 +389,11 @@ const growthPaths = Object.keys(routes).length ? growth.buildGrowth(data, write,
 // Hands-on tutorials that use the free API (each ships an import file).
 const tutorialPaths = tutorials.buildTutorials(data, write);
 // One page per model, linked from every model name on the homepage.
+const keyPaths = keysPages.build(data, write, templates);
+// MCP docs page (when config.mcpServer) and the privacy page (always).
+const mcpPaths = mcpPages.build(data, write, templates);
 const modelPaths = modelPages.buildModelPages(data, write, growthPaths.filter(p => p.startsWith('compare/') && p.endsWith('.html')));
-write('sitemap.xml', templates.sitemap(data, [...growthPaths, ...tutorialPaths, ...modelPaths, ...(Object.keys(routes).length ? ['ask.html'] : [])]));
+write('sitemap.xml', templates.sitemap(data, [...growthPaths, ...tutorialPaths, ...modelPaths, ...keyPaths, ...mcpPaths, ...(Object.keys(routes).length ? ['ask.html'] : [])]));
 // The climb: homepage hero drawn from today's agent board, plus a standalone
 // SVG per board. Rank arrows compare with the newest daily snapshot that is at
 // least 7 days old, when the server's history archive has one.

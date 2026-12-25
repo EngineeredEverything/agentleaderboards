@@ -1,0 +1,16 @@
+# Install: cp deploy/alb-quick-refresh.{service,timer} /etc/systemd/system/
+#          systemctl daemon-reload && systemctl enable --now alb-quick-refresh.timer
+# Run the service as the same user that runs the nightly refresh, so the
+# files it writes keep the same owner. The nightly full refresh (05:40 UTC)
+# stays as it is: benchmark sources change slowly and need it.
+[Unit]
+Description=Check model prices and new models every 15 minutes
+
+[Timer]
+OnBootSec=3min
+OnUnitActiveSec=15min
+RandomizedDelaySec=60
+Persistent=true
+
+[Install]
+WantedBy=timers.target

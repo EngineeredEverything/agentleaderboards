@@ -112,6 +112,7 @@ function openapi(d) {
             price_input_per_mtok: { type: ['number', 'null'], description: 'USD per million input tokens, 4 decimals; null when the host lists no per-token price (it varies, or is billed per request)' },
             price_output_per_mtok: { type: ['number', 'null'], description: 'USD per million output tokens' },
             price_blended_per_mtok: { type: ['number', 'null'], description: '(input x 3 + output x 1) / 4, USD per million tokens' },
+            price_range: { type: ['object', 'null'], description: 'Open-weight models sold by 2+ hosts: hosts, min/median/max blended USD per 1M tokens, and the cheapest host. The price fields above are the catalog default host.' },
             price_varies_by_schedule: { type: 'boolean' }, tool_calling: { type: 'boolean' }, reasoning: { type: 'boolean' },
             open_weight: { type: 'boolean', description: 'Weights are published (per the OpenRouter catalog) and can be self-hosted' },
             weights: { type: ['object', 'null'], description: 'Open-weight models only', properties: {
@@ -199,7 +200,7 @@ function status(d) {
 
 /** Writes the machine surfaces; returns their paths for the API index. */
 function buildMachine(d, write) {
-  write('api/v1/openapi.json', JSON.stringify(openapi(d), null, 2));
+  write('api/v1/openapi.json', JSON.stringify(require('./keys-pages').openapiPatch(openapi(d)), null, 2));
   write('api/v1/status.json', JSON.stringify(status(d), null, 2));
   write('api/v1/models.csv', modelsCsv(d));
   for (const r of Object.values(d.routes || {})) write(`api/v1/route/${r.task}.csv`, routeCsv(d, r));

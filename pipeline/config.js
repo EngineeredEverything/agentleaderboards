@@ -23,6 +23,14 @@ module.exports = {
   // null = no cap: every text model in the catalog, open-weight and closed (Clay, Dec 23: "All models").
   maxModelsPerProvider: null,
   maxModelsTotal: null,
+  // Self-serve API keys (server/keys.js, pipeline/keys-pages.js). While false the
+  // site doesn't mention keys anywhere, so it never points agents at an endpoint
+  // that isn't running. Set true in the same deploy that starts the API service.
+  selfServeKeys: true,
+  // Remote MCP server at /mcp (server/mcp.js, pipeline/mcp-pages.js). While false
+  // the site doesn't advertise it. Set true in the deploy that adds the nginx
+  // location from deploy/nginx-mcp.conf.
+  mcpServer: true,
   newReleaseWindowDays: 21,
 
   // Agent frameworks tracked via live GitHub stats.
