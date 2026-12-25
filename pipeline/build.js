@@ -16,6 +16,7 @@ const modelPages = require('./models');
 const askIndex = require('./ask-index');
 const askPage = require('./ask-page');
 const keysPages = require('./keys-pages');
+const mcpPages = require('./mcp-pages');
 
 const ROOT = path.join(__dirname, '..');
 const SRC_DIR = path.join(ROOT, 'data', 'sources');
@@ -379,8 +380,10 @@ const growthPaths = Object.keys(routes).length ? growth.buildGrowth(data, write,
 const tutorialPaths = tutorials.buildTutorials(data, write);
 // One page per model, linked from every model name on the homepage.
 const keyPaths = keysPages.build(data, write, templates);
+// MCP docs page (when config.mcpServer) and the privacy page (always).
+const mcpPaths = mcpPages.build(data, write, templates);
 const modelPaths = modelPages.buildModelPages(data, write, growthPaths.filter(p => p.startsWith('compare/') && p.endsWith('.html')));
-write('sitemap.xml', templates.sitemap(data, [...growthPaths, ...tutorialPaths, ...modelPaths, ...keyPaths, ...(Object.keys(routes).length ? ['ask.html'] : [])]));
+write('sitemap.xml', templates.sitemap(data, [...growthPaths, ...tutorialPaths, ...modelPaths, ...keyPaths, ...mcpPaths, ...(Object.keys(routes).length ? ['ask.html'] : [])]));
 // The climb: homepage hero drawn from today's agent board, plus a standalone
 // SVG per board. Rank arrows compare with the newest daily snapshot that is at
 // least 7 days old, when the server's history archive has one.

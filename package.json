@@ -4,11 +4,12 @@
   "description": "Static site build for agentleaderboards.com: no runtime dependencies",
   "main": "index.js",
   "scripts": {
-    "test": "node test/hero.test.js && node test/ask.test.js && node test/weave.test.js && node test/keys.test.js",
+    "test": "node test/hero.test.js && node test/ask.test.js && node test/weave.test.js && node test/keys.test.js && node test/mcp.test.js",
     "test:weave": "node test/weave.test.js",
     "test:hero": "node test/hero.test.js",
     "test:ask": "node test/ask.test.js",
-    "test:keys": "node test/keys.test.js"
+    "test:keys": "node test/keys.test.js",
+    "test:mcp": "node test/mcp.test.js"
   },
   "repository": {
     "type": "git",

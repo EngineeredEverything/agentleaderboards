@@ -1,0 +1,107 @@
+// Remote MCP server: the docs page, the discovery text and the privacy page.
+// The MCP discovery text is off until config.mcpServer is true, so the site
+// never points agents at /mcp before nginx sends it to the API process
+// (server/mcp.js inside server/ask-server.js). The privacy page is always on:
+// connector directories ask for one, and the site had none.
+
+'use strict';
+const config = require('./config');
+
+const SITE = 'https://agentleaderboards.com';
+const URL_ = `${SITE}/mcp`;
+const LIVE = config.mcpServer === true;
+const TOOLS = [
+  ['choose_model', 'Rank models for one task under your price, strength, tool-calling and open-weight limits.'],
+  ['get_model', 'One model\'s prices, context, tool calling and its rank on every board.'],
+  ['compare_models', 'Two models side by side on every board they share.'],
+  ['list_tasks', 'The task boards, what each measures, and today\'s leader and best-value pick.'],
+  ['ask', 'A plain-language question ("best model for coding under $5"), answered only from our data, with sources.'],
+];
+
+function mcpPage(d, t) {
+  const esc = t.esc;
+  const body = `
+<header class="hero"><div class="wrap">
+<h1>Use AgentLeaderboards inside your AI assistant</h1>
+<p class="answer">Add our MCP server and Claude, ChatGPT, Cursor or your own agent can pick a model for a task and budget from today's rankings, look up a model, or compare two, and cite where the numbers came from. Free, read-only, no sign-in.</p>
+<p class="stamp">Server URL <b>${URL_}</b></p>
+</div></header>
+<div class="wrap">
+<section><h2>Connect</h2><div class="card"><ul style="padding-left:18px">
+<li><b>Claude (web or desktop):</b> Settings → Connectors → Add custom connector, and paste <code>${URL_}</code>.</li>
+<li><b>Claude Code:</b> <code>claude mcp add --transport http agentleaderboards ${URL_}</code></li>
+<li><b>Cursor:</b> add to <code>~/.cursor/mcp.json</code>: <code>{"mcpServers": {"agentleaderboards": {"url": "${URL_}"}}}</code></li>
+<li><b>VS Code:</b> add to <code>.vscode/mcp.json</code>: <code>{"servers": {"agentleaderboards": {"type": "http", "url": "${URL_}"}}}</code></li>
+<li><b>Anything else:</b> any MCP client that supports remote servers over Streamable HTTP. The server is stateless and answers JSON.</li>
+</ul></div></section>
+<section><h2>Tools</h2><div class="tablewrap"><table><thead><tr><th>Tool</th><th class="wide">What it does</th></tr></thead><tbody>
+${TOOLS.map(([n, w]) => `<tr><td><code>${n}</code></td><td class="wide">${esc(w)}</td></tr>`).join('\n')}
+</tbody></table></div>
+<p class="sub">Every tool only reads: nothing is booked, sent or changed. Each answer includes the data date and links to the board it came from.</p></section>
+<section><h2>Limits and keys</h2><div class="card">Without a key each connection gets ${'10'} tool calls a minute and ${'100'} a day. With a free key (one request, no account: see <a href="/api.html#keys">API keys</a>) your client sends <code>Authorization: Bearer &lt;key&gt;</code> and gets the key's higher limits.</div></section>
+<section><h2>What we keep</h2><div class="card">No questions, prompts or tool arguments are stored, and no model is called to write answers. See the <a href="/privacy.html">privacy page</a>.</div></section>
+<section><h2>Support</h2><div class="card">Problems or ideas: <a href="mailto:hi@agentleaderboards.com">hi@agentleaderboards.com</a>. Data and method: <a href="/methodology.html">methodology</a>.</div></section>
+</div>`;
+  return t.layout('MCP server: model choice inside your AI assistant — AgentLeaderboards',
+    'Free, read-only MCP server: let Claude, ChatGPT, Cursor or your agent choose an AI model for a task and budget from live AgentLeaderboards rankings.',
+    'api', body, d, 'mcp.html');
+}
+
+function privacyPage(d, t) {
+  const body = `
+<header class="hero"><div class="wrap"><h1>Privacy</h1>
+<p class="sub">What AgentLeaderboards collects, in plain words. Last changed ${t.day(d.generated_at)}.</p></div></header>
+<div class="wrap"><section><div class="card">
+<h2 style="margin-top:0">Pages</h2>
+<p>No accounts, no ad trackers and no analytics scripts. Like most sites, our web server and our network provider (Cloudflare) keep standard request logs: the address a request came from, the page, the time and the browser's identifier. We use them only to run the site, stop abuse and count visits in total. We don't sell or share them.</p>
+<h2>The Ask box</h2>
+<p>Questions typed into the Ask box on the site are answered in your browser. The question stays in the page address after the <code>#</code>, which browsers never send to a server, so it never reaches us.</p>
+<h2>The API and MCP server</h2>
+<p>Questions sent to <code>/api/v1/ask</code> and arguments sent to the MCP server at <code>/mcp</code> are answered and then dropped: we don't write them to disk or to logs. We keep counts only, such as answers per month by topic. Rate limits use a scrambled form of your address that is held in memory and discarded on restart.</p>
+<h2>API keys</h2>
+<p>For a key we keep a one-way hash of it, the agent name you send, its tier, a few dates and a count of calls per day. Not the key itself, not an email. See the <a href="/api-terms.html">API key terms</a>.</p>
+<h2>Links to other sites</h2>
+<p>Model and provider links go to their own sites, which have their own policies. Links marked Affiliate are explained on the <a href="/conflicts.html">conflicts page</a>.</p>
+<h2>Contact</h2>
+<p><a href="mailto:hi@agentleaderboards.com">hi@agentleaderboards.com</a></p>
+</div></section></div>`;
+  return t.layout('Privacy — AgentLeaderboards', 'What AgentLeaderboards collects: no accounts or trackers, standard server logs, no stored questions.', 'api', body, d, 'privacy.html');
+}
+
+/** api.html section, id="mcp". */
+function apiSection() {
+  if (!LIVE) return '';
+  return `
+<section id="mcp"><h2>MCP server</h2>
+<p class="sub">The same data as tools for AI assistants and agents: <code>${URL_}</code> (Streamable HTTP, stateless, read-only, no sign-in). Tools: ${TOOLS.map(([n]) => `<code>${n}</code>`).join(', ')}. Setup for Claude, Cursor and VS Code on the <a href="/mcp.html">MCP page</a>.</p>
+</section>`;
+}
+
+/** llms.txt section. */
+function llmsSection() {
+  if (!LIVE) return '';
+  return `
+## MCP server (remote, free, read-only)
+
+URL: ${URL_} (Streamable HTTP, stateless, JSON replies, no sign-in). Tools: ${TOOLS.map(([n, w]) => `${n} (${w})`).join('; ')}. Setup: ${SITE}/mcp.html
+`;
+}
+
+/** agent.json fields. */
+function manifestPatch(m) {
+  if (!LIVE) return m;
+  return { ...m, mcp: { url: URL_, transport: 'streamable-http', auth: 'none (optional Bearer key raises limits)', tools: TOOLS.map(([n]) => n), docs: `${SITE}/mcp.html` } };
+}
+
+/** Writes the pages; returns sitemap paths. */
+function build(d, write, t) {
+  write('privacy.html', privacyPage(d, t));
+  if (!LIVE) return ['privacy.html'];
+  write('mcp.html', mcpPage(d, t));
+  return ['privacy.html', 'mcp.html'];
+}
+
+function footerLink() { return LIVE ? ' · <a href="/mcp.html">MCP server</a>' : ''; }
+
+module.exports = {
+  footerLink, LIVE, URL: URL_, TOOLS, apiSection, llmsSection, manifestPatch, build };

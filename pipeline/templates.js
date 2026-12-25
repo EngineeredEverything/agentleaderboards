@@ -6,6 +6,7 @@
 const config = require('./config');
 const standing = require('./standing');
 const keysPages = require('./keys-pages');
+const mcpPages = require('./mcp-pages');
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const num = n => n == null ? '—' : n.toLocaleString('en-US');
@@ -279,8 +280,8 @@ ${body}
 <footer><div class="wrap">
 <p>AgentLeaderboards — live, source-linked standings for AI models and agent frameworks. Data refreshed daily; generated ${esc(day(data.generated_at))} UTC.</p>
 <p style="margin-top:6px"><a href="/compare/">Compare models and agents</a> · <a href="/best-open-weight-models.html">Best open-weight models</a> · <a href="/changes.html">What moved this week</a> · <a href="/badges.html">Rank badges</a> · <a href="/embed.html">Embed a leaderboard</a> · <a href="/tutorials/">Tutorials</a></p>
-<p style="margin-top:6px">Machine-readable: <a href="/api/v1/index.json">JSON API</a> · <a href="/llms.txt">llms.txt</a> · <a href="/leaderboard.md">leaderboard.md</a> · <a href="/.well-known/agent.json">agent.json</a>. Free with attribution.</p>
-<p style="margin-top:6px">Disclosure: <a href="https://gcrab.com">gcrab</a>, listed on the frameworks page, is built by this site's operators, and links marked Affiliate earn us a commission. Neither affects any ranking — see our <a href="/conflicts.html">conflicts of interest</a> page for both and every source's known bias. Free to reuse with attribution.</p>
+<p style="margin-top:6px">Machine-readable: <a href="/api/v1/index.json">JSON API</a> · <a href="/llms.txt">llms.txt</a> · <a href="/leaderboard.md">leaderboard.md</a> · <a href="/.well-known/agent.json">agent.json</a>${mcpPages.footerLink()}. Free with attribution.</p>
+<p style="margin-top:6px">Disclosure: <a href="https://gcrab.com">gcrab</a>, listed on the frameworks page, is built by this site's operators, and links marked Affiliate earn us a commission. Neither affects any ranking — see our <a href="/conflicts.html">conflicts of interest</a> page for both and every source's known bias. Free to reuse with attribution. <a href="/privacy.html">Privacy</a>.</p>
 </div></footer>
 <script>${SORT_JS}</script>${active === 'ask' ? '' : '\n<script src="/js/ask-bubble.js" defer></script>'}
 </body>
@@ -1092,6 +1093,7 @@ ${bv ? `<pre><code>$ curl -s https://agentleaderboards.com/api/v1/route/coding.j
 </tbody></table></div></section>
 
 ${keysPages.apiSection()}
+${mcpPages.apiSection()}
 
 <section><h2>Markdown on the same URL</h2>
 <p class="sub">Send <code>Accept: text/markdown</code> to a normal page URL and you get clean Markdown instead of HTML, with the canonical URL in the <code>Link</code> header. One link serves both people and agents, so a shared URL never forks into two versions.</p>
@@ -1131,7 +1133,7 @@ function llmsTxt(d) {
 Task ids: ${routes.map(r => r.task).join(', ')}
 
 No API key, no rate limit, open CORS, static files you may cache freely.
-${keysPages.llmsSection()}
+${keysPages.llmsSection()}${mcpPages.llmsSection()}
 ## Current answers
 
 ${answers}
@@ -1256,7 +1258,7 @@ ${secs}`;
 }
 
 function agentManifest(d) {
-  return keysPages.manifestPatch({
+  return mcpPages.manifestPatch(keysPages.manifestPatch({
     name: 'AgentLeaderboards',
     description: 'Live, source-linked leaderboards for AI models and agent frameworks: pricing, context windows, tool-calling support, SWE-bench standings, GitHub traction. Refreshed daily.',
     url: 'https://agentleaderboards.com',
@@ -1279,7 +1281,7 @@ function agentManifest(d) {
     disclosure: 'gcrab (https://gcrab.com) is built by this site’s operators and labeled as such where listed.',
     schema_version: '2.0',
     last_updated: d.generated_at,
-  });
+  }));
 }
 
 function robotsTxt() {
