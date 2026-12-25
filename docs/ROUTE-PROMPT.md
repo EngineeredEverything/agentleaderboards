@@ -23,8 +23,9 @@ POST /api/v1/route-prompt
 
 All fields but `prompt` are optional. `label` replaces the classifier.
 `difficulty` (easy, medium, hard) overrides the classifier's guess, which sets
-the default quality floor (0.6, 0.9, 1.0 of the board leader). GET with the
-same fields as query parameters works for short prompts.
+the default quality floor (0.6, 0.9, 1.0 of the board leader). GET works with `label` and the
+limits as query parameters, but refuses `prompt` (400 `prompt_in_url`): a
+prompt in the address would land in web server logs.
 
 ## Response (trimmed)
 

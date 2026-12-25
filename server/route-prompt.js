@@ -8,8 +8,9 @@
 // site's task boards and to the Gauntlet's categories, so cost per successful
 // task slots in once the Gauntlet's paid runs publish it.
 //
-// Privacy: the prompt is classified in memory and dropped. It is never logged,
-// stored or sent anywhere. Callers can send only the first part of a long
+// Privacy: the prompt is classified in memory and dropped. The app never logs,
+// stores or forwards it. GET refuses ?prompt= so prompts never reach web server
+// logs (nginx logs request lines). Callers can send only the first part of a long
 // prompt plus in_tokens for its full size.
 //
 // Used by POST /api/v1/route-prompt (server/ask-server.js) and the MCP tool

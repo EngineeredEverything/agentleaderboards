@@ -194,6 +194,24 @@ const ok = { agent_name: 'test-agent', accept_terms: true };
     assert.deepStrictEqual(Object.keys(r.json).sort(), ['calls_today', 'claimed', 'keys', 'live', 'ok']);
   });
 
+  await test('ended keys are deleted 90 days after they end, with their claim codes', async () => {
+    const { KeyStore, RETAIN_ENDED_DAYS } = require('../server/keys.js');
+    let now = Date.parse('2026-01-01T00:00:00Z');
+    const ks = new KeyStore({ now: () => now });
+    const a = ks.create({ agent_name: 'keep-me', accept_terms: true }, '1.1.1.1').body;
+    const b = ks.create({ agent_name: 'revoke-me', accept_terms: true }, '1.1.1.2').body;
+    ks.revoke(ks.verify('Bearer ' + b.api_key).rec);
+    now += (RETAIN_ENDED_DAYS - 1) * 86400e3;
+    assert.strictEqual(ks.prune(), 0);                       // revoked 89 days ago: kept
+    now += 2 * 86400e3;
+    assert.strictEqual(ks.prune(), 1);                       // b revoked 91 days ago: deleted
+    assert.ok(!ks.keys[b.key_id] && !Object.values(ks.claims).includes(b.key_id));
+    assert.ok(ks.keys[a.key_id]);                            // a expired on day 30, ended 61 days ago: kept
+    now += 30 * 86400e3;
+    assert.strictEqual(ks.prune(), 1);                       // a ended 91 days ago: deleted
+    assert.strictEqual(Object.keys(ks.keys).length, 0);
+  });
+
   server.close();
   console.log(`\n${passed} key checks passed`);
 })();

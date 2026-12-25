@@ -293,7 +293,12 @@ const server = http.createServer((req, res) => {
       try { const r = await RoutePrompt.route(mcpStore, j); send(res, r.status, r.body); }
       catch (e) { console.error('route-prompt failed:', e.message); send(res, 500, { error: 'Could not route just now.' }); }
     };
-    if (req.method === 'GET') return go(Object.fromEntries(url.searchParams));
+    if (req.method === 'GET') {
+      // Prompts belong in a POST body: a query string ends up in web server and
+      // network logs, which we promise prompts never do.
+      if (url.searchParams.has('prompt')) return send(res, 400, { error: 'prompt_in_url', message: 'Send the prompt in a POST body, not the address: addresses are written to web server logs. GET takes only label and the limits.' });
+      return go(Object.fromEntries(url.searchParams));
+    }
     if (req.method === 'POST') {
       let body = '', over = false;
       req.on('data', c => { body += c; if (body.length > ROUTE_BODY_BYTES) { over = true; send(res, 413, { error: 'Body too large. Send only the first part of the prompt plus in_tokens.' }); req.destroy(); } });
