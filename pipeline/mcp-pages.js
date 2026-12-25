@@ -11,6 +11,7 @@ const SITE = 'https://agentleaderboards.com';
 const URL_ = `${SITE}/mcp`;
 const LIVE = config.mcpServer === true;
 const TOOLS = [
+  ['route_prompt', 'Send the prompt you are about to run and your limits; get its task type, the best-value model and two alternatives. Labelled by rules, no model call, not stored.'],
   ['choose_model', 'Rank models for one task under your price, strength, tool-calling and open-weight limits.'],
   ['get_model', 'One model\'s prices, context, tool calling and its rank on every board.'],
   ['compare_models', 'Two models side by side on every board they share.'],

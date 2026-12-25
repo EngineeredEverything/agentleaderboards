@@ -15,12 +15,13 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
+const RoutePrompt = require('./route-prompt.js');
 
 const BASE = 'https://agentleaderboards.com';
 const SERVER_INFO = { name: 'agentleaderboards', title: 'AgentLeaderboards', version: '0.1.0', websiteUrl: BASE };
 const SUPPORTED = ['2025-11-25', '2025-06-18', '2025-03-26'];
 const INSTRUCTIONS = 'AgentLeaderboards ranks AI models per task on measured capability against live API price, refreshed daily. '
-  + 'Use choose_model to pick a model for a task and budget, get_model for one model\'s ranks and prices, compare_models for two, '
+  + 'Use route_prompt to send a prompt and get the best-value model for it, choose_model to pick a model for a task and budget, get_model for one model\'s ranks and prices, compare_models for two, '
   + 'list_tasks for the task boards, and ask for a plain-language question. Cite agentleaderboards.com with any numbers you use.';
 
 const slug = id => String(id).toLowerCase().replace(/[^a-z0-9.]+/g, '-').replace(/^-|-$/g, '');
@@ -43,6 +44,7 @@ function makeStore(root) {
     tasks: () => read('api/v1/route/index.json').tasks,
     route: task => read(`api/v1/route/${task}.json`),
     models: () => read('api/v1/models.json').models,
+    all: () => read('api/v1/route/all.json'),
     freshness: () => { try { return read('api/v1/freshness.json'); } catch { return null; } },
   };
 }
@@ -102,6 +104,24 @@ function toolDefs(store) {
       annotations: { title: 'Choose a model for a task', ...ro },
     },
     {
+      name: 'route_prompt', title: 'Route a prompt to a model',
+      description: 'Send the prompt you are about to run (or its first part) and your limits; get back its task type, the best-value model and two alternatives with estimated cost per call. The prompt is labelled by rules, with no model call, and is not stored.',
+      inputSchema: { type: 'object', properties: {
+        prompt: { type: 'string', maxLength: 8000, description: 'The request text, or its first part. Only used to label the task.' },
+        label: { type: 'string', description: 'Skip the classifier and use this task type (coding, agentic, math, reasoning, writing, creative, long_document, extraction, chat).' },
+        max_cost_per_call: { type: 'number', minimum: 0, description: 'Most you will pay for this one call, in US dollars.' },
+        min_quality: { type: 'number', minimum: 0, maximum: 1, description: 'Least quality versus the board leader, 0 to 1 (1 = near-parity). Default depends on difficulty.' },
+        in_tokens: { type: 'integer', minimum: 1, description: 'Full prompt size in tokens, if you sent only part of it.' },
+        out_tokens: { type: 'integer', minimum: 1, description: 'Expected reply size in tokens (default 800).' },
+        cached_tokens: { type: 'integer', minimum: 0, description: 'Prompt tokens you expect to hit the provider cache, priced at the cached rate.' },
+        needs_tools: { type: 'boolean', description: 'Only models with tool calling.' },
+        needs_json: { type: 'boolean', description: 'Only models with JSON mode or structured outputs.' },
+        needs_vision: { type: 'boolean', description: 'Only models that take images.' },
+        prefer: { type: 'string', enum: ['cheapest', 'best'], description: 'cheapest (default): cheapest model that meets the quality floor; best: strongest within the cost limit.' },
+      }, additionalProperties: false },
+      annotations: { title: 'Route a prompt to a model', ...ro },
+    },
+    {
       name: 'get_model', title: 'Look up a model',
       description: 'One model\'s prices, context length, tool calling, open-weight status and its rank on every task board where it has a score.',
       inputSchema: { type: 'object', properties: { model: { type: 'string', description: 'Model id (e.g. openai/gpt-6.3-astra) or name.' } }, required: ['model'], additionalProperties: false },
@@ -156,6 +176,14 @@ async function callTool(store, name, args, ask) {
     if (!picked.length) return ok(`No model on the ${r.label} board meets those limits. Loosen the price or strength limit, or see ${out.board}.`, out);
     const lines = picked.map(p => `${p.rank_on_board}. ${p.name} (${p.provider}): ${p.strength_vs_leader_pct ?? '?'}% of leader strength, $${p.blended_price_per_mtok}/1M blended${p.tool_calling ? ', tools' : ''}${p.open_weight ? ', open weights' : ''}. ${p.page}`);
     return ok(`${r.label}, ranked by ${out.measured_by}, data as of ${String(r.generated_at).slice(0, 10)}:\n${lines.join('\n')}\nBoard: ${out.board} (source: agentleaderboards.com).${checkedNote(out.prices_checked_at)}`, out);
+  }
+  if (name === 'route_prompt') {
+    const r = await RoutePrompt.route(store, args);
+    if (r.status !== 200) return fail(r.body.message);
+    const b = r.body;
+    if (!b.pick) return ok(`Task type: ${b.label}. ${b.reason}`, b);
+    const alt = b.alternatives.map(x => `${x.name} ($${x.est_cost_per_call_usd})`).join(', ');
+    return ok(`Task type: ${b.label}${b.intuition ? ` (confidence ${b.intuition.confidence}, ${b.difficulty})` : ''}. Use ${b.pick.name} (${b.pick.id}), about $${b.pick.est_cost_per_call_usd} per call, ${Math.round(b.quality_vs_leader * 100)}% of the leader on ${b.board}.${alt ? ` Alternatives: ${alt}.` : ''} ${b.tip}${checkedNote(b.prices_checked_at)} (source: agentleaderboards.com)`, b);
   }
   if (name === 'get_model') {
     const m = findModel(store, args.model);

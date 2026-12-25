@@ -8,15 +8,16 @@ client) can pick a model for a task from our rankings while they work.
 - Docs page: `/mcp.html`, built by `pipeline/mcp-pages.js` when `config.mcpServer` is true
 - Privacy page: `/privacy.html`, always built (directories ask for one)
 - Registry entry draft: `mcp/server.json` (not published)
-- Tests: `npm run test:mcp` (13 checks, no network)
+- Tests: `npm run test:mcp` (13 checks, no network); `npm run test:route` for route_prompt
 
 ## Tools
 
-All five are read-only (`readOnlyHint: true`, `destructiveHint: false`), each
+All six are read-only (`readOnlyHint: true`, `destructiveHint: false`), each
 with a `title`, which the Claude directory requires.
 
 | Tool | What it answers |
 |---|---|
+| `route_prompt` | Send a prompt (or its start) and limits; get its task type, the best-value model, two alternatives and cost per call. See ROUTE-PROMPT.md |
 | `choose_model` | Best models for a task under a price cap, a strength floor, tool use or open weights |
 | `get_model` | One model's ranks on every board, price and page link |
 | `compare_models` | Two models side by side, board by board |
