@@ -75,7 +75,7 @@ _SIG = [
     ("reasoning", 2, r"\b(why|trade-?offs?|step by step|reason|logic puzzle|plan|analy[sz]e|compare|pros and cons|which is better)\b", "reasoning words"),
     ("writing", 2, r"\b(translate|translation|proofread|rewrite|edit (this|my)|email|cover letter|report|summary for)\b", "writing task"),
     ("creative", 3, r"\b(story|poem|lyrics|novel|fiction|slogan|tagline|ad copy|character|screenplay|joke)\b", "creative task"),
-    ("extraction", 3, r"\b(extract|classify|categori[sz]e|label (each|these)|return (only )?(valid )?json|json schema|fill (in )?the fields|parse)\b", "strict format"),
+    ("extraction", 3, r"\b(extract|classify|categori[sz]e|label (each|these)|return (only )?(valid )?json|json schema|fill (in )?the fields|parse (this|these|the following) (into|as))\b", "strict format"),
 ]
 _HARD = r"\b(prove|optimi[sz]e|architecture|design a|edge cases|production|security|concurren|race condition|formal|rigorous|from scratch)\b"
 _EASY = r"^(hi|hello|thanks|what is|what's|who is|define|translate this word)\b"

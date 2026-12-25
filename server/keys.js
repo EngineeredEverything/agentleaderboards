@@ -187,6 +187,7 @@ class KeyStore {
   }
   keyedEndpoints() {
     return [{ path: '/api/v1/ask', what: 'Plain-language model questions, at your key\'s limits instead of the shared per-connection limit' },
+      { path: '/api/v1/route-prompt', what: 'Send a prompt and limits, get its task type and the best-value model (same limits as ask)' },
       { path: '/api/v1/keys/me', what: 'Your key\'s tier, limits and use today' }];
   }
 
