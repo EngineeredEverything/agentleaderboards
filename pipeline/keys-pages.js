@@ -12,6 +12,9 @@ const LIVE = config.selfServeKeys === true;
 const U = TIERS.unclaimed, C = TIERS.claimed;
 const n = x => x.toLocaleString('en-US');
 
+// Prompt router labels, kept in step with sdk/js/alb-router.mjs LABELS (checked by test/route-prompt.test.js).
+const LABEL_IDS = ['coding', 'agentic', 'math', 'reasoning', 'writing', 'creative', 'long_document', 'extraction', 'legal', 'medicine', 'chat'];
+const LABEL_LIST = LABEL_IDS.join(', ');
 const CURL = `curl -s -X POST ${SITE}/api/v1/keys \\
   -H 'content-type: application/json' \\
   -d '{"agent_name": "my-agent", "accept_terms": true}'`;
@@ -33,6 +36,12 @@ function apiSection() {
 <tr><td><code>GET /api/v1/keys/me</code></td><td class="wide">Your key's tier, limits, use today and expiry</td></tr>
 <tr><td><code>DELETE /api/v1/keys/me</code></td><td class="wide">Revoke your key</td></tr>
 </tbody></table></div>
+<h3 id="route-prompt">Route a prompt: <code>POST /api/v1/route-prompt</code></h3>
+<p class="sub">Send the prompt you are about to run (or its first part) and your limits; get back its task type, the best-value model and two alternatives with the estimated cost of this call. Labelled by rules, with no model call; the prompt is not stored. Works without a key at the shared limit, or with one at your key's limit. Also the MCP tool <code>route_prompt</code>.</p>
+<pre><code>curl -s -X POST ${SITE}/api/v1/route-prompt \\
+  -H 'content-type: application/json' \\
+  -d '{"prompt": "Fix this bug: KeyError user_id", "max_cost_per_call": 0.02, "needs_json": false}'</code></pre>
+<p class="sub">Fields: <code>prompt</code> or <code>label</code>; optional <code>max_cost_per_call</code>, <code>min_quality</code> (0 to 1 of the board leader), <code>in_tokens</code>, <code>out_tokens</code>, <code>cached_tokens</code>, <code>needs_tools</code>, <code>needs_json</code>, <code>needs_vision</code>, <code>prefer</code> (cheapest or best). Labels: ${LABEL_LIST}.</p>
 <p class="sub">A call with a missing or bad key gets <code>401</code> with a <code>WWW-Authenticate</code> header and a JSON <code>signup</code> object; a call over its limit gets <code>429</code> with <code>Retry-After</code>. By sending <code>accept_terms: true</code> the agent accepts the <a href="/api-terms.html">API key terms</a> for whoever runs it. There is no paid tier yet.</p>
 </section>`;
 }
@@ -43,13 +52,17 @@ function llmsSection() {
   return `
 ## Get an API key (optional, one request)
 
-The data endpoints above need no key. A key raises your limits on endpoints that run code (/api/v1/ask today). No account or email:
+The data endpoints above need no key. A key raises your limits on endpoints that run code (/api/v1/ask and /api/v1/route-prompt). No account or email:
 
 \`\`\`
 ${CURL}
 \`\`\`
 
 Reply: api_key (shown once), limits (${n(U.perDay)} calls a day, ${U.expiresDays}-day expiry), and claim.url. Send \`Authorization: Bearer <api_key>\`. Give claim.url to the person who runs you: claiming raises the limit to ${n(C.perDay)} a day and removes the expiry. Sending accept_terms: true accepts ${SITE}/api-terms.html for whoever runs you. Check your key: GET /api/v1/keys/me. Revoke: DELETE /api/v1/keys/me.
+
+## Route a prompt to a model (one request, no key needed)
+
+POST ${SITE}/api/v1/route-prompt with JSON {"prompt": "...", "max_cost_per_call": 0.02}. Returns the task type (${LABEL_LIST}), the best-value model, two alternatives and the estimated cost of this call, at today's checked prices. Labelled by rules with no model call; the prompt is not stored. Optional: min_quality (0 to 1), in_tokens, out_tokens, cached_tokens, needs_tools, needs_json, needs_vision, prefer (cheapest or best), label (skip the classifier). Same as the MCP tool route_prompt. Docs: ${SITE}/api.html#route-prompt
 `;
 }
 
@@ -85,13 +98,26 @@ function openapiPatch(doc) {
       responses: { 200: j('Answer with picks and sources', { type: 'object' }), 401: j('Bad key (only when a key is sent)', err), 429: j('Over the limit', err) },
     },
   };
+  doc.paths['/api/v1/route-prompt'] = {
+    post: {
+      summary: 'Route a prompt to the best-value model', operationId: 'routePrompt', security: [{}, { apiKey: [] }],
+      description: 'Send the prompt (or its first part) and your limits. Returns the task type, the best-value model, two alternatives and the estimated cost of this call. Labelled by rules, no model call; the prompt is not stored. Same limits as /api/v1/ask.',
+      requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', properties: {
+        prompt: { type: 'string', maxLength: 8000 }, label: { type: 'string', enum: LABEL_IDS },
+        max_cost_per_call: { type: 'number', minimum: 0 }, min_quality: { type: 'number', minimum: 0, maximum: 1 },
+        in_tokens: { type: 'integer', minimum: 1 }, out_tokens: { type: 'integer', minimum: 1 }, cached_tokens: { type: 'integer', minimum: 0 },
+        needs_tools: { type: 'boolean' }, needs_json: { type: 'boolean' }, needs_vision: { type: 'boolean' },
+        prefer: { type: 'string', enum: ['cheapest', 'best'] }, difficulty: { type: 'string', enum: ['easy', 'medium', 'hard'] } } } } } },
+      responses: { 200: j('Label, pick, alternatives, cost per call, data and price-check times', { type: 'object' }), 400: j('Bad input', err), 401: j('Bad key (only when a key is sent)', err), 429: j('Over the limit', err) },
+    },
+  };
   return doc;
 }
 
 /** agent.json fields. */
 function manifestPatch(m) {
   if (!LIVE) return m;
-  return { ...m, auth: { data: 'none', optional_key: { signup: `${SITE}/api/v1/keys`, method: 'POST', body: { agent_name: 'string', accept_terms: true }, scheme: 'Authorization: Bearer', terms: `${SITE}/api-terms.html`, docs: `${SITE}/api.html#keys` } } };
+  return { ...m, prompt_router: { endpoint: `${SITE}/api/v1/route-prompt`, method: 'POST', mcp_tool: 'route_prompt', labels: LABEL_IDS, docs: `${SITE}/api.html#route-prompt` }, auth: { data: 'none', optional_key: { signup: `${SITE}/api/v1/keys`, method: 'POST', body: { agent_name: 'string', accept_terms: true }, scheme: 'Authorization: Bearer', terms: `${SITE}/api-terms.html`, docs: `${SITE}/api.html#keys` } } };
 }
 
 function termsPage(d, templates) {
@@ -149,4 +175,4 @@ function build(d, write, templates) {
   return ['api-terms.html'];
 }
 
-module.exports = { LIVE, apiSection, llmsSection, openapiPatch, manifestPatch, termsPage, claimPage, build };
+module.exports = { LABEL_IDS, LIVE, apiSection, llmsSection, openapiPatch, manifestPatch, termsPage, claimPage, build };

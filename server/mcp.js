@@ -108,7 +108,7 @@ function toolDefs(store) {
       description: 'Send the prompt you are about to run (or its first part) and your limits; get back its task type, the best-value model and two alternatives with estimated cost per call. The prompt is labelled by rules, with no model call, and is not stored.',
       inputSchema: { type: 'object', properties: {
         prompt: { type: 'string', maxLength: 8000, description: 'The request text, or its first part. Only used to label the task.' },
-        label: { type: 'string', description: 'Skip the classifier and use this task type (coding, agentic, math, reasoning, writing, creative, long_document, extraction, chat).' },
+        label: { type: 'string', description: 'Skip the classifier and use this task type (coding, agentic, math, reasoning, writing, creative, long_document, extraction, legal, medicine, chat).' },
         max_cost_per_call: { type: 'number', minimum: 0, description: 'Most you will pay for this one call, in US dollars.' },
         min_quality: { type: 'number', minimum: 0, maximum: 1, description: 'Least quality versus the board leader, 0 to 1 (1 = near-parity). Default depends on difficulty.' },
         in_tokens: { type: 'integer', minimum: 1, description: 'Full prompt size in tokens, if you sent only part of it.' },
