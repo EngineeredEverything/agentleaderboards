@@ -40,6 +40,7 @@ function write(rel, content) {
 // Licences of open-weight models, read from each model's Hugging Face card by
 // fetch.js (hf_licences.json). Missing or unreachable -> null, never guessed.
 const hostPrices = require('./host-prices');
+const schedulePrice = require('./schedule-price');
 function loadHostPrices() {
   try { return JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'sources', 'host_prices.json'), 'utf8')).payload || {}; }
   catch { return {}; }
@@ -95,6 +96,7 @@ function buildModels(snap) {
     // Some models are priced by UTC day/hour. A single scalar price would be
     // wrong for part of every day, so we flag it rather than quietly average.
     const overrides = (m.pricing || {}).overrides || null;
+    const weekly = schedulePrice.weeklyAverage(m.pricing);
     const model = {
       id: m.id,
       name: m.name.replace(/^[^:]+:\s*/, ''), // "Qwen: Qwen3.8 Max" -> "Qwen3.8 Max"
@@ -103,8 +105,10 @@ function buildModels(snap) {
       released: new Date(m.created * 1000).toISOString().slice(0, 10),
       context_length: m.context_length || null,
       input_modalities: arch.input_modalities || ['text'],
-      price_input_per_mtok: perMtok(m.pricing, 'prompt'),
-      price_output_per_mtok: perMtok(m.pricing, 'completion'),
+      // Time-of-day schedules (peak/off-peak): headline is the week's average, not the rate at fetch time.
+      price_input_per_mtok: weekly ? +(weekly.prompt * 1e6).toFixed(4) : perMtok(m.pricing, 'prompt'),
+      price_output_per_mtok: weekly ? +(weekly.completion * 1e6).toFixed(4) : perMtok(m.pricing, 'completion'),
+      price_basis: weekly ? 'weekly_average_of_time_schedule' : 'list',
       // Cached-input prices, where the catalog lists them (prompt caching changes the real cost a lot).
       price_cache_read_per_mtok: perMtok(m.pricing, 'input_cache_read'),
       price_cache_write_per_mtok: perMtok(m.pricing, 'input_cache_write'),

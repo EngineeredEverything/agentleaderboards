@@ -54,7 +54,7 @@ function checkedAt(store) {
   const f = store.freshness && store.freshness();
   return f && f.prices_checked_at ? f.prices_checked_at : null;
 }
-function hostNote(pr) { return pr ? ` Sold by ${pr.hosts} hosts from $${pr.min_blended_per_mtok} to $${pr.max_blended_per_mtok} per 1M blended (median $${pr.median_blended_per_mtok}; cheapest ${pr.cheapest.provider}).` : ''; }
+function hostNote(pr) { return pr ? ` Sold by ${pr.hosts} hosts from $${pr.min_blended_per_mtok} to $${pr.max_blended_per_mtok} per 1M blended (median $${pr.median_blended_per_mtok}; cheapest ${pr.cheapest.provider})${pr.cheaper_low_precision ? `; ${pr.cheaper_low_precision.quantization} hosts from $${pr.cheaper_low_precision.blended_per_mtok}` : ''}.` : ''; }
 function checkedNote(at) { return at ? ` Prices checked ${String(at).slice(0, 16).replace('T', ' ')} UTC.` : ''; }
 
 function strengthPct(m, r) {
