@@ -6,6 +6,7 @@
 //   POST /api/v1/ask   {"q": "..."}                  -> JSON answer
 //   GET  /api/v1/ask/health                          -> counts only
 //   /api/v1/keys...                                  -> self-serve API keys (server/keys.js)
+//   POST /mcp                                        -> remote MCP server (server/mcp.js)
 //
 // What it will not do, by design:
 //  * Write a sentence with a language model. Answers are assembled by
@@ -34,6 +35,7 @@ const path = require('path');
 const crypto = require('crypto');
 const Ask = require('../js/ask-engine.js');
 const { KeyStore } = require('./keys.js');
+const mcp = require('./mcp.js');
 
 const ROOT = process.env.ALB_ROOT || path.join(__dirname, '..');
 const INDEX_FILE = path.join(ROOT, 'api', 'v1', 'ask-index.json');
@@ -44,6 +46,7 @@ const LLM_MODEL = process.env.ALB_ASK_LLM_MODEL || '';
 const LLM_KEY = process.env.OPENROUTER_API_KEY || '';
 const CAP_USD = +(process.env.ALB_ASK_MONTHLY_CAP_USD || 5);
 // Outside the web root on purpose: counts only, but nothing here needs serving.
+const mcpStore = mcp.makeStore(ROOT);
 const STATE_FILE = process.env.ALB_ASK_STATE || '/var/lib/alb-ask/state.json';
 // Self-serve API keys (server/keys.js). Tests load this module and get an
 // in-memory store; the running service keeps hashes in ALB_KEYS_STATE.
@@ -254,6 +257,24 @@ const server = http.createServer((req, res) => {
     return send(res, 200, { ok: true, month: state.month, answers: state.answers, by_intent: state.by_intent, llm: { on: !!(LLM_MODEL && LLM_KEY), calls: state.llm_calls, spent_usd: state.llm_spent_usd, cap_usd: CAP_USD, rejected: state.llm_rejected } });
   }
   if (url.pathname === '/api/v1/keys' || url.pathname.startsWith('/api/v1/keys/')) return handleKeys(req, res, url.pathname);
+  // Remote MCP server (server/mcp.js). Each tools/call counts against the same
+  // limits as /api/v1/ask: the caller's key if it sends one, else the shared
+  // per-connection limit.
+  if (url.pathname === '/mcp') {
+    return mcp.handleHttp(req, res, {
+      store: mcpStore,
+      ask: q => respond(q, getIndex()),
+      limit: () => {
+        if (req.headers.authorization) {
+          const v = keys.verify(req.headers.authorization);
+          if (!v.rec) return v.message || v.error || 'That API key is not valid. Get a free one: POST ' + BASE + '/api/v1/keys';
+          const over = keys.charge(v.rec);
+          return over ? (over.message || over.error || 'Key limit reached.') : null;
+        }
+        return allow(clientKey(req));
+      },
+    });
+  }
   if (url.pathname !== '/api/v1/ask') return send(res, 404, { error: 'not found' });
   const go = async (q) => {
     if (typeof q !== 'string' || !q.trim()) return send(res, 400, { error: 'Send a question as q, for example ?q=best+model+for+coding' });
