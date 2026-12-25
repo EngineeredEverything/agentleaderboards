@@ -59,7 +59,7 @@ const tool = async (name, args) => (await call('tools/call', { name, arguments: 
 
   await test('every tool is titled, read-only and has an object input schema', async () => {
     const tools = (await call('tools/list')).result.tools;
-    assert.deepStrictEqual(tools.map(t => t.name).sort(), ['ask', 'choose_model', 'compare_models', 'get_model', 'list_tasks']);
+    assert.deepStrictEqual(tools.map(t => t.name).sort(), ['ask', 'choose_model', 'compare_models', 'get_model', 'list_tasks', 'route_prompt']);
     for (const t of tools) {
       assert.ok(t.title && t.description, t.name);
       assert.strictEqual(t.annotations.readOnlyHint, true, t.name);

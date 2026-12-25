@@ -36,12 +36,14 @@ const crypto = require('crypto');
 const Ask = require('../js/ask-engine.js');
 const { KeyStore } = require('./keys.js');
 const mcp = require('./mcp.js');
+const RoutePrompt = require('./route-prompt.js');
 
 const ROOT = process.env.ALB_ROOT || path.join(__dirname, '..');
 const INDEX_FILE = path.join(ROOT, 'api', 'v1', 'ask-index.json');
 const PORT = +process.env.PORT || 8787;
 const BASE = 'https://agentleaderboards.com';
 const LIMITS = { perMinute: 10, perDay: 100, globalPerDay: 5000, bodyBytes: 2048 };
+const ROUTE_BODY_BYTES = 40000; // a prompt's first 8,000 characters plus options, JSON-escaped
 const LLM_MODEL = process.env.ALB_ASK_LLM_MODEL || '';
 const LLM_KEY = process.env.OPENROUTER_API_KEY || '';
 const CAP_USD = +(process.env.ALB_ASK_MONTHLY_CAP_USD || 5);
@@ -274,6 +276,31 @@ const server = http.createServer((req, res) => {
         return allow(clientKey(req));
       },
     });
+  }
+  // Prompt router (server/route-prompt.js): label a prompt by rules and pick the
+  // best-value model. Same limits as /api/v1/ask; the prompt is not stored.
+  if (url.pathname === '/api/v1/route-prompt') {
+    const go = async (j) => {
+      if (req.headers.authorization) {
+        const v = keys.verify(req.headers.authorization);
+        if (!v.rec) return sendErr(res, v);
+        const over = keys.charge(v.rec);
+        if (over) return sendErr(res, over);
+      } else {
+        const limited = allow(clientKey(req));
+        if (limited) return send(res, 429, { error: limited, more_with_a_key: keys.signupHint() });
+      }
+      try { const r = await RoutePrompt.route(mcpStore, j); send(res, r.status, r.body); }
+      catch (e) { console.error('route-prompt failed:', e.message); send(res, 500, { error: 'Could not route just now.' }); }
+    };
+    if (req.method === 'GET') return go(Object.fromEntries(url.searchParams));
+    if (req.method === 'POST') {
+      let body = '', over = false;
+      req.on('data', c => { body += c; if (body.length > ROUTE_BODY_BYTES) { over = true; send(res, 413, { error: 'Body too large. Send only the first part of the prompt plus in_tokens.' }); req.destroy(); } });
+      req.on('end', () => { if (over) return; let j; try { j = body ? JSON.parse(body) : {}; } catch { return send(res, 400, { error: 'bad_json', message: 'Body must be JSON.' }); } go(j); });
+      return;
+    }
+    return send(res, 405, { error: 'Use GET or POST' });
   }
   if (url.pathname !== '/api/v1/ask') return send(res, 404, { error: 'not found' });
   const go = async (q) => {
