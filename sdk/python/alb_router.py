@@ -48,6 +48,8 @@ LABELS = {
     "creative":      ("creative-writing", None, "Fiction, marketing copy, style"),
     "long_document": ("long-input", None, "Long inputs: summarise or answer over big documents"),
     "extraction":    ("instruction-following", "instruction_following", "Pull fields out, classify, follow a strict format"),
+    "legal":         ("legal", None, "Contracts, law and compliance questions"),
+    "medicine":      ("medicine", None, "Health and medical questions"),
     "chat":          ("general", None, "Everyday questions and conversation"),
 }
 
@@ -76,6 +78,12 @@ _SIG = [
     ("writing", 2, r"\b(translate|translation|proofread|rewrite|edit (this|my)|email|cover letter|report|summary for)\b", "writing task"),
     ("creative", 3, r"\b(story|poem|lyrics|novel|fiction|slogan|tagline|ad copy|character|screenplay|joke)\b", "creative task"),
     ("extraction", 3, r"\b(extract|classify|categori[sz]e|label (each|these)|return (only )?(valid )?json|json schema|fill (in )?the fields|parse (this|these|the following) (into|as))\b", "strict format"),
+    ("coding", 2, r"\b(pytest|jest|npm|pip install|test suite|failing tests?|linter|type errors?)\b", "dev tools"),
+    ("agentic", 3, r"\b(use the \w+ tool|(edit|update|change) the files?|re-?run (it|them|the tests?)|until (it passes|green|the tests pass)|then (write|save|send|post|commit|upload) (it|them|the))\b", "multi-step actions"),
+    ("extraction", 3, r"\b(pull (out )?(the )?[\w ]{0,40}\bfrom (this|the|these)|invoice number|receipts?|fill in the form)\b", "pull fields"),
+    ("long_document", 3, r"\b(\d{2,4}[- ]page|(whole|entire) (book|document|report|transcript)|summari[sz]e (this|the) (book|document|report|transcript|paper|pdf))\b", "long document"),
+    ("legal", 3, r"\b(contracts?|clauses?|lawsuit|statutes?|liabilit(y|ies)|nda|terms of service|legal advice|court|lease agreement)\b", "legal words"),
+    ("medicine", 3, r"\b(symptoms?|diagnos\w*|dosage|medications?|clinical|patients?|side effects?|blood tests?)\b", "medical words"),
 ]
 _HARD = r"\b(prove|optimi[sz]e|architecture|design a|edge cases|production|security|concurren|race condition|formal|rigorous|from scratch)\b"
 _EASY = r"^(hi|hello|thanks|what is|what's|who is|define|translate this word)\b"

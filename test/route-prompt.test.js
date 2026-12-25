@@ -26,7 +26,7 @@ const board = (task, models) => ({ task, label: task, generated_at: '2026-12-25T
 const coding = [M('big/alpha', 1, 0.5, 8, 40), M('mid/beta', 2, 0.47, 1, 4), M('cheap/gamma', 3, 0.46, 0.2, 0.8, { json_mode: false, structured_outputs: false }),
   M('tiny/delta', 4, 0.2, 0.05, 0.2, { tool_calling: false, input_modalities: ['text'] })];
 const tasks = {};
-for (const t of ['coding', 'agentic', 'math', 'reasoning', 'writing', 'creative-writing', 'long-input', 'instruction-following', 'general']) tasks[t] = board(t, coding.map(m => ({ ...m })));
+for (const t of ['coding', 'agentic', 'math', 'reasoning', 'writing', 'creative-writing', 'long-input', 'instruction-following', 'legal', 'medicine', 'general']) tasks[t] = board(t, coding.map(m => ({ ...m })));
 w('api/v1/route/all.json', { generated_at: '2026-12-25T04:00:00Z', tasks });
 w('api/v1/route/index.json', { tasks: Object.keys(tasks).map(t => ({ task: t, label: t })) });
 w('api/v1/models.json', { models: [] });
@@ -121,6 +121,31 @@ const route = a => RP.route(store, a);
     assert.strictEqual(reply.result.isError, false);
     assert.strictEqual(reply.result.structuredContent.pick.id, direct.body.pick.id);
     assert.ok(/Task type: coding/.test(reply.result.content[0].text), reply.result.content[0].text);
+  });
+
+  await test('the classifier labels the 13 sample prompts the server review used', async () => {
+    const { classify } = await import(require('url').pathToFileURL(require('path').join(__dirname, '..', 'sdk', 'js', 'alb-router.mjs')).href);
+    const want = {
+      'run the test suite with pytest, read the failures, edit the files and re-run until green': 'agentic',
+      'use the browser tool to find the price, then write it to the sheet': 'agentic',
+      'pull the invoice number and total from this receipt': 'extraction',
+      'summarise this 300-page report': 'long_document',
+      'Fix this bug: Traceback (most recent call last): KeyError user_id': 'coding',
+      'write a short poem about the sea': 'creative',
+      'Write a python function to parse dates': 'coding',
+      'Is this NDA clause about liability enforceable?': 'legal',
+      'What are the side effects of this medication?': 'medicine',
+      'solve for x: 3x + 2 = 11': 'math',
+      'hi, how are you?': 'chat',
+      'translate this email into Spanish': 'writing',
+      'extract the names and emails, return only valid JSON': 'extraction',
+    };
+    for (const [p, l] of Object.entries(want)) assert.strictEqual(classify(p).label, l, p);
+  });
+
+  await test('the docs label list matches the library labels', async () => {
+    const { LABELS } = await import(require('url').pathToFileURL(require('path').join(__dirname, '..', 'sdk', 'js', 'alb-router.mjs')).href);
+    assert.deepStrictEqual([...require('../pipeline/keys-pages.js').LABEL_IDS].sort(), Object.keys(LABELS).sort());
   });
 
   console.log(`\n${passed} route-prompt checks passed.`);

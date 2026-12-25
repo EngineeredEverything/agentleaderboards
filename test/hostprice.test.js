@@ -21,4 +21,16 @@ t('hosts without a usable price, and down hosts, are left out', () => {
   assert.strictEqual(r.hosts, 2);
   assert.strictEqual(r.min_blended_per_mtok, 1);
 });
+t('4-bit hosts are left out of the range and named separately when they undercut it', () => {
+  const r = rangeFor([E('NearAI', 0.05, 0.1, 'fp4'), E('A', 0.2, 0.4, 'fp8'), E('B', 0.3, 0.5, 'bf16'), E('C', 0.4, 0.6, null)]);
+  assert.strictEqual(r.hosts, 4);
+  assert.strictEqual(r.hosts_in_range, 3);
+  assert.strictEqual(r.cheapest.provider, 'A');
+  assert.deepStrictEqual(r.cheaper_low_precision, { provider: 'NearAI', quantization: 'fp4', blended_per_mtok: 0.0625 });
+});
+t('with fewer than two full-precision hosts, every host counts', () => {
+  const r = rangeFor([E('X', 0.05, 0.1, 'int4'), E('Y', 0.2, 0.4, 'fp8')]);
+  assert.strictEqual(r.hosts_in_range, 2);
+  assert.strictEqual(r.cheaper_low_precision, null);
+});
 console.log(`${n} host price checks passed`);

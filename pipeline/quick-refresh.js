@@ -31,8 +31,13 @@ function writeAtomic(file, text) {
 }
 
 // Price fields that change what we rank or show. Strings, as OpenRouter sends them.
+const schedulePrice = require('./schedule-price');
+
 function priceKey(m) {
   const p = m.pricing || {};
+  // Time-of-day schedules: the top-level price is just the rate right now, so
+  // key on the published schedule; otherwise every peak boundary looks like a change.
+  if (schedulePrice.isTimeSchedule(p.overrides)) return 'schedule:' + schedulePrice.scheduleKey(p);
   return [p.prompt, p.completion, p.request, p.input_cache_read].map(v => v == null ? '' : String(v)).join('|');
 }
 

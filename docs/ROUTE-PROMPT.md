@@ -6,7 +6,7 @@ alternatives, each with an estimated cost for this call.
 
 - Code: `server/route-prompt.js`, mounted in `server/ask-server.js` and `server/mcp.js`
 - Classifier: the router library's rules (`sdk/js/alb-router.mjs` `classify`), about a millisecond, **no model call, $0**
-- Labels: `coding, agentic, math, reasoning, writing, creative, long_document, extraction, chat`, the same labels the library, the task boards and the Gauntlet use, so cost per successful task slots in after the first paid Gauntlet run
+- Labels: `coding, agentic, math, reasoning, writing, creative, long_document, extraction, legal, medicine, chat`, the same labels the library, the task boards and the Gauntlet use, so cost per successful task slots in after the first paid Gauntlet run
 - Limits: same as `/api/v1/ask` (shared per-connection limit without a key; the key's own limit with one)
 - Privacy: the prompt is labelled in memory and dropped; never logged, stored or echoed. Only the first 8,000 characters are read; send `in_tokens` for the full size
 - Tests: `npm run test:route` (11 checks, no network)
