@@ -180,6 +180,7 @@ body:has(.hero.home) .wrap{max-width:1320px}
 .ah-tag{font-size:11px;font-weight:800;letter-spacing:.06em;color:#b3371f;margin-left:4px;white-space:nowrap}
 .ah-tag.ah-val{color:#276b3f}
 .ah-up{color:#1f5c34;font-weight:800}.ah-dn{color:#9e2f1a;font-weight:800}.ah-mv{color:#3d4556}
+.save{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 28px;align-items:center;margin:0 0 22px;padding:14px 18px;border:1px solid var(--accent);border-radius:10px;background:linear-gradient(90deg,rgba(232,145,88,.12),rgba(232,145,88,.03))}.save h2{margin:0 0 4px;font-size:1.08rem;line-height:1.3}.save p{margin:0;color:var(--muted);font-size:.9rem;line-height:1.45;max-width:78ch}.save p a{color:var(--text)}.save-b{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;max-width:600px}.sb{display:inline-flex;align-items:center;padding:8px 14px;border-radius:7px;border:1px solid var(--border);background:var(--panel);color:var(--text);font-family:inherit;font-weight:600;font-size:.86rem;line-height:1.2;cursor:pointer;text-decoration:none;white-space:nowrap}.sb:hover{border-color:var(--accent);text-decoration:none}.sb-p{background:var(--accent);border-color:var(--accent);color:var(--bg)}.sb-p:hover{filter:brightness(1.07)}.sb.on{border-color:var(--accent);color:var(--accent)}.save-l{flex-basis:100%;text-align:right;font-size:.8rem;color:var(--muted)}.save-l a{color:var(--muted)}@media (max-width:900px){.save{grid-template-columns:1fr}.save-b{justify-content:flex-start;max-width:none}.save-l{text-align:left}}@media (max-width:600px){.save{padding:12px 14px}.save-b .sb-d{display:none}.save-b .sb-m{flex:1;justify-content:center;background:var(--accent);border-color:var(--accent);color:var(--bg)}}
 .ah-tabs{position:relative;z-index:1;display:flex;gap:4px;margin:0 0 -1.6px;padding:0 12px}.ah-tabs a{flex:none;min-width:84px;text-align:center;padding:9px 18px 8px;border:1.6px solid transparent;border-bottom:0;border-radius:6px 6px 0 0;color:var(--muted);font-size:.92rem;font-weight:600;letter-spacing:.01em;text-decoration:none}.ah-tabs a:hover{color:var(--text);background:rgba(242,232,213,.07)}.ah-tabs a:focus-visible{outline:2px solid var(--accent);outline-offset:-4px}.ah-tabs a[aria-current]{color:#1c2940;background:#f2e8d5 url(/art/scene/linen.webp) 0 0/256px 256px;border-color:#1c2940;box-shadow:inset 0 3px 0 var(--accent)}@media (max-width:600px){.ah-tabs{padding:0 6px;gap:2px}.ah-tabs a{flex:1;min-width:0;padding:9px 4px 8px;font-size:.88rem}}.climb-fig[aria-busy]{opacity:.7}
 .ah-replay{font:inherit;font-size:.85em;color:var(--accent2);background:none;border:1px solid var(--border);border-radius:12px;padding:1px 10px;margin-right:8px;cursor:pointer}.ah-replay:hover{border-color:var(--accent)}
 .ah-weave{display:block;width:100%;height:auto;margin-top:4px}.ah-weave .rb{transition:opacity .2s;cursor:pointer}.ah-weave.hl .rb{opacity:.15}.ah-weave.hl .rb.on{opacity:1}@media (max-width:900px){svg.ah-weave.climb-wide{display:none}}@media (min-width:901px){svg.ah-weave.climb-narrow{display:none}}
@@ -542,6 +543,29 @@ function answerCards(d) {
 }
 
 /** Top-right of the homepage: today's three straight answers, one line each, and when they were updated. */
+/** Top-of-homepage strip: put the MCP server in an agent with one click, with a savings
+ *  example taken from today's boards (leader vs best-value pick), never a made-up figure. */
+function saveStrip(d) {
+  const mcpUrl = `${config.siteUrl}/mcp`;
+  const cands = ['coding', 'general', 'agentic'].map(t => [t, d.routes?.[t]]).filter(([, r]) => r?.picks?.best_value && r?.picks?.best_capability);
+  const ex = cands.map(([t, r]) => ({ t, r, a: r.picks.best_capability, b: r.picks.best_value }))
+    .filter(x => x.a.id !== x.b.id && x.b.cheaper_than_leader_pct >= 20 && x.a.blended_per_mtok > 0)
+    .sort((x, y) => y.b.cheaper_than_leader_pct - x.b.cheaper_than_leader_pct)[0];
+  const price = v => `$${v >= 1 ? Number(v.toFixed(2)) : Number(v.toFixed(3))}`;
+  const proof = ex ? ` On <a href="/best-model-for-${ex.t}.html">${esc(ex.r.label.toLowerCase())}</a> today, ${esc(ex.b.name)} measures ${ex.b.strength_vs_leader_pct}% as strong as ${esc(ex.a.name)} at ${price(ex.b.blended_per_mtok)} instead of ${price(ex.a.blended_per_mtok)} per million tokens, ${ex.b.cheaper_than_leader_pct}% less.` : '';
+  const cursor = `cursor://anysphere.cursor-deeplink/mcp/install?name=agentleaderboards&config=${Buffer.from(JSON.stringify({ url: mcpUrl })).toString('base64')}`;
+  const vscode = `vscode:mcp/install?${encodeURIComponent(JSON.stringify({ name: 'agentleaderboards', type: 'http', url: mcpUrl }))}`;
+  const cc = `claude mcp add --transport http agentleaderboards ${mcpUrl}`;
+  return `<section class="save" aria-labelledby="save-h"><div class="save-t">
+<h2 id="save-h">Let your agent pick the cheapest model that can do the job</h2>
+<p>Add our free MCP server and your agent checks today's rankings and prices before every task.${proof}</p>
+</div><div class="save-b" role="group" aria-label="Add the MCP server">
+<a class="sb sb-p sb-d" href="${esc(cursor)}">Add to Cursor</a><a class="sb sb-p sb-d" href="${esc(vscode)}">Add to VS Code</a><button type="button" class="sb sb-m" data-copy="${esc(mcpUrl)}" data-done="Copied: paste in Claude, Settings, Connectors" title="Claude: Settings, Connectors, Add custom connector, paste this URL">Copy for Claude</button><button type="button" class="sb sb-d" data-copy="${esc(cc)}" data-done="Copied: run it in your terminal" title="${esc(cc)}">Copy for Claude Code</button>
+<span class="save-l"><a href="/mcp.html">Other clients and tools</a> · <a href="/api.html${keysPages.LIVE ? '#keys' : ''}">REST API${keysPages.LIVE ? ' and free key' : ''}</a> · free, read-only</span>
+</div></section>
+<script>document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.save [data-copy]');if(!b)return;var t=b.getAttribute('data-copy'),l=b.textContent;function ok(){b.textContent=b.getAttribute('data-done');b.classList.add('on');setTimeout(function(){b.textContent=l;b.classList.remove('on')},2600)}if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(ok,function(){prompt('Copy this:',t)})}else{prompt('Copy this:',t)}});</script>`;
+}
+
 function quickPicks(d) {
   const rows = [['coding', 'Coding'], ['agentic', 'Agents'], ['general', 'All-round']].map(([t, h]) => {
     const b = d.routes?.[t]?.picks?.best_capability;
@@ -687,6 +711,7 @@ function indexPage(d, heroHtml = '') {
 
   const body = `
 <header class="hero home"><div class="wrap">
+${saveStrip(d)}
 <div class="intro">
 <div class="intro-l">
 <h1>Which AI model or agent should you use?</h1>
@@ -1326,4 +1351,4 @@ ${urls}
 `;
 }
 
-module.exports = { breadcrumbLd, ldScript, layout, esc, num, usd, day, ctx, modelSlug, modelLink, indexPage, modelsPage, openWeightPage, notFoundPage, staleBar, routerPage, taskPage, conflictsPage, routerMd, embedWidget, embedIndexPage, frameworksPage, methodologyPage, apiPage, llmsTxt, leaderboardMd, agentManifest, robotsTxt, sitemap };
+module.exports = { saveStrip, breadcrumbLd, ldScript, layout, esc, num, usd, day, ctx, modelSlug, modelLink, indexPage, modelsPage, openWeightPage, notFoundPage, staleBar, routerPage, taskPage, conflictsPage, routerMd, embedWidget, embedIndexPage, frameworksPage, methodologyPage, apiPage, llmsTxt, leaderboardMd, agentManifest, robotsTxt, sitemap };
