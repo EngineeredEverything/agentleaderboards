@@ -37,7 +37,7 @@ function apiSection() {
 <tr><td><code>DELETE /api/v1/keys/me</code></td><td class="wide">Revoke your key</td></tr>
 </tbody></table></div>
 <h3 id="route-prompt">Route a prompt: <code>POST /api/v1/route-prompt</code></h3>
-<p class="sub">Send the prompt you are about to run (or its first part) and your limits; get back its task type, the best-value model and two alternatives with the estimated cost of this call. Labelled by rules, with no model call; the prompt is not stored. Works without a key at the shared limit, or with one at your key's limit. Also the MCP tool <code>route_prompt</code>.</p>
+<p class="sub">Send the prompt you are about to run (or its first part) and your limits; get back its task type, the best-value model and two alternatives with the estimated cost of this call. Labelled by rules, with no model call; the prompt is read in memory and dropped, never stored or logged. Send it in the POST body: a prompt in the address is refused, because addresses can end up in logs (<a href="/privacy.html">privacy</a>). Works without a key at the shared limit, or with one at your key's limit. Also the MCP tool <code>route_prompt</code>.</p>
 <pre><code>curl -s -X POST ${SITE}/api/v1/route-prompt \\
   -H 'content-type: application/json' \\
   -d '{"prompt": "Fix this bug: KeyError user_id", "max_cost_per_call": 0.02, "needs_json": false}'</code></pre>
@@ -62,7 +62,7 @@ Reply: api_key (shown once), limits (${n(U.perDay)} calls a day, ${U.expiresDays
 
 ## Route a prompt to a model (one request, no key needed)
 
-POST ${SITE}/api/v1/route-prompt with JSON {"prompt": "...", "max_cost_per_call": 0.02}. Returns the task type (${LABEL_LIST}), the best-value model, two alternatives and the estimated cost of this call, at today's checked prices. Labelled by rules with no model call; the prompt is not stored. Optional: min_quality (0 to 1), in_tokens, out_tokens, cached_tokens, needs_tools, needs_json, needs_vision, prefer (cheapest or best), label (skip the classifier). Same as the MCP tool route_prompt. Docs: ${SITE}/api.html#route-prompt
+POST ${SITE}/api/v1/route-prompt with JSON {"prompt": "...", "max_cost_per_call": 0.02}. Returns the task type (${LABEL_LIST}), the best-value model, two alternatives and the estimated cost of this call, at today's checked prices. Labelled by rules with no model call; the prompt is read in memory and dropped, never stored or logged. Send it in the POST body: a prompt in the URL is refused (400 prompt_in_url). Privacy: ${SITE}/privacy.html. Optional: min_quality (0 to 1), in_tokens, out_tokens, cached_tokens, needs_tools, needs_json, needs_vision, prefer (cheapest or best), label (skip the classifier). Same as the MCP tool route_prompt. Docs: ${SITE}/api.html#route-prompt
 `;
 }
 
@@ -101,7 +101,7 @@ function openapiPatch(doc) {
   doc.paths['/api/v1/route-prompt'] = {
     post: {
       summary: 'Route a prompt to the best-value model', operationId: 'routePrompt', security: [{}, { apiKey: [] }],
-      description: 'Send the prompt (or its first part) and your limits. Returns the task type, the best-value model, two alternatives and the estimated cost of this call. Labelled by rules, no model call; the prompt is not stored. Same limits as /api/v1/ask.',
+      description: 'Send the prompt (or its first part) in the JSON body with your limits. Returns the task type, the best-value model, two alternatives and the estimated cost of this call. Labelled by rules, no model call; the prompt is read in memory and dropped, never stored or logged. GET is accepted with label and limits only: a prompt in the query string is refused (400 prompt_in_url). Same limits as /api/v1/ask.',
       requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', properties: {
         prompt: { type: 'string', maxLength: 8000 }, label: { type: 'string', enum: LABEL_IDS },
         max_cost_per_call: { type: 'number', minimum: 0 }, min_quality: { type: 'number', minimum: 0, maximum: 1 },

@@ -1,0 +1,12 @@
+# /etc/logrotate.d/alb-refresh
+# The refresh job's own log (fetch and build output, no request data) had no
+# rotation and grows without limit. Keep four weeks.
+/var/log/agentleaderboards-refresh.log {
+    weekly
+    rotate 4
+    compress
+    delaycompress
+    missingok
+    notifempty
+    copytruncate
+}

@@ -35,6 +35,7 @@ const TIERS = {
 const SIGNUP = { perIpPerHour: 5, globalPerHour: 200, maxKeys: 50000, claimTriesPerIpPerHour: 20 };
 const B62 = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
 const DAY = 86400e3;
+const RETAIN_ENDED_DAYS = 90; // revoked or expired keys are deleted this long after they end
 
 function b62(bytes) {
   let s = '';
@@ -97,8 +98,22 @@ class KeyStore {
       const j = JSON.parse(fs.readFileSync(this.file, 'utf8'));
       this.keys = j.keys || {}; this.claims = j.claims || {};
     } catch (e) { if (e.code !== 'ENOENT') throw e; }
+    if (this.prune()) this.touch();
+  }
+  /** Deletes keys that ended (revoked, or past expiry) more than RETAIN_ENDED_DAYS ago,
+   *  with their claim codes. The privacy page states this period. Returns how many went. */
+  prune() {
+    const t = this.now(), cut = RETAIN_ENDED_DAYS * DAY;
+    const gone = new Set();
+    for (const [id, r] of Object.entries(this.keys)) {
+      const ended = r.revoked_at ? Date.parse(r.revoked_at) : (r.expires_at && Date.parse(r.expires_at) < t ? Date.parse(r.expires_at) : null);
+      if (ended != null && t - ended > cut) { delete this.keys[id]; gone.add(id); }
+    }
+    if (gone.size) for (const [c, id] of Object.entries(this.claims)) if (gone.has(id)) delete this.claims[c];
+    return gone.size;
   }
   save() {
+    this.prune();
     if (!this.file) { this.dirty = false; return; }
     fs.mkdirSync(path.dirname(this.file), { recursive: true });
     const tmp = `${this.file}.${process.pid}.tmp`;
@@ -279,4 +294,4 @@ class KeyStore {
   }
 }
 
-module.exports = { KeyStore, TIERS, SIGNUP, makeKey, parseKey, makeClaimCode, cleanName, sha };
+module.exports = { RETAIN_ENDED_DAYS, KeyStore, TIERS, SIGNUP, makeKey, parseKey, makeClaimCode, cleanName, sha };

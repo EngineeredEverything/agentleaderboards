@@ -49,24 +49,35 @@ ${TOOLS.map(([n, w]) => `<tr><td><code>${n}</code></td><td class="wide">${esc(w)
 }
 
 function privacyPage(d, t) {
+  const llm = config.askLlmStep === true;
   const body = `
 <header class="hero"><div class="wrap"><h1>Privacy</h1>
-<p class="sub">What AgentLeaderboards collects, in plain words. Last changed ${t.day(d.generated_at)}.</p></div></header>
+<p class="sub">What AgentLeaderboards keeps, for how long, and who else is in the path. Checked against the server on Dec 25, 2026. Last changed ${t.day(d.generated_at)}.</p></div></header>
 <div class="wrap"><section><div class="card">
-<h2 style="margin-top:0">Pages</h2>
-<p>No accounts, no ad trackers and no analytics scripts. Like most sites, our web server and our network provider (Cloudflare) keep standard request logs: the address a request came from, the page, the time and the browser's identifier. We use them only to run the site, stop abuse and count visits in total. We don't sell or share them.</p>
-<h2>The Ask box</h2>
-<p>Questions typed into the Ask box on the site are answered in your browser. The question stays in the page address after the <code>#</code>, which browsers never send to a server, so it never reaches us.</p>
-<h2>The API and MCP server</h2>
-<p>Questions sent to <code>/api/v1/ask</code> and arguments sent to the MCP server at <code>/mcp</code> are answered and then dropped: we don't write them to disk or to logs. We keep counts only, such as answers per month by topic. Rate limits use a scrambled form of your address that is held in memory and discarded on restart.</p>
+<h2 style="margin-top:0">The short version</h2>
+<ul>
+<li>We read a prompt or question only to answer it. We don't store it, log it, train on it or sell it.</li>
+<li>We keep standard web server logs for 14 days, without the part of an address after the <code>?</code>.</li>
+<li>No accounts, no ad trackers, no analytics scripts.</li>
+<li>If you don't want to send us prompts at all, run the free <a href="/sdk/README.md">router library</a> in your own app: it downloads our public rankings and never sends your prompt anywhere.</li>
+</ul>
+<h2>Prompts and questions</h2>
+<p>The prompt router (<code>/api/v1/route-prompt</code>), the Ask API (<code>/api/v1/ask</code>) and the MCP server (<code>/mcp</code>) read what you send in memory, answer, and drop it. Our application doesn't write it to disk or to its logs; its logs hold start-up and error lines only, never request contents. Send prompts in the body of a POST request: the router refuses a prompt in the address, because addresses can end up in logs along the way.${llm ? ' When a question to the Ask API falls outside what our rules can answer, it is sent to OpenRouter, a model gateway, to reword it, and the answer still comes only from our data. OpenRouter handles it under its own privacy policy.' : ''}</p>
+<p>Questions typed into the Ask box on the site are answered in your browser. The question stays in the page address after the <code>#</code>, which browsers never send to a server.</p>
+<h2>Web server logs</h2>
+<p>For each request our web server records the time, the address it came from, the site, the path (without anything after the <code>?</code>), the status, the size, the referring page and the browser's identifier. We keep these for 14 days to run the site and block abuse, then they are deleted. An automatic ban tool reads them to block address scanners.</p>
 <h2>API keys</h2>
-<p>For a key we keep a one-way hash of it, the agent name you send, its tier, a few dates and a count of calls per day. Not the key itself, not an email. See the <a href="/api-terms.html">API key terms</a>.</p>
+<p>For a key we keep a one-way hash of it (never the key itself), the agent name you send, its tier, a few dates and call counts. No email, no address. Rate limits use a scrambled form of your address that lives only in memory and is gone when the service restarts. A key that is revoked or expires is deleted, with its claim code, 90 days later. See the <a href="/api-terms.html">API key terms</a>.</p>
+<h2>Services in the path</h2>
+<p>Requests pass through Cloudflare, which protects and speeds up the site and keeps its own request logs under its own policy. Our server is hosted on a rented machine. We don't sell or share data with anyone else, and no other service receives your requests${llm ? ', apart from OpenRouter as described above' : ''}.</p>
+<h2>What we don't promise</h2>
+<p>We describe what our systems do and check it, but no system is perfect. If we find something that doesn't match this page, we fix it and update this page.</p>
 <h2>Links to other sites</h2>
 <p>Model and provider links go to their own sites, which have their own policies. Links marked Affiliate are explained on the <a href="/conflicts.html">conflicts page</a>.</p>
 <h2>Contact</h2>
 <p><a href="mailto:hi@agentleaderboards.com">hi@agentleaderboards.com</a></p>
 </div></section></div>`;
-  return t.layout('Privacy — AgentLeaderboards', 'What AgentLeaderboards collects: no accounts or trackers, standard server logs, no stored questions.', 'api', body, d, 'privacy.html');
+  return t.layout('Privacy — AgentLeaderboards', 'What AgentLeaderboards keeps: prompts are read in memory and dropped, web logs for 14 days without query strings, no trackers.', 'api', body, d, 'privacy.html');
 }
 
 /** api.html section, id="mcp". */
