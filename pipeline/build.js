@@ -362,6 +362,7 @@ write('api/v1/index.json', JSON.stringify({
     '/api/v1/openapi.json': 'OpenAPI 3.1 description of this API',
     '/api/v1/status.json': 'Freshness of every source and its evidence class (verified, third-party measured, vendor reported)',
     '/api/v1/hero.json': 'The homepage headline, its five answers and the top 10 standings it is drawn from',
+    '/api/v1/route-prompt': 'POST a prompt (or its first part) and limits; get its task type, the best-value model, two alternatives and cost per call. Rules only, prompt not stored. Docs: /api.html#route-prompt',
     '/api/v1/ask-index.json': 'Everything the Ask box (/ask.html) may say: per-board rows with rank, 95% interval, tier and price, plus models and frameworks. Answer engine: /js/ask-engine.js',
   },
   downloads: {

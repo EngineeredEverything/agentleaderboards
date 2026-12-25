@@ -18,6 +18,8 @@ export const LABELS = {
   creative: ["creative-writing", null, "Fiction, marketing copy, style"],
   long_document: ["long-input", null, "Long inputs: summarise or answer over big documents"],
   extraction: ["instruction-following", "instruction_following", "Pull fields out, classify, follow a strict format"],
+  legal: ["legal", null, "Contracts, law and compliance questions"],
+  medicine: ["medicine", null, "Health and medical questions"],
   chat: ["general", null, "Everyday questions and conversation"],
 };
 const DIFFICULTY_MIN_QUALITY = { easy: 0.6, medium: 0.9, hard: 1.0 };
@@ -33,6 +35,12 @@ const SIG = [
   ["writing", 2, /\b(translate|translation|proofread|rewrite|edit (this|my)|email|cover letter|report|summary for)\b/i, "writing task"],
   ["creative", 3, /\b(story|poem|lyrics|novel|fiction|slogan|tagline|ad copy|character|screenplay|joke)\b/i, "creative task"],
   ["extraction", 3, /\b(extract|classify|categori[sz]e|label (each|these)|return (only )?(valid )?json|json schema|fill (in )?the fields|parse (this|these|the following) (into|as))\b/i, "strict format"],
+  ["coding", 2, /\b(pytest|jest|npm|pip install|test suite|failing tests?|linter|type errors?)\b/i, "dev tools"],
+  ["agentic", 3, /\b(use the \w+ tool|(edit|update|change) the files?|re-?run (it|them|the tests?)|until (it passes|green|the tests pass)|then (write|save|send|post|commit|upload) (it|them|the))\b/i, "multi-step actions"],
+  ["extraction", 3, /\b(pull (out )?(the )?[\w ]{0,40}\bfrom (this|the|these)|invoice number|receipts?|fill in the form)\b/i, "pull fields"],
+  ["long_document", 3, /\b(\d{2,4}[- ]page|(whole|entire) (book|document|report|transcript)|summari[sz]e (this|the) (book|document|report|transcript|paper|pdf))\b/i, "long document"],
+  ["legal", 3, /\b(contracts?|clauses?|lawsuit|statutes?|liabilit(y|ies)|nda|terms of service|legal advice|court|lease agreement)\b/i, "legal words"],
+  ["medicine", 3, /\b(symptoms?|diagnos\w*|dosage|medications?|clinical|patients?|side effects?|blood tests?)\b/i, "medical words"],
 ];
 const HARD = /\b(prove|optimi[sz]e|architecture|design a|edge cases|production|security|concurren|race condition|formal|rigorous|from scratch)\b/i;
 const EASY = /^(hi|hello|thanks|what is|what's|who is|define|translate this word)\b/i;
