@@ -341,6 +341,7 @@ write('api/v1/index.json', JSON.stringify({
   endpoints: {
     '/api/v1/leaderboard.json': 'Everything: models, frameworks, SWE-bench boards, sources',
     '/api/v1/models.json': 'Frontier models with live pricing, context, modalities, tool-calling support',
+    '/api/v1/freshness.json': 'When prices and the model list were last checked against the source (every 15 minutes) and last changed',
     '/api/v1/frameworks.json': 'Agent framework standings with live GitHub metrics',
     '/api/v1/swebench.json': 'SWE-bench leaderboard extracts (Verified, Lite, Multilingual, bash-only)',
     '/api/v1/route/index.json': 'Per-task routing: every task board, what it measures, current picks',

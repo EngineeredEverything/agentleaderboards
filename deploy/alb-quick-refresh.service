@@ -1,0 +1,10 @@
+[Unit]
+Description=AgentLeaderboards quick price and new-model check (rebuilds only on change)
+After=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/var/www/dashboard/apps/agentleaderboards/pipeline
+ExecStart=/usr/bin/node quick-refresh.js
+TimeoutStartSec=120
+Nice=10
