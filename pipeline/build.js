@@ -39,6 +39,12 @@ function write(rel, content) {
 // ---------- normalize models (OpenRouter) ----------
 // Licences of open-weight models, read from each model's Hugging Face card by
 // fetch.js (hf_licences.json). Missing or unreachable -> null, never guessed.
+const hostPrices = require('./host-prices');
+function loadHostPrices() {
+  try { return JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'sources', 'host_prices.json'), 'utf8')).payload || {}; }
+  catch { return {}; }
+}
+
 function loadLicences() {
   try { return JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'sources', 'hf_licences.json'), 'utf8')).payload || {}; }
   catch { return {}; }
@@ -69,6 +75,7 @@ function perMtok(pricing, key) {
 function buildModels(snap) {
   const seen = new Map(); // provider -> models
   const licences = loadLicences();
+  const hostPriceData = loadHostPrices();
   for (const m of snap.payload) {
     if (m.id.includes(':')) continue; // skip :free/:beta/:thinking variants
     const provider = m.id.split('/')[0];
@@ -120,6 +127,8 @@ function buildModels(snap) {
       reasoning: sp.includes('reasoning') || sp.includes('include_reasoning'),
       price_varies_by_schedule: !!(overrides && overrides.length),
       price_schedule: overrides && overrides.length ? overrides : null,
+      // Range across every host that sells this open-weight model (null with one host or no data).
+      price_range: m.is_open_weight === true && hostPriceData[m.id] ? hostPrices.rangeFor(hostPriceData[m.id].endpoints) : null,
       artificial_analysis: aa ? {
         intelligence_index: aa.intelligence_index ?? null,
         coding_index: aa.coding_index ?? null,
