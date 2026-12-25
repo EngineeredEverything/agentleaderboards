@@ -10,6 +10,7 @@ alternatives, each with an estimated cost for this call.
 - Limits: same as `/api/v1/ask` (shared per-connection limit without a key; the key's own limit with one)
 - Privacy: the prompt is labelled in memory and dropped; never logged, stored or echoed. Only the first 8,000 characters are read; send `in_tokens` for the full size
 - Tests: `npm run test:route` (11 checks, no network)
+- Deploy: `deploy/nginx-route-prompt.conf` (nginx location with a 48k body limit) and a restart of `alb-api.service`
 
 ## Request
 
