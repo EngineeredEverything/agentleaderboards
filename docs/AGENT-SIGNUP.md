@@ -86,10 +86,11 @@ the OpenAPI spec, Markdown pages, and remote MCP.
   if he wants one) before it goes live. E-SIGN and UETA let an agent accept
   terms for whoever runs it, which is why the sign-up needs an explicit
   `accept_terms: true` and returns `terms_url`.
-- Whether the origin only accepts traffic from Cloudflare. If not, the sign-up
-  limits should use the socket address (see `deploy/nginx-api.conf`).
-- `/api/v1/ask` is not running on the server yet (docs/ASK.md), so phase 1 is
-  also its first deploy.
+- Settled at deploy (Dec 25): the origin also answers direct requests, so the
+  app reads the client address from `X-Real-IP`, which nginx sets from its
+  Cloudflare-only realip config (see `deploy/nginx-api.conf`).
+- Phase 1 went live Dec 25, 02:44 UTC, and was also the first deploy of
+  `/api/v1/ask`.
 
 ## Sources read (Dec 24)
 
