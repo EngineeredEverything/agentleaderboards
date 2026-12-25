@@ -1221,8 +1221,8 @@ fig.replaceWith(nf);nf.querySelectorAll('script').forEach(function(s){var n=docu
 function heroTabs(d, task) {
   const boards = HERO_BOARDS.filter(([t]) => d.routes?.[t]);
   if (boards.length < 2) return '';
-  return `<nav class="ah-tabs" aria-label="Choose a mountain">${boards.map(([t, label]) =>
-    `<a href="/best-model-for-${t}.html" data-board="${t}"${t === task ? ' aria-current="true"' : ''}>${label}</a>`).join('')}</nav>`;
+  return `<div class="ah-tabs" role="navigation" aria-label="Choose a mountain">${boards.map(([t, label]) =>
+    `<a href="/best-model-for-${t}.html" data-board="${t}"${t === task ? ' aria-current="true"' : ''}>${label}</a>`).join('')}</div>`;
 }
 
 /** The five answers as HTML: label over value, values wrap instead of being cut. */
