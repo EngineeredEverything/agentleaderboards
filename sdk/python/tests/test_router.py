@@ -141,5 +141,28 @@ class PriceFieldTests(unittest.TestCase):
         self.assertTrue(c.model.startswith("openai/"))
 
 
+class ClassifierSampleTests(unittest.TestCase):
+    """Same samples as test/route-prompt.test.js, so Python and JS stay in step."""
+    WANT = {
+        "run the test suite with pytest, read the failures, edit the files and re-run until green": "agentic",
+        "use the browser tool to find the price, then write it to the sheet": "agentic",
+        "pull the invoice number and total from this receipt": "extraction",
+        "summarise this 300-page report": "long_document",
+        "Fix this bug: Traceback (most recent call last): KeyError user_id": "coding",
+        "write a short poem about the sea": "creative",
+        "Write a python function to parse dates": "coding",
+        "Is this NDA clause about liability enforceable?": "legal",
+        "What are the side effects of this medication?": "medicine",
+        "solve for x: 3x + 2 = 11": "math",
+        "hi, how are you?": "chat",
+        "translate this email into Spanish": "writing",
+        "extract the names and emails, return only valid JSON": "extraction",
+    }
+
+    def test_samples(self):
+        for p, want in self.WANT.items():
+            self.assertEqual(classify(p).label, want, p)
+
+
 if __name__ == "__main__":
     unittest.main()

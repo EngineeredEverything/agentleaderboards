@@ -54,7 +54,7 @@ function checkedAt(store) {
   const f = store.freshness && store.freshness();
   return f && f.prices_checked_at ? f.prices_checked_at : null;
 }
-function hostNote(pr) { return pr ? ` Sold by ${pr.hosts} hosts from $${pr.min_blended_per_mtok} to $${pr.max_blended_per_mtok} per 1M blended (median $${pr.median_blended_per_mtok}; cheapest ${pr.cheapest.provider}).` : ''; }
+function hostNote(pr) { return pr ? ` Sold by ${pr.hosts} hosts from $${pr.min_blended_per_mtok} to $${pr.max_blended_per_mtok} per 1M blended (median $${pr.median_blended_per_mtok}; cheapest ${pr.cheapest.provider})${pr.cheaper_low_precision ? `; ${pr.cheaper_low_precision.quantization} hosts from $${pr.cheaper_low_precision.blended_per_mtok}` : ''}.` : ''; }
 function checkedNote(at) { return at ? ` Prices checked ${String(at).slice(0, 16).replace('T', ' ')} UTC.` : ''; }
 
 function strengthPct(m, r) {
@@ -108,7 +108,7 @@ function toolDefs(store) {
       description: 'Send the prompt you are about to run (or its first part) and your limits; get back its task type, the best-value model and two alternatives with estimated cost per call. The prompt is labelled by rules, with no model call, and is not stored.',
       inputSchema: { type: 'object', properties: {
         prompt: { type: 'string', maxLength: 8000, description: 'The request text, or its first part. Only used to label the task.' },
-        label: { type: 'string', description: 'Skip the classifier and use this task type (coding, agentic, math, reasoning, writing, creative, long_document, extraction, chat).' },
+        label: { type: 'string', description: 'Skip the classifier and use this task type (coding, agentic, math, reasoning, writing, creative, long_document, extraction, legal, medicine, chat).' },
         max_cost_per_call: { type: 'number', minimum: 0, description: 'Most you will pay for this one call, in US dollars.' },
         min_quality: { type: 'number', minimum: 0, maximum: 1, description: 'Least quality versus the board leader, 0 to 1 (1 = near-parity). Default depends on difficulty.' },
         in_tokens: { type: 'integer', minimum: 1, description: 'Full prompt size in tokens, if you sent only part of it.' },

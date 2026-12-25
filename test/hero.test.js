@@ -281,7 +281,8 @@ test('timeline: with 5+ daily snapshots each explorer carries its past spots and
 
 test('round 3: a mountain per skill (tabs + fragments), and a label when rank and height disagree', () => {
   const html = hero.heroInline(d, 'coding', null);
-  assert.match(html, /<nav class="ah-tabs" aria-label="Choose a mountain">/);
+  assert.match(html, /<div class="ah-tabs" role="navigation" aria-label="Choose a mountain">/);
+  assert.doesNotMatch(html, /<nav class="ah-tabs"/, 'tabs must not be a <nav>: the site nav CSS makes it sticky');
   assert.match(html, /<a href="\/best-model-for-coding\.html" data-board="coding" aria-current="true">Coding<\/a>/);
   assert.match(html, /window\.__albSw/); assert.match(html, /hero\/frag-/);
   assert.ok(hero.HERO_BOARDS.length >= 2);
