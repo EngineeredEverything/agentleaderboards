@@ -276,7 +276,7 @@ test('timeline: with 5+ daily snapshots each explorer carries its past spots and
   assert.ok(!/class="ah-time"/.test(hero.heroInline(d, 'agentic', null, days.slice(0, 3))), 'too little history: no slider');
   assert.match(html, /<svg class="ah-weave climb-wide"/); assert.match(html, /<svg class="ah-weave climb-narrow"/);
   assert.match(html, /<g class="rb" data-m="[^"]+"><path d="M[\d.]+,[\d.]+ C/, 'threads are woven S-curves');
-  assert.match(html, /class="ah-needle"/); assert.match(html, /WEAVE|mark\(id\)/);
+  assert.match(html, /<clipPath id="ah-ww-loom"><rect class="ah-loomr"/); assert.match(html, /clip-path="url\(#ah-ww-loom\)"/); assert.match(html, /class="rb ah-end" data-m="[^"]+" data-p="[^"]*;/); assert.doesNotMatch(html, /ah-needle/); assert.match(html, /WEAVE|mark\(id\)/);
 });
 
 test('round 3: a mountain per skill (tabs + fragments), and a label when rank and height disagree', () => {

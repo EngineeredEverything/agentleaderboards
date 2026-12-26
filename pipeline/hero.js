@@ -1170,10 +1170,16 @@ function weaveBand(list, days, today, layout, uid) {
   const md = (s) => { const m = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']; return `${m[+s.slice(5, 7) - 1]} ${+s.slice(8, 10)}`; };
   const dates = `<text x="${left}" y="${f1(H - 8)}" font-size="${fs}" class="ah-sans ah-muted">${md(all[0])}</text><text x="${f1(xOf(Math.floor((n - 1) / 2)))}" y="${f1(H - 8)}" font-size="${fs}" text-anchor="middle" class="ah-sans ah-muted">${md(all[Math.floor((n - 1) / 2)])}</text><text x="${right}" y="${f1(H - 8)}" font-size="${fs}" text-anchor="end" class="ah-sans ah-muted">Today</text>`;
   // Today's end of each thread: its rank badge and name.
-  const ends = list.slice(0, nL).map((c, i) => `<g class="rb" data-m="${esc(c.id)}">${badge(right + 12 * sw, yOf(i + 1), i + 1, 5.8 * sw)}<text x="${f1(right + 22 * sw)}" y="${f1(yOf(i + 1) + fs * 0.35)}" font-size="${fs}" class="ah-sans">${esc(clip(c.name, wide ? 22 : 15))}</text></g>`).join('');
+  // Today's end of each thread: its rank badge and name. During playback the
+  // label rides the leading edge of its thread (data-p: x,y,rank per day, x = absent).
+  const ends = list.slice(0, nL).map((c, i) => {
+    const p = ranks[i].map((r, k) => r == null ? 'x' : `${f1(xOf(k) - right)},${f1(yOf(r) - yOf(i + 1))},${r > nL ? '' : r}`).join(';');
+    return `<g class="rb ah-end" data-m="${esc(c.id)}" data-p="${p}"><g class="ah-endi">${badge(right + 12 * sw, yOf(i + 1), i + 1, 5.8 * sw)}<text x="${f1(right + 22 * sw)}" y="${f1(yOf(i + 1) + fs * 0.35)}" font-size="${fs}" class="ah-sans">${esc(clip(c.name, wide ? 22 : 15))}</text></g></g>`;
+  }).join('');
   const title = `<text x="${left}" y="${f1(top - 12)}" font-size="${fs}" font-weight="600" class="ah-sans">Rank, day by day · last ${n} days</text>`;
-  const needle = `<line class="ah-needle" x1="${f1(xOf(n - 1))}" x2="${f1(xOf(n - 1))}" y1="${top - 6}" y2="${f1(sel + 6)}" stroke="${P.vermilionInk}" stroke-width="${f1(1.4 * sw)}" opacity="0"/>`;
-  return `<svg class="ah-weave ${wide ? 'climb-wide' : 'climb-narrow'}" viewBox="0 0 ${W} ${f1(H)}" data-x0="${f1(left)}" data-dx="${f1(dx)}" role="img" aria-labelledby="${uid}-wt"><title id="${uid}-wt">Rank of today's top ${nL} on each of the last ${n} days, as woven threads: a thread that rises overtook the ones it crosses.</title>${title}${warp}${weft}${selvage}${lanesLbl}${segs.join('')}${knots}${ends}${needle}${dates}</svg>`;
+  // Playback weaves the cloth from the left: the clip grows one day at a time.
+  const loom = `<clipPath id="${uid}-loom"><rect class="ah-loomr" x="0" y="0" width="${W}" height="${f1(H)}"/></clipPath>`;
+  return `<svg class="ah-weave ${wide ? 'climb-wide' : 'climb-narrow'}" viewBox="0 0 ${W} ${f1(H)}" data-x0="${f1(left)}" data-dx="${f1(dx)}" data-w="${W}" role="img" aria-labelledby="${uid}-wt"><title id="${uid}-wt">Rank of today's top ${nL} on each of the last ${n} days, as woven threads: a thread that rises overtook the ones it crosses.</title>${loom}${title}${warp}${weft}${selvage}${lanesLbl}<g clip-path="url(#${uid}-loom)">${segs.join('')}${knots}</g>${ends}${dates}</svg>`;
 }
 
 /**
@@ -1186,7 +1192,9 @@ var days=box.getAttribute('data-days').split(','),rng=box.querySelector('.ah-tra
 var rm=matchMedia('(prefers-reduced-motion: reduce)');box.hidden=false;
 function fmt(s){var d=new Date(s+'T12:00:00Z');return d.toLocaleDateString(undefined,{month:'short',day:'numeric',timeZone:'UTC'})}
 function set(k){out.textContent=k===last?'Today':fmt(days[k]);art.classList.toggle('ah-past',k!==last);
-[].slice.call(art.querySelectorAll('svg.ah-weave')).forEach(function(w){var nd=w.querySelector('.ah-needle');if(!nd)return;var x=(+w.getAttribute('data-x0'))+k*(+w.getAttribute('data-dx'));nd.setAttribute('x1',x);nd.setAttribute('x2',x);nd.setAttribute('opacity',k===last?'0':'1')});
+[].slice.call(art.querySelectorAll('svg.ah-weave')).forEach(function(w){var x=(+w.getAttribute('data-x0'))+k*(+w.getAttribute('data-dx')),lr=w.querySelector('.ah-loomr');if(lr){lr.style.transition=rm.matches?'none':'width .6s ease-in-out';lr.setAttribute('width',k===last?w.getAttribute('data-w'):x+1.5)}
+[].slice.call(w.querySelectorAll('.ah-end')).forEach(function(e){var g=e.querySelector('.ah-endi'),q=k===last?'0,0,':(e.getAttribute('data-p').split(';')[k]||'x'),p=q.split(','),gone=q==='x',c=g.querySelector('circle'),t=g.querySelector('text');g.style.transition=rm.matches?'none':'transform .6s ease-in-out, opacity .4s';g.style.transform=gone?g.style.transform:'translate('+p[0]+'px,'+p[1]+'px)';g.style.opacity=gone?'0':'';
+if(t){if(!t.hasAttribute('data-now'))t.setAttribute('data-now',t.textContent);var rk=k===last?t.getAttribute('data-now'):(p[2]||'·');t.textContent=rk;if(c){if(!c.hasAttribute('data-f'))c.setAttribute('data-f',c.getAttribute('fill'));c.setAttribute('fill',rk==='1'?'#b3371f':'#1c2940')}if(k===last&&c)c.setAttribute('fill',c.getAttribute('data-f'))}})});
 [].slice.call(art.querySelectorAll('svg')).forEach(function(svg){[].slice.call(svg.querySelectorAll('a.ah-hit[data-hist]')).forEach(function(a){
 var h=k===last?'0,0':(a.getAttribute('data-hist').split(';')[k]||'x'),g=a.querySelector('.ah-mo'),b=svg.querySelector('.ah-bdg[data-for="'+a.getAttribute('data-model')+'"]'),p=h.split(','),gone=h==='x';
 var t=gone?'':'translate('+p[0]+'px,'+p[1]+'px)',tr=rm.matches?'none':'transform .6s ease-in-out, opacity .4s';
