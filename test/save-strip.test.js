@@ -26,4 +26,10 @@ t('one-click links carry the real server URL', () => {
   assert.deepStrictEqual(vs, { name: 'agentleaderboards', type: 'http', url: 'https://agentleaderboards.com/mcp' });
   assert.match(h, /data-copy="claude mcp add --transport http agentleaderboards https:\/\/agentleaderboards\.com\/mcp"/);
 });
+t('privacy line states only what the site does, and links the details', () => {
+  const h = saveStrip({ routes: {} });
+  assert.match(h, /We don't store it, log it, train on it or sell it\./);
+  assert.match(h, /href="\/privacy\.html"/);
+  assert.doesNotMatch(h, /guarantee|100%|never be|fully secure/i);
+});
 console.log(`${n} save-strip checks passed.`);
