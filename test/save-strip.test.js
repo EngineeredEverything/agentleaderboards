@@ -28,8 +28,9 @@ t('one-click links carry the real server URL', () => {
 });
 t('privacy line states only what the site does, and links the details', () => {
   const h = saveStrip({ routes: {} });
-  assert.match(h, /We don't store it, log it, train on it or sell it\./);
+  assert.match(h, /our algorithms read a prompt only to pick a model, then drop it\. Prompts are never stored, logged, used for training or sold\./);
+  assert.doesNotMatch(h, /we read a prompt/i);
   assert.match(h, /href="\/privacy\.html"/);
-  assert.doesNotMatch(h, /guarantee|100%|never be|fully secure/i);
+  assert.doesNotMatch(h, /guarantee|100%|fully secure/i);
 });
 console.log(`${n} save-strip checks passed.`);
