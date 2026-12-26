@@ -63,17 +63,28 @@ function strengthPct(m, r) {
   return v == null ? null : Math.round((v / p) * 100);
 }
 
+/** Exact id, name or slug first; a partial match only when it is unambiguous.
+ *  It used to return the first model containing the text, so "a" answered with
+ *  Mistral 5 Flash and "gpt" with whichever GPT came first: confident, wrong data.
+ *  Returns a model, or { candidates: [...] } when several partly match, or null. */
 function findModel(store, q) {
   const s = String(q || '').trim().toLowerCase();
   if (!s) return null;
   const all = store.models();
-  return all.find(m => m.id.toLowerCase() === s)
+  const exact = all.find(m => m.id.toLowerCase() === s)
     || all.find(m => m.name.toLowerCase() === s)
     || all.find(m => slug(m.id) === slug(s))
-    || all.find(m => m.id.toLowerCase().endsWith('/' + s))
-    || all.find(m => m.name.toLowerCase().includes(s) || m.id.toLowerCase().includes(s))
-    || null;
+    || all.find(m => m.id.toLowerCase().endsWith('/' + s));
+  if (exact) return exact;
+  if (s.length < 3) return null;
+  const part = all.filter(m => m.name.toLowerCase().includes(s) || m.id.toLowerCase().includes(s));
+  if (part.length === 1) return part[0];
+  return part.length ? { candidates: part.slice(0, 8).map(m => m.id) } : null;
 }
+const isModel = m => m && !m.candidates;
+const notFound = (q, m) => m && m.candidates
+  ? `"${String(q).slice(0, 80)}" matches several models: ${m.candidates.join(', ')}. Send the full id.`
+  : `No model matches "${String(q).slice(0, 80)}". Try an id like openai/gpt-6.3-astra, or call choose_model to browse a board.`;
 
 function ranksFor(store, id) {
   const out = [];
@@ -152,7 +163,7 @@ const ok = (text, structured) => ({ content: [{ type: 'text', text }], structure
 const fail = text => ({ content: [{ type: 'text', text }], isError: true });
 
 async function callTool(store, name, args, ask) {
-  args = args || {};
+  args = args && typeof args === 'object' && !Array.isArray(args) ? args : {};
   if (name === 'list_tasks') {
     const tasks = store.tasks().map(t => ({ task: t.task, label: t.label, description: t.description, measured_by: t.capability_metric, models_ranked: t.model_count, leader: t.best_capability, best_value: t.best_value, board: `${BASE}/best-model-for-${t.task}.html` }));
     return ok(tasks.map(t => `${t.task}: ${t.label}. Leader ${t.leader}, best value ${t.best_value}.`).join('\n'), { tasks });
@@ -161,7 +172,7 @@ async function callTool(store, name, args, ask) {
     const ids = store.tasks().map(t => t.task);
     if (!ids.includes(args.task)) return fail(`Unknown task. Use one of: ${ids.join(', ')}.`);
     const r = store.route(args.task);
-    const limit = Math.min(25, Math.max(1, args.limit || 5));
+    const limit = Math.min(25, Math.max(1, Math.floor(Number(args.limit)) || 5));
     const picked = r.models
       .map((m, i) => ({ m, rank: i + 1, strength: strengthPct(m, r) }))
       .filter(x => args.max_price_per_mtok == null || (x.m.price?.blended_per_mtok != null && x.m.price.blended_per_mtok <= args.max_price_per_mtok))
@@ -187,7 +198,7 @@ async function callTool(store, name, args, ask) {
   }
   if (name === 'get_model') {
     const m = findModel(store, args.model);
-    if (!m) return fail(`No model matches "${String(args.model).slice(0, 80)}". Try an id like openai/gpt-6.3-astra.`);
+    if (!isModel(m)) return fail(notFound(args.model, m));
     const ranks = ranksFor(store, m.id);
     const out = { id: m.id, name: m.name, provider: m.provider_name || m.provider, released: m.released, context_length: m.context_length,
       input_per_mtok: money(m.price_input_per_mtok), output_per_mtok: money(m.price_output_per_mtok), blended_price_per_mtok: money(m.price_blended_per_mtok),
@@ -197,7 +208,8 @@ async function callTool(store, name, args, ask) {
   }
   if (name === 'compare_models') {
     const a = findModel(store, args.a), b = findModel(store, args.b);
-    if (!a || !b) return fail(`Could not find ${!a ? `"${String(args.a).slice(0, 80)}"` : `"${String(args.b).slice(0, 80)}"`}.`);
+    if (!isModel(a)) return fail(notFound(args.a, a));
+    if (!isModel(b)) return fail(notFound(args.b, b));
     const ra = ranksFor(store, a.id), rb = ranksFor(store, b.id);
     const boards = ra.filter(x => rb.some(y => y.task === x.task)).map(x => {
       const y = rb.find(z => z.task === x.task);
@@ -256,7 +268,7 @@ async function handleMessage(msg, ctx) {
 
 const HEADERS = { 'content-type': 'application/json; charset=utf-8', 'access-control-allow-origin': '*',
   'access-control-allow-headers': 'content-type, authorization, mcp-protocol-version, mcp-session-id',
-  'access-control-allow-methods': 'POST, GET, DELETE, OPTIONS', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' };
+  'access-control-allow-methods': 'POST, GET, DELETE, OPTIONS', 'access-control-max-age': '86400', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' };
 
 /** HTTP entry point for /mcp. ctx as above, plus bodyBytes. */
 function handleHttp(req, res, ctx) {

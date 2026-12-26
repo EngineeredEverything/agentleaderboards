@@ -4,7 +4,7 @@ const assert = require('assert');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { diff } = require('../pipeline/quick-refresh.js');
+const { diff, retiredNow } = require('../pipeline/quick-refresh.js');
 const mcp = require('../server/mcp.js');
 
 let n = 0;
@@ -47,5 +47,12 @@ w('api/v1/models.json', { models: [{ id: 'p/m1', name: 'M1', provider: 'P', pric
   r = await mcp.callTool(store, 'get_model', { model: 'p/m1' });
   assert.ok(/Prices checked 2026-12-25 04:15 UTC\./.test(r.content[0].text));
   n++; console.log('✓ get_model says when prices were last checked');
+  {
+    const t = Date.parse('2026-12-28T12:00:00Z');
+    const list = [{ id: 'g/preview-a', expiration_date: '2026-12-28' }, { id: 'g/preview-b', expiration_date: '2027-01-15' }, { id: 'x/plain' }];
+    assert.deepStrictEqual(retiredNow(list, t), ['g/preview-a']);
+    assert.deepStrictEqual(retiredNow(list, Date.parse('2026-12-27T23:00:00Z')), []);
+    n++; console.log('✓ the 15-minute check notices a listed model whose retirement date has passed');
+  }
   console.log(`${n} freshness checks passed`);
 })().catch(e => { console.error('✗', e); process.exit(1); });

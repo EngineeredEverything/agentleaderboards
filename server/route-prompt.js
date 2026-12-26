@@ -65,7 +65,8 @@ async function route(store, rawArgs) {
   if (p.error) return { status: 400, body: { error: 'bad_request', message: p.error } };
   const { LABELS, classify, Router } = await loadSdk();
   const a = p.args;
-  if (a.label && !LABELS[a.label]) return { status: 400, body: { error: 'bad_request', message: `Unknown label. Use one of: ${Object.keys(LABELS).join(', ')}.` } };
+  // Own keys only: "constructor" or "__proto__" passed a plain lookup and crashed the router (500).
+  if (a.label && !Object.prototype.hasOwnProperty.call(LABELS, a.label)) return { status: 400, body: { error: 'bad_request', message: `Unknown label. Use one of: ${Object.keys(LABELS).join(', ')}.` } };
 
   const intu = a.prompt ? classify(a.prompt) : null;
   const label = a.label || intu.label;

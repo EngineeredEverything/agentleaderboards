@@ -175,6 +175,28 @@ const tool = async (name, args) => (await call('tools/call', { name, arguments: 
     assert.strictEqual(bad.result.isError, true);
   });
 
+  await test('get_model answers only for an exact or unambiguous name, never the first partial match', async () => {
+    const one = await mcp.callTool(store, 'get_model', { model: 'a' });
+    assert.strictEqual(one.isError, true);                       // too short to guess from
+    const many = await mcp.callTool(store, 'get_model', { model: 'big' });
+    assert.strictEqual(many.isError, true);
+    assert.match(many.content[0].text, /several models/);
+    const unique = await mcp.callTool(store, 'get_model', { model: 'gamm' });
+    assert.strictEqual(unique.isError, false);
+    assert.strictEqual(unique.structuredContent.id, 'cheap/gamma');
+    const cmp = await mcp.callTool(store, 'compare_models', { a: 'big', b: 'Gamma' });
+    assert.strictEqual(cmp.isError, true);
+  });
+
+  await test('choose_model reads limit as a whole number and ignores junk arguments', async () => {
+    const r = await mcp.callTool(store, 'choose_model', { task: 'coding', limit: '2' });
+    assert.strictEqual(r.structuredContent.models.length, 2);
+    const junk = await mcp.callTool(store, 'choose_model', { task: 'coding', limit: 'lots' });
+    assert.strictEqual(junk.structuredContent.models.length, 4);  // default 5, board has 4
+    const arr = await mcp.callTool(store, 'list_tasks', ['x']);
+    assert.strictEqual(arr.isError, false);
+  });
+
   server.close();
   fs.rmSync(root, { recursive: true, force: true });
   console.log(`\n${passed} MCP checks passed`);
