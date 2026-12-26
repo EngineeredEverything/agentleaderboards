@@ -1,7 +1,9 @@
 # /etc/logrotate.d/alb-refresh
 # The refresh job's own log (fetch and build output, no request data) had no
-# rotation and grows without limit. Keep four weeks.
+# rotation and grows without limit. Keep four weeks. "su root root" is needed
+# because /var/log is root:syslog and group-writable, which logrotate refuses otherwise.
 /var/log/agentleaderboards-refresh.log {
+    su root root
     weekly
     rotate 4
     compress
