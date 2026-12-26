@@ -16,6 +16,7 @@ const TOOLS = [
   ['get_model', 'One model\'s prices, context, tool calling and its rank on every board.'],
   ['compare_models', 'Two models side by side on every board they share.'],
   ['list_tasks', 'The task boards, what each measures, and today\'s leader and best-value pick.'],
+  ['recent_changes', 'New models, dropped models and price changes from the last few days, caught by a check every 15 minutes.'],
   ['ask', 'A plain-language question ("best model for coding under $5"), answered only from our data, with sources.'],
 ];
 

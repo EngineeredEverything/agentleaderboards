@@ -22,6 +22,7 @@ with a `title`, which the Claude directory requires.
 | `get_model` | One model's ranks on every board, price and page link |
 | `compare_models` | Two models side by side, board by board |
 | `list_tasks` | The task boards and what each measures |
+| `recent_changes` | New models, dropped models and price changes in the last N days (from `/api/v1/events.json`, also `/feed.xml`) |
 | `ask` | A plain-English question, answered by the same engine as the site's Ask box |
 
 ## Limits

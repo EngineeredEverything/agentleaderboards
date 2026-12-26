@@ -22,7 +22,7 @@ const SERVER_INFO = { name: 'agentleaderboards', title: 'AgentLeaderboards', ver
 const SUPPORTED = ['2025-11-25', '2025-06-18', '2025-03-26'];
 const INSTRUCTIONS = 'AgentLeaderboards ranks AI models per task on measured capability against live API price, refreshed daily. '
   + 'Use route_prompt to send a prompt and get the best-value model for it, choose_model to pick a model for a task and budget, get_model for one model\'s ranks and prices, compare_models for two, '
-  + 'list_tasks for the task boards, and ask for a plain-language question. Cite agentleaderboards.com with any numbers you use.';
+  + 'list_tasks for the task boards, recent_changes for new models and price changes, and ask for a plain-language question. Cite agentleaderboards.com with any numbers you use.';
 
 const slug = id => String(id).toLowerCase().replace(/[^a-z0-9.]+/g, '-').replace(/^-|-$/g, '');
 const pageOf = id => `${BASE}/model/${slug(id)}.html`;
@@ -46,6 +46,7 @@ function makeStore(root) {
     models: () => read('api/v1/models.json').models,
     all: () => read('api/v1/route/all.json'),
     freshness: () => { try { return read('api/v1/freshness.json'); } catch { return null; } },
+    events: () => { try { return read('api/v1/events.json').events || []; } catch { return []; } },
   };
 }
 
@@ -140,6 +141,16 @@ function toolDefs(store) {
       annotations: { title: 'List task boards', ...ro },
     },
     {
+      name: 'recent_changes', title: 'New models and price changes',
+      description: 'What changed lately in the model catalog: new models, dropped models and API price changes (USD per million tokens), newest first, as caught by a check every 15 minutes.',
+      inputSchema: { type: 'object', properties: {
+        days: { type: 'integer', minimum: 1, maximum: 90, description: 'How far back to look (default 7).' },
+        type: { type: 'string', enum: ['new_model', 'price_change', 'removed'], description: 'Only this kind of change.' },
+        limit: { type: 'integer', minimum: 1, maximum: 50, description: 'How many changes to return (default 20).' },
+      }, additionalProperties: false },
+      annotations: { title: 'New models and price changes', ...ro },
+    },
+    {
       name: 'ask', title: 'Ask which model',
       description: 'Answer a plain-language question about which AI model to use (for example "best model for coding under $5"), built only from AgentLeaderboards data, with sources.',
       inputSchema: { type: 'object', properties: { question: { type: 'string', maxLength: 300, description: 'The question.' } }, required: ['question'], additionalProperties: false },
@@ -156,6 +167,20 @@ async function callTool(store, name, args, ask) {
   if (name === 'list_tasks') {
     const tasks = store.tasks().map(t => ({ task: t.task, label: t.label, description: t.description, measured_by: t.capability_metric, models_ranked: t.model_count, leader: t.best_capability, best_value: t.best_value, board: `${BASE}/best-model-for-${t.task}.html` }));
     return ok(tasks.map(t => `${t.task}: ${t.label}. Leader ${t.leader}, best value ${t.best_value}.`).join('\n'), { tasks });
+  }
+  if (name === 'recent_changes') {
+    const days = Math.min(90, Math.max(1, args.days || 7));
+    const since = new Date(Date.now() - days * 864e5).toISOString();
+    const limit = Math.min(50, Math.max(1, args.limit || 20));
+    const all = store.events().filter(e => e.at >= since && (!args.type || e.type === args.type));
+    const list = all.slice(0, limit);
+    const out = { days, since, total: all.length, prices_checked_at: checkedAt(store), feed: `${BASE}/feed.xml`, changes: list };
+    const p = n => (n == null ? '?' : `$${n}`);
+    const line = e => e.type === 'new_model' ? `${e.at.slice(0, 16).replace('T', ' ')} new: ${e.name} (${e.id}), ${p(e.price?.input)} in / ${p(e.price?.output)} out per 1M. ${e.page || pageOf(e.id)}`
+      : e.type === 'removed' ? `${e.at.slice(0, 16).replace('T', ' ')} dropped: ${e.name} (${e.id})`
+      : `${e.at.slice(0, 16).replace('T', ' ')} price: ${e.name} (${e.id}), input ${p(e.from?.input)} -> ${p(e.to?.input)}, output ${p(e.from?.output)} -> ${p(e.to?.output)} per 1M. ${e.page || pageOf(e.id)}`;
+    if (!list.length) return ok(`No ${args.type ? args.type.replace('_', ' ') + ' ' : ''}changes recorded in the last ${days} days.${checkedNote(out.prices_checked_at)} Feed: ${out.feed}`, out);
+    return ok(`${all.length} change${all.length === 1 ? '' : 's'} in the last ${days} days${all.length > list.length ? `, newest ${list.length} shown` : ''}:\n${list.map(line).join('\n')}\nTimes are UTC. Feed: ${out.feed} (source: agentleaderboards.com).${checkedNote(out.prices_checked_at)}`, out);
   }
   if (name === 'choose_model') {
     const ids = store.tasks().map(t => t.task);

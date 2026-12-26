@@ -362,6 +362,7 @@ write('api/v1/index.json', JSON.stringify({
     '/api/v1/route/all.json': 'Every task board in one fetch',
     '/api/v1/usage.json': 'Usage share per category on OpenRouter (popularity, not capability)',
     '/api/v1/changes.json': 'What moved over 7 and 30 days: new leaders, climbers, new models, price changes',
+    '/api/v1/events.json': 'New models, dropped models and price changes as first seen (every 15 minutes), newest first. Same entries as /feed.xml (Atom) and /feed.json (JSON Feed)',
     '/api/v1/badges.json': 'Rank badge catalog for READMEs and model cards',
     '/api/v1/openapi.json': 'OpenAPI 3.1 description of this API',
     '/api/v1/status.json': 'Freshness of every source and its evidence class (verified, third-party measured, vendor reported)',
@@ -374,7 +375,7 @@ write('api/v1/index.json', JSON.stringify({
     '/api/v1/route/{task}.csv': 'One task board as CSV',
   },
   task_ids: Object.keys(routes),
-  other_machine_endpoints: { '/llms.txt': 'LLM-oriented site summary', '/leaderboard.md': 'Full leaderboard as markdown', '/.well-known/agent.json': 'Agent manifest' },
+  other_machine_endpoints: { '/feed.xml': 'Atom feed of new models and price changes', '/feed.json': 'JSON Feed of new models and price changes', '/llms.txt': 'LLM-oriented site summary', '/leaderboard.md': 'Full leaderboard as markdown', '/.well-known/agent.json': 'Agent manifest' },
 }, null, 2));
 
 // Text surfaces + HTML pages
@@ -398,6 +399,9 @@ const keyPaths = keysPages.build(data, write, templates);
 // MCP docs page (when config.mcpServer) and the privacy page (always).
 const mcpPaths = mcpPages.build(data, write, templates);
 const modelPaths = modelPages.buildModelPages(data, write, growthPaths.filter(p => p.startsWith('compare/') && p.endsWith('.html')));
+// Feeds of new models and price changes (/feed.xml, /feed.json, /api/v1/events.json).
+require('./events').build(SRC_DIR, orSnap.payload || [], orSnap.retrieved_at || data.generated_at,
+  modelPaths.filter(p => p.startsWith('model/')).map(p => p.slice(6, -5)), write);
 write('sitemap.xml', templates.sitemap(data, [...growthPaths, ...tutorialPaths, ...modelPaths, ...keyPaths, ...mcpPaths, ...(Object.keys(routes).length ? ['ask.html'] : [])]));
 // The climb: homepage hero drawn from today's agent board, plus a standalone
 // SVG per board. Rank arrows compare with the newest daily snapshot that is at
