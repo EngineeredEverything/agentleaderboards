@@ -255,6 +255,7 @@ function layout(title, desc, active, body, data, canonicalPath, extraHead = '') 
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="canonical" href="${esc(url)}">
 <link rel="alternate" type="text/markdown" href="https://agentleaderboards.com/leaderboard.md">
+<link rel="alternate" type="application/atom+xml" title="New AI models and price changes" href="https://agentleaderboards.com/feed.xml">
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(desc)}">
 <meta property="og:url" content="${esc(url)}">
@@ -1177,6 +1178,7 @@ ${answers}
 - [Models CSV](https://agentleaderboards.com/api/v1/models.csv) and per-task CSVs at /api/v1/route/{task}.csv: for spreadsheets and notebooks
 - [Status JSON](https://agentleaderboards.com/api/v1/status.json): how fresh each source is, and whether each number is third-party measured or vendor reported
 - [What moved JSON](https://agentleaderboards.com/api/v1/changes.json): new leaders, climbers, new models and price changes over 7 and 30 days
+- [Model events](https://agentleaderboards.com/api/v1/events.json): each new model, dropped model and price change within about 15 minutes; also an [Atom feed](https://agentleaderboards.com/feed.xml) and a [JSON Feed](https://agentleaderboards.com/feed.json)
 
 ## Current snapshot
 
