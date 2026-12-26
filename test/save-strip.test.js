@@ -33,4 +33,11 @@ t('privacy line states only what the site does, and links the details', () => {
   assert.match(h, /href="\/privacy\.html"/);
   assert.doesNotMatch(h, /guarantee|100%|fully secure/i);
 });
+t('one click and no catches are stated, and only what is true', () => {
+  const h = saveStrip({ routes: {} });
+  assert.match(h, /One click to add\./);
+  assert.match(h, /Free, no sign-up, no catches\./);
+  assert.match(h, /Nothing hidden:<\/b> no ad trackers or analytics/);
+  assert.doesNotMatch(h, /no tracking|no logs at all|anonymous/i);
+});
 console.log(`${n} save-strip checks passed.`);
