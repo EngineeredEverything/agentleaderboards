@@ -1,0 +1,15 @@
+{
+  "version": "1.5.0",
+  "owners": [
+    "kai",
+    "lee"
+  ],
+  "limits": {
+    "rps": 80
+  },
+  "flags": {
+    "beta": true
+  },
+  "retired": null,
+  "notes": "tuned for load test"
+}
