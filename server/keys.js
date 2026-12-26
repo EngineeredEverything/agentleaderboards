@@ -32,7 +32,10 @@ const TIERS = {
   unclaimed: { perMinute: 30, perDay: 500, expiresDays: 30 },
   claimed: { perMinute: 120, perDay: 5000, idleDays: 365 },
 };
-const SIGNUP = { perIpPerHour: 5, globalPerHour: 200, maxKeys: 50000, claimTriesPerIpPerHour: 20 };
+// perIpPerDay and claimsPerIpPerDay stop one connection from minting keys and
+// claiming them itself all day: the agent gets the claim code too, so without a
+// cap it could turn 5 keys an hour into 5 claimed keys an hour (600,000 calls a day).
+const SIGNUP = { perIpPerHour: 5, perIpPerDay: 20, globalPerHour: 200, maxKeys: 50000, claimTriesPerIpPerHour: 20, claimsPerIpPerDay: 3 };
 const B62 = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
 const DAY = 86400e3;
 const RETAIN_ENDED_DAYS = 90; // revoked or expired keys are deleted this long after they end
@@ -86,6 +89,7 @@ class KeyStore {
     this.salt = crypto.randomBytes(16);
     this.signups = new Map(); // hashed ip -> new keys this hour
     this.claimTries = new Map(); // hashed ip -> claim-code tries this hour
+    this.dayKey = ''; this.signupsDay = new Map(); this.claimsDay = new Map(); // hashed ip -> new keys / claims today
     this.globalHour = ''; this.globalN = 0;
     this.minute = new Map(); // key id -> {m, n}
     this.keys = {}; this.claims = {}; // id -> record; sha(code) -> id
@@ -127,6 +131,11 @@ class KeyStore {
   }
   flush() { if (this.timer) { clearTimeout(this.timer); this.timer = null; } if (this.dirty) this.save(); }
 
+  /** Day counters (sign-ups and claims per connection), memory only like the hourly ones. */
+  rollDay() {
+    const day = new Date(this.now()).toISOString().slice(0, 10);
+    if (day !== this.dayKey) { this.dayKey = day; this.signupsDay.clear(); this.claimsDay.clear(); }
+  }
   ipHash(ip) { return crypto.createHmac('sha256', this.salt).update(String(ip)).digest('base64url').slice(0, 16); }
 
   /** Sign-up limits: per address per hour, everyone per hour, total keys. */
@@ -134,9 +143,13 @@ class KeyStore {
     const t = this.now(), hour = new Date(t).toISOString().slice(0, 13);
     if (hour !== this.globalHour) { this.globalHour = hour; this.globalN = 0; this.signups.clear(); this.claimTries.clear(); }
     if (this.globalN >= SIGNUP.globalPerHour) return { status: 429, retry_after: 3600 - Math.floor(t / 1000) % 3600, error: 'signup_busy', message: 'Too many new keys this hour. Try again later; the data endpoints need no key.' };
-    if (Object.keys(this.keys).length >= SIGNUP.maxKeys) return { status: 503, error: 'signup_closed', message: 'New keys are paused. The data endpoints need no key.' };
+    // Only live keys count: ended keys are kept 90 days for the record, and
+    // counting them let a burst of throwaway sign-ups close sign-up for months.
+    if (Object.values(this.keys).filter(r => !r.revoked_at).length >= SIGNUP.maxKeys) return { status: 503, error: 'signup_closed', message: 'New keys are paused. The data endpoints need no key.' };
     const h = this.ipHash(ip), n = this.signups.get(h) || 0;
     if (n >= SIGNUP.perIpPerHour) return { status: 429, retry_after: 3600 - Math.floor(t / 1000) % 3600, error: 'signup_rate_limited', message: `At most ${SIGNUP.perIpPerHour} new keys an hour from one connection. Reuse the key you have.` };
+    this.rollDay();
+    if ((this.signupsDay.get(h) || 0) >= SIGNUP.perIpPerDay) return { status: 429, retry_after: Math.ceil((Date.parse(this.dayKey) + DAY - t) / 1000), error: 'signup_rate_limited', message: `At most ${SIGNUP.perIpPerDay} new keys a day from one connection. Reuse the key you have.` };
     return null;
   }
 
@@ -171,6 +184,7 @@ class KeyStore {
     this.claims[sha(normCode(code))] = id;
     const h = this.ipHash(ip);
     this.signups.set(h, (this.signups.get(h) || 0) + 1); this.globalN++;
+    this.signupsDay.set(h, (this.signupsDay.get(h) || 0) + 1);
     this.touch();
     return {
       status: 201,
@@ -272,14 +286,18 @@ class KeyStore {
     if (!rec) return { status: 404, error: 'unknown_code', message: 'No key has this claim code. Check the link the agent gave you.' };
     return { status: 200, body: { agent_name: rec.agent_name, created_at: rec.created_at, tier: rec.tier, revoked: !!rec.revoked_at, expires_at: rec.expires_at, claimed_limits: this.limits('claimed') } };
   }
-  /** POST /api/v1/keys/claim {code, action} */
-  claim(code, action) {
+  /** POST /api/v1/keys/claim {code, action}. ip caps claims per connection a day. */
+  claim(code, action, ip = '?') {
     const rec = this.claimRecord(code);
     if (!rec) return { status: 404, error: 'unknown_code', message: 'No key has this claim code.' };
     if (action === 'block') return { status: 200, body: { agent_name: rec.agent_name, ...this.revoke(rec, 'blocked from claim link') } };
     if (action !== 'claim') return { status: 400, error: 'action', message: 'action must be "claim" or "block".' };
     if (rec.revoked_at) return { status: 409, error: 'revoked_key', message: 'This key is already revoked or expired. The agent can make a new one.' };
     if (rec.tier !== 'claimed') {
+      this.rollDay();
+      const h = this.ipHash(ip), n = this.claimsDay.get(h) || 0;
+      if (n >= SIGNUP.claimsPerIpPerDay) return { status: 429, retry_after: Math.ceil((Date.parse(this.dayKey) + DAY - this.now()) / 1000), error: 'claim_rate_limited', message: `At most ${SIGNUP.claimsPerIpPerDay} keys can be claimed a day from one connection. The key keeps working at its current limits; try again tomorrow.` };
+      this.claimsDay.set(h, n + 1);
       rec.tier = 'claimed'; rec.claimed_at = new Date(this.now()).toISOString(); rec.expires_at = null;
       if (!rec.last_used) rec.last_used = rec.claimed_at;
       this.touch();
