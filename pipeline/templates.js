@@ -83,6 +83,8 @@ td.r,th.r{text-align:right}
 .tag.yes{color:var(--good);border-color:var(--good)}
 .rank{color:var(--muted)}
 .card{border:1px solid var(--border);border-radius:8px;background:var(--panel);padding:16px 18px;margin-top:14px}
+.card.retire{border-color:#c2410c;border-left-width:4px}
+.tag.retire{color:#c2410c;border-color:#c2410c}
 .card.note{border-left:3px solid var(--accent)}
 .card.spot{border:1px solid var(--accent);background:linear-gradient(160deg,var(--panel) 60%,var(--panel2))}
 .card.spot h3{margin-top:0}.card.spot .pill{color:var(--accent);border:1px solid var(--accent);border-radius:12px;padding:1px 10px;font-size:.75rem;vertical-align:middle}
@@ -580,6 +582,16 @@ function quickPicks(d) {
 }
 
 
+const SHORT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+/** " retires Dec 28" tag for a model whose host has named a retirement date within 30 days. */
+function retireTag(iso) {
+  if (!iso) return '';
+  const t = Date.parse(iso);
+  if (!(t <= Date.now() + 30 * 864e5)) return '';
+  const [, mo, da] = String(iso).slice(0, 10).split('-').map(Number);
+  return ` <span class="tag retire" title="Its host stops serving this model on ${esc(String(iso).slice(0, 10))}">retires ${SHORT_MONTHS[mo - 1]} ${da}</span>`;
+}
+
 /** One row of the models table (homepage shortlist and /models.html). */
 function modelRow(m) {
   const cod = m.capability?.coding, gen = m.capability?.general, aa = m.artificial_analysis;
@@ -590,7 +602,7 @@ function modelRow(m) {
     : '<span class="tag">API only</span>';
   return `
 <tr data-search="${esc((m.name + ' ' + m.id + ' ' + m.provider_name + (m.open_weight ? ' open weights open-weight' : '')).toLowerCase())}" data-tools="${m.tool_calling ? 1 : 0}" data-scored="${scored ? 1 : 0}" data-cheap="${(m.price_blended_per_mtok ?? 99) <= 1 ? 1 : 0}" data-open="${m.open_weight ? 1 : 0}" data-closed="${m.open_weight ? 0 : 1}">
-<td class="wide"><b><a href="/model/${modelSlug(m.id)}.html">${esc(m.name)}</a></b><br><code>${esc(m.id)}</code></td>
+<td class="wide"><b><a href="/model/${modelSlug(m.id)}.html">${esc(m.name)}</a></b>${retireTag(m.retires_on)}<br><code>${esc(m.id)}</code></td>
 <td>${esc(m.provider_name)}</td>
 <td data-v="${m.open_weight ? 1 : 0}">${weights}</td>
 <td class="r" data-v="${gen?.score ?? -1}">${gen ? Math.round(gen.score) : '<span class="tag">—</span>'}</td>
@@ -809,7 +821,7 @@ function taskPage(d, r) {
   const b = r.picks.best_capability, v = r.picks.best_value, bud = r.picks.budget, ag = r.picks.best_for_agents, ow = r.picks.best_open_weight;
   const rows = r.models.slice(0, 25).map((m, i) => `
 <tr${r.pareto_frontier.includes(m.id) ? ' class="spotrow"' : ''}><td class="rank">${i + 1}</td>
-<td class="wide"><b>${esc(m.name)}</b>${openIds.has(m.id) ? ' <span class="tag open" title="Open weights: downloadable and self-hostable">open</span>' : ''}<br><code>${esc(m.id)}</code></td><td>${esc(m.provider)}</td>
+<td class="wide"><b>${esc(m.name)}</b>${openIds.has(m.id) ? ' <span class="tag open" title="Open weights: downloadable and self-hostable">open</span>' : ''}${retireTag(m.retires_on)}<br><code>${esc(m.id)}</code></td><td>${esc(m.provider)}</td>
 <td class="r">${m.capability.score > 100 ? Math.round(m.capability.score) : m.capability.score.toFixed(4)}</td>
 <td class="r" data-v="${vsSort(m, r)}">${esc(vsLeader(m, r, i))}</td>
 <td class="r">${usd(m.price.blended_per_mtok)}</td><td class="r">${ctx(m.context_length)}</td>
@@ -1352,4 +1364,4 @@ ${urls}
 `;
 }
 
-module.exports = { saveStrip, breadcrumbLd, ldScript, layout, esc, num, usd, day, ctx, modelSlug, modelLink, indexPage, modelsPage, openWeightPage, notFoundPage, staleBar, routerPage, taskPage, conflictsPage, routerMd, embedWidget, embedIndexPage, frameworksPage, methodologyPage, apiPage, llmsTxt, leaderboardMd, agentManifest, robotsTxt, sitemap };
+module.exports = { retireTag, saveStrip, breadcrumbLd, ldScript, layout, esc, num, usd, day, ctx, modelSlug, modelLink, indexPage, modelsPage, openWeightPage, notFoundPage, staleBar, routerPage, taskPage, conflictsPage, routerMd, embedWidget, embedIndexPage, frameworksPage, methodologyPage, apiPage, llmsTxt, leaderboardMd, agentManifest, robotsTxt, sitemap };
