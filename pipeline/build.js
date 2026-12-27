@@ -394,6 +394,8 @@ write('robots.txt', templates.robotsTxt());
 // IndexNow ownership file, only when the key is configured (see indexnow.js).
 const indexNowKey = process.env.INDEXNOW_KEY ?? config.indexNowKey ?? '';
 if (/^[A-Za-z0-9-]{8,128}$/.test(indexNowKey)) write(`${indexNowKey}.txt`, indexNowKey);
+// Google Search Console ownership file. Written by the build so the stale-page sweep keeps it.
+if (/^google[0-9a-f]{8,32}\.html$/.test(config.googleVerificationFile || '')) write(config.googleVerificationFile, `google-site-verification: ${config.googleVerificationFile}`);
 // Badges, comparison pages and the "what moved" page: built for sharing and links.
 const growthPaths = Object.keys(routes).length ? growth.buildGrowth(data, write, ROOT) : [];
 // Hands-on tutorials that use the free API (each ships an import file).
