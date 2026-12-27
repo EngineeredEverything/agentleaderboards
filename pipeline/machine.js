@@ -86,6 +86,7 @@ function openapi(d) {
       '/api/v1/frameworks.json': get('Agent frameworks', 'Agent frameworks with GitHub adoption metrics. Stars measure adoption, not task success.', json('Frameworks', { type: 'object' })),
       '/api/v1/swebench.json': get('SWE-bench extracts', 'Top entries of the SWE-bench Verified, Lite, Multilingual and bash-only boards, with how stale each board is.', json('SWE-bench', { type: 'object' })),
       '/api/v1/usage.json': get('Usage rankings', 'Which models people route to most per category on OpenRouter: popularity, not capability.', json('Usage', { type: 'object' })),
+      '/api/v1/events.json': get('Model events', 'New models, dropped models and price changes (USD per million tokens) as first seen by the 15-minute catalog check, newest first. Also as an Atom feed at /feed.xml and a JSON Feed at /feed.json.', json('Events', { type: 'object' })),
       '/api/v1/changes.json': get('What moved', 'New leaders, big climbers, new and dropped models, price changes and star growth over 7 and 30 days.', json('Changes', { type: 'object' })),
       '/api/v1/badges.json': get('Rank badges', 'Catalog of rank badge SVGs for READMEs and model cards.', json('Badges', { type: 'object' })),
       '/api/v1/route/index.json': get('Routing tasks', 'Every task board with what it measures and its current picks.', json('Task index', { type: 'object' })),

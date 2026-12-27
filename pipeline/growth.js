@@ -368,7 +368,7 @@ function buildChanges(d, root) {
 <p class="sub">A rank change is a change in ordering, not in capability: a model can move because others moved, and a gap to the leader describes that day's standings only.</p>
 <p class="stamp">Updated <b>${esc(day(d.generated_at))}</b></p></div></header>
 <div class="wrap">${changesSection('This week', week)}${changesSection('This month', month)}
-<div class="card note">Also as JSON: <a href="/api/v1/changes.json">/api/v1/changes.json</a>.</div></div>`;
+<div class="card note">Also as JSON: <a href="/api/v1/changes.json">/api/v1/changes.json</a>. To hear about each new model and price change within about 15 minutes, follow the <a href="/feed.xml">Atom feed</a> (works in feed readers and in Slack, Discord, n8n, Make and Zapier RSS steps) or read <a href="/api/v1/events.json">/api/v1/events.json</a>.</div></div>`;
   return {
     html: layout(`What moved in AI model rankings (${day(d.generated_at).slice(0, 7)}) — AgentLeaderboards`,
       'New #1 models, biggest climbers, new releases and price changes in AI model and agent rankings this week and this month. Updated daily.',
