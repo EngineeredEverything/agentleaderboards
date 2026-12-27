@@ -60,7 +60,7 @@ function privacyPage(d, t) {
 <li>We read a prompt or question only to answer it. We don't store it, log it, train on it or sell it.</li>
 <li>We keep standard web server logs for 14 days, without the part of an address after the <code>?</code>.</li>
 <li>No accounts, no ad trackers, no analytics scripts.</li>
-<li>Most private: run the free <a href="/sdk/README.md">router library</a> in your own app. It downloads our public rankings and picks the model on your machine, so your prompt never leaves it. The hosted router and MCP tools are there for convenience, and the MCP tool choose_model needs no prompt at all.</li>
+<li>Most private: run the free <a href="/local-router.html">router library</a> in your own app. It downloads our public rankings and picks the model on your machine, so your prompt never leaves it. The hosted router and MCP tools are there for convenience, and the MCP tool choose_model needs no prompt at all.</li>
 </ul>
 <h2>Prompts and questions</h2>
 <p>The prompt router (<code>/api/v1/route-prompt</code>), the Ask API (<code>/api/v1/ask</code>) and the MCP server (<code>/mcp</code>) read what you send in memory, answer, and drop it. Our application doesn't write it to disk or to its logs; its logs hold start-up and error lines only, never request contents. Send prompts in the body of a POST request: the router refuses a prompt in the address, because addresses can end up in logs along the way.${llm ? ' When a question to the Ask API falls outside what our rules can answer, it is sent to OpenRouter, a model gateway, to reword it, and the answer still comes only from our data. OpenRouter handles it under its own privacy policy.' : ''}</p>

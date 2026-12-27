@@ -409,6 +409,8 @@ const tutorialPaths = tutorials.buildTutorials(data, write);
 const keyPaths = keysPages.build(data, write, templates);
 // MCP docs page (when config.mcpServer) and the privacy page (always).
 const mcpPaths = mcpPages.build(data, write, templates);
+// The router library's landing page (local routing: prompts stay on the user's machine).
+mcpPaths.push(...require('./local-router-page').build(data, write, templates));
 const modelPaths = modelPages.buildModelPages(data, write, growthPaths.filter(p => p.startsWith('compare/') && p.endsWith('.html')));
 // Feeds of new models and price changes (/feed.xml, /feed.json, /api/v1/events.json).
 require('./events').build(SRC_DIR, orSnap.payload || [], orSnap.retrieved_at || data.generated_at,

@@ -571,7 +571,7 @@ function saveStrip(d) {
   return `<section class="save" aria-labelledby="save-h"><div class="save-t">
 <h2 id="save-h">Let your agent pick the cheapest model that can do the job</h2>
 <p>Add our free MCP server and your agent checks today's rankings and prices before every task.${proof}</p>
-<p class="save-p"><b>Nothing hidden:</b> no ad trackers or analytics, and our algorithms read a prompt only to pick a model, then drop it. Prompts are never stored, logged, used for training or sold.<span class="save-px"> The tools only read, and the free <a href="/sdk/README.md">router library</a> keeps prompts on your machine.</span> <a href="/privacy.html">Privacy details</a></p>
+<p class="save-p"><b>Nothing hidden:</b> no ad trackers or analytics, and our algorithms read a prompt only to pick a model, then drop it. Prompts are never stored, logged, used for training or sold.<span class="save-px"> The tools only read, and the free <a href="/local-router.html">router library</a> keeps prompts on your machine.</span> <a href="/privacy.html">Privacy details</a></p>
 </div><div class="save-b" role="group" aria-label="Add the MCP server">
 <p class="save-k"><b>One click to add.</b> Free, no sign-up, no catches.</p>
 <span class="save-r"><a class="sb sb-p sb-d" href="${esc(cursor)}">Add to Cursor</a><a class="sb sb-p sb-d" href="${esc(vscode)}">Add to VS Code</a><button type="button" class="sb sb-m" data-copy="${esc(mcpUrl)}" data-done="Copied: paste in Claude, Settings, Connectors" title="Claude: Settings, Connectors, Add custom connector, paste this URL">Copy for Claude</button><button type="button" class="sb sb-d" data-copy="${esc(cc)}" data-done="Copied: run it in your terminal" title="${esc(cc)}">Copy for Claude Code</button></span>
@@ -712,7 +712,7 @@ function notFoundPage(d) {
 <div class="wrap"><section><div class="grid">
 <div class="card"><h2 style="margin-top:0;font-size:1.1rem">Find a model</h2><ul><li><a href="/models.html">All ${d.models.length} models</a></li><li><a href="/best-open-weight-models.html">Best open-weight models</a></li><li><a href="/ask.html">Ask a question</a></li></ul></div>
 <div class="card"><h2 style="margin-top:0;font-size:1.1rem">Task boards</h2><ul>${boards}<li><a href="/router.html">All task boards</a></li></ul></div>
-<div class="card"><h2 style="margin-top:0;font-size:1.1rem">For agents and bots</h2><ul><li><a href="/llms.txt">llms.txt</a></li><li><a href="/api/v1/index.json">JSON API index</a></li><li><a href="/sitemap.xml">Sitemap</a></li></ul></div>
+<div class="card"><h2 style="margin-top:0;font-size:1.1rem">For agents and bots</h2><ul><li><a href="/llms.txt">llms.txt</a></li><li><a href="/local-router.html">Local router library</a></li><li><a href="/api/v1/index.json">JSON API index</a></li><li><a href="/sitemap.xml">Sitemap</a></li></ul></div>
 </div></section></div>`;
   return layout('Page not found — Agent Leaderboards', 'This page is not on AgentLeaderboards.', '', body, d, '404.html')
     .replace(/<link rel="canonical"[^>]*>/, '<meta name="robots" content="noindex">');
@@ -1200,6 +1200,7 @@ ${answers}
 - [Models CSV](https://agentleaderboards.com/api/v1/models.csv) and per-task CSVs at /api/v1/route/{task}.csv: for spreadsheets and notebooks
 - [Status JSON](https://agentleaderboards.com/api/v1/status.json): how fresh each source is, and whether each number is third-party measured or vendor reported
 - [What moved JSON](https://agentleaderboards.com/api/v1/changes.json): new leaders, climbers, new models and price changes over 7 and 30 days
+- [Local router library](https://agentleaderboards.com/local-router.html): one-file Python or JavaScript router that picks the best-value model per request inside your app; prompts never leave your machine
 - [Model events](https://agentleaderboards.com/api/v1/events.json): each new model, dropped model and price change within about 15 minutes; also an [Atom feed](https://agentleaderboards.com/feed.xml) and a [JSON Feed](https://agentleaderboards.com/feed.json)
 
 ## Current snapshot
