@@ -50,6 +50,11 @@ function diff(oldList, newList) {
   return { added, removed, priced };
 }
 
+/** Ids the catalog still lists but whose expiration_date is past (build.js skips these). */
+function retiredNow(list, t) {
+  return list.filter(m => m.expiration_date && Date.parse(m.expiration_date) < t).map(m => m.id).sort();
+}
+
 async function main() {
   const now = new Date().toISOString();
   let fresh = {};
@@ -70,20 +75,25 @@ async function main() {
   let old = [];
   try { old = JSON.parse(fs.readFileSync(SNAP, 'utf8')).payload || []; } catch {}
   const d = diff(old, list);
-  const changed = d.added.length + d.removed.length + d.priced.length > 0;
+  // A model whose retirement date has passed while the catalog still lists it
+  // changes nothing above, but build.js drops it: rebuild so nobody is routed
+  // to a retired model until the nightly run (several Google previews retire Dec 28).
+  d.retired = retiredNow(list, Date.now()).filter(id => !(fresh.retired_ids || []).includes(id));
+  const changed = d.added.length + d.removed.length + d.priced.length + d.retired.length > 0;
   console.log(`checked ${list.length} models: ${d.added.length} new, ${d.removed.length} removed, ${d.priced.length} price changes`);
 
   if (changed && !DRY) {
     writeAtomic(SNAP, JSON.stringify({ source: config.sources.openrouter.url, retrieved_at: now, payload: list }));
     const t0 = Date.now();
     execFileSync(process.execPath, [path.join(__dirname, 'build.js')], { cwd: __dirname, stdio: ['ignore', 'ignore', 'inherit'] });
-    const entry = { at: now, new: d.added.length, removed: d.removed.length, price_changes: d.priced.length,
+    const entry = { at: now, new: d.added.length, removed: d.removed.length, price_changes: d.priced.length, retired: d.retired.length,
       examples: { new: d.added.slice(0, 5), removed: d.removed.slice(0, 5), price: d.priced.slice(0, 5) }, build_ms: Date.now() - t0 };
     fs.appendFileSync(LOG, JSON.stringify(entry) + '\n');
     fresh.prices_changed_at = now;
     fresh.last_change = entry;
   }
   if (!DRY) {
+    fresh.retired_ids = retiredNow(list, Date.now());
     fresh.prices_checked_at = now;
     fresh.source = 'OpenRouter model catalog';
     fresh.check_every_minutes = 15;
@@ -92,4 +102,4 @@ async function main() {
 }
 
 if (require.main === module) main();
-module.exports = { diff, priceKey };
+module.exports = { diff, priceKey, retiredNow };
