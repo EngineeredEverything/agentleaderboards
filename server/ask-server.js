@@ -57,10 +57,15 @@ const keys = new KeyStore({ base: BASE, file: process.env.ALB_KEYS_STATE || (req
 // ---------- index, reloaded when the nightly build replaces it ----------
 let index = null, indexMtime = 0;
 function getIndex() {
-  const st = fs.statSync(INDEX_FILE);
-  if (!index || st.mtimeMs !== indexMtime) {
-    index = JSON.parse(fs.readFileSync(INDEX_FILE, 'utf8'));
-    indexMtime = st.mtimeMs;
+  try {
+    const st = fs.statSync(INDEX_FILE);
+    if (!index || st.mtimeMs !== indexMtime) {
+      index = JSON.parse(fs.readFileSync(INDEX_FILE, 'utf8'));
+      indexMtime = st.mtimeMs;
+    }
+  } catch (e) {
+    if (!index) throw e; // nothing to fall back on yet
+    // mid-rebuild or a bad file: keep the last good index (data_as_of says how old)
   }
   return index;
 }
@@ -348,6 +353,12 @@ const server = http.createServer((req, res) => {
   if (req.method === 'POST') return readJson(req, res, j => go(j.q));
   send(res, 405, { error: 'Use GET or POST' });
 });
+
+// Slow or stalled clients: nginx buffers requests in front of us, but don't rely
+// on it alone. Our bodies are at most 40 KB and answers take milliseconds.
+server.headersTimeout = 10000;
+server.requestTimeout = 15000;
+server.keepAliveTimeout = 5000;
 
 if (require.main === module) {
   server.listen(PORT, '127.0.0.1', () => console.log(`ask server on 127.0.0.1:${PORT}, index ${INDEX_FILE}, language-model step ${LLM_MODEL && LLM_KEY ? 'on (' + LLM_MODEL + ', cap $' + CAP_USD + '/month)' : 'off'}`));

@@ -5,6 +5,16 @@ prices. Runs inside your app: it downloads `/api/v1/route/all.json` (cached,
 ETag-aware), labels the request with free local rules, and returns the best
 model for your limits. It never calls a model and never sends your prompt.
 
+Get it (one file each, no packages to install):
+
+```sh
+curl -O https://agentleaderboards.com/sdk/python/alb_router.py   # Python 3.9+
+curl -O https://agentleaderboards.com/sdk/js/alb-router.mjs      # Node 18+, Deno, browsers
+```
+
+This is the most private way to route: the only request it makes is a GET for
+the public rankings file, with no prompt, key or identifier in it.
+
 Python (3.9+, standard library only):
 
 ```python
@@ -40,7 +50,7 @@ python3 sdk/python/alb_router.py --export openrouter --label coding  # OpenRoute
 ```
 
 Labels: coding, agentic, math, reasoning, writing, creative, long_document,
-extraction, chat. Quality and cost rules are in [DESIGN.md](DESIGN.md).
+extraction, legal, medicine, chat. Quality and cost rules are in [DESIGN.md](DESIGN.md).
 
 Tests: `python3 -m unittest discover -s sdk/python/tests` and
 `node --test sdk/js/test/*.test.mjs` (the JS test checks it picks exactly what

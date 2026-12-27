@@ -146,6 +146,16 @@ class Choice:
         return asdict(self)
 
 
+def stale_snapshot(snap: dict, now: float | None = None) -> bool:
+    """True when the rankings are over two days old (the site rebuilds daily, prices every 15 minutes)."""
+    from datetime import datetime
+    try:
+        t = datetime.fromisoformat(str(snap.get("generated_at")).replace("Z", "+00:00")).timestamp()
+    except (TypeError, ValueError):
+        return True
+    return (now if now is not None else time.time()) - t > 48 * 3600
+
+
 class Router:
     def __init__(self, base_url: str = DEFAULT_BASE, snapshot_path: str | None = None,
                  cache_dir: str | None = None, max_age_s: int = 6 * 3600, timeout: int = 15):
@@ -155,12 +165,15 @@ class Router:
         self.max_age = max_age_s
         self.timeout = timeout
         self._data = None
+        self._loaded_at = 0.0
         self._sessions = {}
 
     # -- snapshot --------------------------------------------------------
     def snapshot(self) -> dict:
-        if self._data is None:
+        # Reload after max_age so a long-running app keeps getting new prices.
+        if self._data is None or (not self.snapshot_path and time.time() - self._loaded_at >= self.max_age):
             self._data = self._load()
+            self._loaded_at = time.time()
         return self._data
 
     def _load(self) -> dict:
@@ -179,9 +192,14 @@ class Router:
         try:
             with urllib.request.urlopen(req, timeout=self.timeout) as r:
                 raw = r.read()
-                body.write_bytes(raw)
+                data = json.loads(raw)  # parse first: never cache a broken download
+                if not isinstance(data, dict) or not isinstance(data.get("tasks"), dict):
+                    raise ValueError("rankings file has no tasks")
+                tmp = body.with_suffix(".json.tmp")
+                tmp.write_bytes(raw)
+                tmp.replace(body)
                 meta.write_text(json.dumps({"fetched": time.time(), "etag": r.headers.get("ETag")}))
-                return json.loads(raw)
+                return data
         except urllib.error.HTTPError as e:
             if e.code == 304 and body.exists():
                 meta.write_text(json.dumps({**m, "fetched": time.time()}))
@@ -189,7 +207,7 @@ class Router:
             if body.exists():
                 return json.loads(body.read_text())  # stale beats nothing; snapshot.generated_at says how stale
             raise
-        except OSError:
+        except (OSError, ValueError):
             if body.exists():
                 return json.loads(body.read_text())
             raise
@@ -247,6 +265,13 @@ class Router:
             needs_tools = needs_tools or bool(tools)
         if label not in LABELS:
             raise ValueError(f"unknown label {label!r}; use one of {sorted(LABELS)}")
+        # A limit that isn't a real number would silently switch that limit off
+        # (NaN compares False), and negative tokens make costs negative.
+        for k, v in dict(max_cost_per_call=max_cost_per_call, max_price_per_mtok=max_price_per_mtok,
+                         min_quality=min_quality, in_tokens=in_tokens, out_tokens=out_tokens,
+                         cached_tokens=cached_tokens, min_context=min_context).items():
+            if v is not None and (isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) or v < 0):
+                raise ValueError(f"{k} must be a number of 0 or more")
         if min_quality is None:
             min_quality = DIFFICULTY_MIN_QUALITY.get(difficulty or "medium", 0.9)
         if in_tokens is None:
@@ -270,9 +295,11 @@ class Router:
             cost = ((in_tokens - cached) * p["input_per_mtok"] + cached * cache_rate
                     + out_tokens * p["output_per_mtok"]) / 1e6
             q, tier = self._quality(m, board, leader)
-            if allow and m["id"] not in allow: drop("not in allow list"); continue
+            # `is not None`: an empty allow list allows nothing, as in the JS version.
+            # It used to mean "no limit", so a caller whose allowlist came out empty got any model.
+            if allow is not None and m["id"] not in allow: drop("not in allow list"); continue
             if deny and m["id"] in deny: drop("deny list"); continue
-            if providers and m.get("provider", "").lower() not in {x.lower() for x in providers}: drop("provider"); continue
+            if providers is not None and m.get("provider", "").lower() not in {x.lower() for x in providers}: drop("provider"); continue
             if needs_tools and not m.get("tool_calling"): drop("no tool calling"); continue
             if needs_json and not (m.get("json_mode") or m.get("structured_outputs")): drop("no JSON mode"); continue
             if min_context and (m.get("context_length") or 0) < min_context: drop("context too short"); continue
@@ -283,7 +310,7 @@ class Router:
             if q + 1e-9 < min_quality: drop("below quality floor"); continue
             rows.append((m, q, tier, cost))
 
-        snapshot_info = {"generated_at": snap.get("generated_at"), "board_generated_at": board.get("generated_at"),
+        snapshot_info = {"generated_at": snap.get("generated_at"), "stale": stale_snapshot(snap), "board_generated_at": board.get("generated_at"),
                          "capability_metric": (board.get("capability_metric") or {}).get("name"),
                          "price_source": (board.get("price_metric") or {}).get("source")}
         if not rows:

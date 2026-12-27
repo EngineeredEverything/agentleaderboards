@@ -26,6 +26,27 @@ NoNewPrivileges=yes
 PrivateTmp=yes
 ProtectSystem=strict
 ProtectHome=yes
+# Extra sandboxing (Dec 27 review). The process needs only its own files, the
+# network (loopback for nginx, outbound HTTPS only if the optional language-model
+# step is on) and nothing else. Not MemoryDenyWriteExecute: V8's JIT needs it off.
+# Check after daemon-reload + restart: `systemd-analyze security alb-api` and the
+# API checks in nginx-api.conf.
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+CapabilityBoundingSet=
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+UMask=0077
 Restart=on-failure
 RestartSec=3
 MemoryMax=256M

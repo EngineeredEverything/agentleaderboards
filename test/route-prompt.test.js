@@ -155,5 +155,29 @@ const route = a => RP.route(store, a);
     }
   });
 
+  await test('an allow list is respected, and an empty one picks nothing', async () => {
+    const any = await route({ label: 'coding' });
+    assert.ok(any.body.pick);
+    const only = await route({ label: 'coding', allow: [any.body.alternatives[0]?.id || any.body.pick.id] });
+    assert.strictEqual(only.body.pick.id, any.body.alternatives[0]?.id || any.body.pick.id);
+    assert.ok(only.body.alternatives.every(a => a.id === only.body.pick.id));
+    const none = await route({ label: 'coding', allow: [] });
+    assert.strictEqual(none.body.pick, null);
+  });
+
+  await test('a missing or half-written rankings file mid-rebuild keeps the last good answer', async () => {
+    const f = path.join(root, 'api/v1/route/all.json');
+    const good = fs.readFileSync(f, 'utf8');
+    const before = await route({ label: 'coding' });
+    fs.writeFileSync(f, '{"tasks":');
+    const t = new Date(Date.now() + 5000); fs.utimesSync(f, t, t);
+    const during = await route({ label: 'coding' });
+    assert.strictEqual(during.status, 200);
+    assert.strictEqual(during.body.pick.id, before.body.pick.id);
+    fs.unlinkSync(f);
+    assert.strictEqual((await route({ label: 'coding' })).status, 200);
+    fs.writeFileSync(f, good);
+  });
+
   console.log(`\n${passed} route-prompt checks passed.`);
 })();
