@@ -44,7 +44,7 @@ ${TOOLS.map(([n, w]) => `<tr><td><code>${n}</code></td><td class="wide">${esc(w)
 <section><h2>What we keep</h2><div class="card">No questions, prompts or tool arguments are stored, and no model is called to write answers. See the <a href="/privacy.html">privacy page</a>.</div></section>
 <section><h2>Support</h2><div class="card">Problems or ideas: <a href="mailto:hi@agentleaderboards.com">hi@agentleaderboards.com</a>. Data and method: <a href="/methodology.html">methodology</a>.</div></section>
 </div>`;
-  return t.layout('MCP server: model choice inside your AI assistant — AgentLeaderboards',
+  return t.layout('MCP server: model choice inside your AI assistant — Agent Leaderboards',
     'Free, read-only MCP server: let Claude, ChatGPT, Cursor or your agent choose an AI model for a task and budget from live AgentLeaderboards rankings.',
     'api', body, d, 'mcp.html');
 }
@@ -78,7 +78,7 @@ function privacyPage(d, t) {
 <h2>Contact</h2>
 <p><a href="mailto:hi@agentleaderboards.com">hi@agentleaderboards.com</a></p>
 </div></section></div>`;
-  return t.layout('Privacy — AgentLeaderboards', 'What AgentLeaderboards keeps: prompts are read in memory and dropped, web logs for 14 days without query strings, no trackers.', 'api', body, d, 'privacy.html');
+  return t.layout('Privacy — Agent Leaderboards', 'What AgentLeaderboards keeps: prompts are read in memory and dropped, web logs for 14 days without query strings, no trackers.', 'api', body, d, 'privacy.html');
 }
 
 /** api.html section, id="mcp". */

@@ -3,6 +3,12 @@
 
 module.exports = {
   siteUrl: 'https://agentleaderboards.com',
+  // IndexNow key (not a secret: engines check it by fetching /<key>.txt, which build.js writes).
+  // INDEXNOW_KEY in the environment overrides it; set this to '' to stop pinging.
+  indexNowKey: 'f9e891253af657a6c87efc807da6be78',
+  // Search console ownership tags, written into every page's <head> when set.
+  googleSiteVerification: '',
+  bingSiteVerification: '',
 
   // Model providers to surface from the OpenRouter catalog (slug prefix -> display name)
   providers: {

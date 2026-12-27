@@ -51,7 +51,7 @@ function askPage(data) {
 </div>
 <script src="/js/ask-engine.js" defer></script>
 <script src="/js/ask.js" defer></script>`;
-  return layout('Ask which AI model to use — AgentLeaderboards',
+  return layout('Ask which AI model to use — Agent Leaderboards',
     'Ask in plain words which AI model is best for a task, at what price. Answers come only from measured leaderboard data, with sources.',
     'ask', body, data, 'ask.html', `\n<style>${CSS}</style>`);
 }

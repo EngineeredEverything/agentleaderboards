@@ -392,7 +392,8 @@ write('md/router.md', templates.routerMd(data, routes));
 write('.well-known/agent.json', JSON.stringify(templates.agentManifest(data), null, 2));
 write('robots.txt', templates.robotsTxt());
 // IndexNow ownership file, only when the key is configured (see indexnow.js).
-if (/^[A-Za-z0-9-]{8,128}$/.test(process.env.INDEXNOW_KEY || '')) write(`${process.env.INDEXNOW_KEY}.txt`, process.env.INDEXNOW_KEY);
+const indexNowKey = process.env.INDEXNOW_KEY ?? config.indexNowKey ?? '';
+if (/^[A-Za-z0-9-]{8,128}$/.test(indexNowKey)) write(`${indexNowKey}.txt`, indexNowKey);
 // Badges, comparison pages and the "what moved" page: built for sharing and links.
 const growthPaths = Object.keys(routes).length ? growth.buildGrowth(data, write, ROOT) : [];
 // Hands-on tutorials that use the free API (each ships an import file).
