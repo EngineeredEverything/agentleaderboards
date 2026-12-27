@@ -206,6 +206,7 @@ function send(res, code, obj, extra = {}) {
     'access-control-allow-origin': '*',
     'access-control-allow-headers': 'content-type, authorization',
     'access-control-allow-methods': 'GET, POST, DELETE, OPTIONS',
+    'access-control-max-age': '86400',
     'cache-control': 'no-store',
     'x-content-type-options': 'nosniff',
     ...extra,
@@ -223,10 +224,28 @@ function sendErr(res, e) {
   }
   send(res, status, rest, extra);
 }
-function readJson(req, res, then) {
+/** A JSON body as a plain object, or a 400. A body of null, a number or an
+ *  array used to reach handlers that read j.q / j.code, and the TypeError
+ *  crashed the whole API process (one request took /api/v1/*, /mcp down). */
+function parseBody(body, res) {
+  let j;
+  try { j = body ? JSON.parse(body) : {}; } catch { send(res, 400, { error: 'bad_json', message: 'Body must be JSON.' }); return null; }
+  if (!j || typeof j !== 'object' || Array.isArray(j)) { send(res, 400, { error: 'bad_json', message: 'Body must be a JSON object.' }); return null; }
+  return j;
+}
+function readJson(req, res, then, max = LIMITS.bodyBytes) {
   let body = '', over = false;
-  req.on('data', c => { body += c; if (body.length > LIMITS.bodyBytes) { over = true; send(res, 413, { error: 'Body too large.' }); req.destroy(); } });
-  req.on('end', () => { if (over) return; let j; try { j = body ? JSON.parse(body) : {}; } catch { return send(res, 400, { error: 'bad_json', message: 'Body must be JSON.' }); } then(j); });
+  req.on('data', c => { body += c; if (body.length > max) { over = true; send(res, 413, { error: 'Body too large.' }); req.destroy(); } });
+  req.on('end', () => {
+    if (over) return;
+    const j = parseBody(body, res);
+    if (!j) return;
+    try { const r = then(j); if (r && typeof r.catch === 'function') r.catch(e => fail500(res, e)); } catch (e) { fail500(res, e); }
+  });
+}
+function fail500(res, e) {
+  console.error('request failed:', e && e.message);
+  if (!res.headersSent) send(res, 500, { error: 'Something went wrong on our side. Try again shortly.' });
 }
 
 // ---------- /api/v1/keys: agents get a key by themselves ----------
@@ -246,7 +265,7 @@ function handleKeys(req, res, p) {
   if ((p === '/api/v1/keys/claim' || p === '/api/v1/keys/claim/lookup') && req.method === 'POST') {
     const lim = keys.claimLimited(clientIp(req));
     if (lim) return sendErr(res, lim);
-    return readJson(req, res, j => out(p.endsWith('/lookup') ? keys.claimLookup(j.code) : keys.claim(j.code, j.action)));
+    return readJson(req, res, j => out(p.endsWith('/lookup') ? keys.claimLookup(j.code) : keys.claim(j.code, j.action, clientIp(req))));
   }
   if (p === '/api/v1/keys/health') return send(res, 200, { ok: true, ...keys.stats() });
   send(res, 404, { error: 'not found', endpoints: ['POST /api/v1/keys', 'GET|DELETE /api/v1/keys/me', 'POST /api/v1/keys/claim/lookup', 'POST /api/v1/keys/claim'] });
@@ -265,7 +284,7 @@ const server = http.createServer((req, res) => {
   if (url.pathname === '/mcp') {
     return mcp.handleHttp(req, res, {
       store: mcpStore,
-      ask: q => respond(q, getIndex()),
+      ask: q => respond(String(q).slice(0, Ask.MAX_Q), getIndex()),
       limit: () => {
         if (req.headers.authorization) {
           const v = keys.verify(req.headers.authorization);
@@ -302,7 +321,7 @@ const server = http.createServer((req, res) => {
     if (req.method === 'POST') {
       let body = '', over = false;
       req.on('data', c => { body += c; if (body.length > ROUTE_BODY_BYTES) { over = true; send(res, 413, { error: 'Body too large. Send only the first part of the prompt plus in_tokens.' }); req.destroy(); } });
-      req.on('end', () => { if (over) return; let j; try { j = body ? JSON.parse(body) : {}; } catch { return send(res, 400, { error: 'bad_json', message: 'Body must be JSON.' }); } go(j); });
+      req.on('end', () => { if (over) return; const j = parseBody(body, res); if (j) go(j).catch(e => fail500(res, e)); });
       return;
     }
     return send(res, 405, { error: 'Use GET or POST' });

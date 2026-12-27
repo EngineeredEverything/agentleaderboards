@@ -83,6 +83,8 @@ td.r,th.r{text-align:right}
 .tag.yes{color:var(--good);border-color:var(--good)}
 .rank{color:var(--muted)}
 .card{border:1px solid var(--border);border-radius:8px;background:var(--panel);padding:16px 18px;margin-top:14px}
+.card.retire{border-color:#c2410c;border-left-width:4px}
+.tag.retire{color:#c2410c;border-color:#c2410c}
 .card.note{border-left:3px solid var(--accent)}
 .card.spot{border:1px solid var(--accent);background:linear-gradient(160deg,var(--panel) 60%,var(--panel2))}
 .card.spot h3{margin-top:0}.card.spot .pill{color:var(--accent);border:1px solid var(--accent);border-radius:12px;padding:1px 10px;font-size:.75rem;vertical-align:middle}
@@ -330,6 +332,7 @@ const ROUTER_JS = `
 (function(){
 var D=window.__ROUTE__,M=D.models,T=D.tasks;
 var $=function(id){return document.getElementById(id)};
+var h=function(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})};
 var fmtP=function(v){if(v==null)return '—';if(v===0)return 'free';if(v>=1)return '$'+v.toFixed(2);var t=String(+v.toPrecision(3));return '$'+((t.split('.')[1]||'').length<2?(+t).toFixed(2):t)};
 var fmtC=function(n){return n==null?'—':n>=1e6?(n/1e6)+'M':Math.round(n/1000)+'K'};
 function render(){
@@ -361,11 +364,11 @@ function render(){
   }
   function card(cls,tag,r,note){
     return '<div class="pickcard '+cls+'"><div class="pk-tag">'+tag+'</div>'+
-      '<div class="pk-name">'+r.name+'</div><div class="pk-prov">'+r.prov+'</div>'+
+      '<div class="pk-name">'+h(r.name)+'</div><div class="pk-prov">'+h(r.prov)+'</div>'+
       '<div class="pk-price">'+fmtP(r.bl)+'<span> / 1M blended</span></div>'+
       (t.s==='elo'?'<div class="pk-bar"><i style="width:'+Math.min(100,Math.round(r.ret*200))+'%"></i></div>':'')+
       '<div class="pk-note">'+(r.tier===0?'leader':r.vs+' vs the leader')+(note?' · '+note:'')+'</div>'+
-      '<code class="pk-id">'+r.id+'</code></div>';
+      '<code class="pk-id">'+h(r.id)+'</code></div>';
   }
   var save=(best.bl>0&&val.id!==best.id)?Math.round(100*(1-val.bl/best.bl))+'% cheaper':'';
   $('r-answer').innerHTML=card('best','Most capable',best,'')+
@@ -374,8 +377,8 @@ function render(){
   $('r-count').textContent=rows.length;
   $('r-tbody').innerHTML=rows.map(function(r,i){
     return '<tr'+(r.pareto?' class="spotrow"':'')+'><td class="rank">'+(i+1)+'</td>'+
-      '<td class="wide"><b>'+r.name+'</b><br><code>'+r.id+'</code></td>'+
-      '<td>'+r.prov+'</td>'+
+      '<td class="wide"><b>'+h(r.name)+'</b><br><code>'+h(r.id)+'</code></td>'+
+      '<td>'+h(r.prov)+'</td>'+
       '<td class="r" data-v="'+r.score+'">'+(r.score>100?Math.round(r.score):r.score.toFixed(4))+'</td>'+
       '<td class="r" data-v="'+r.vsv+'">'+r.vs+'</td>'+
       '<td class="r" data-v="'+r.bl+'">'+fmtP(r.bl)+'</td>'+
@@ -464,7 +467,7 @@ function routerPage(d, routes) {
 <li><b>Price is OpenRouter's listed price</b> at retrieval time; going direct to a provider can be cheaper or dearer.</li>
 </ul></div></section>
 </div>
-<script>window.__ROUTE__=${JSON.stringify(payload)};</script>
+<script>window.__ROUTE__=${JSON.stringify(payload).replace(/</g, '\\u003c')};</script>
 <script>${ROUTER_JS}</script>`;
 
   return layout('Which AI model should I use? — AgentLeaderboards',
@@ -581,6 +584,16 @@ function quickPicks(d) {
 }
 
 
+const SHORT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+/** " retires Dec 28" tag for a model whose host has named a retirement date within 30 days. */
+function retireTag(iso) {
+  if (!iso) return '';
+  const t = Date.parse(iso);
+  if (!(t <= Date.now() + 30 * 864e5)) return '';
+  const [, mo, da] = String(iso).slice(0, 10).split('-').map(Number);
+  return ` <span class="tag retire" title="Its host stops serving this model on ${esc(String(iso).slice(0, 10))}">retires ${SHORT_MONTHS[mo - 1]} ${da}</span>`;
+}
+
 /** One row of the models table (homepage shortlist and /models.html). */
 function modelRow(m) {
   const cod = m.capability?.coding, gen = m.capability?.general, aa = m.artificial_analysis;
@@ -591,7 +604,7 @@ function modelRow(m) {
     : '<span class="tag">API only</span>';
   return `
 <tr data-search="${esc((m.name + ' ' + m.id + ' ' + m.provider_name + (m.open_weight ? ' open weights open-weight' : '')).toLowerCase())}" data-tools="${m.tool_calling ? 1 : 0}" data-scored="${scored ? 1 : 0}" data-cheap="${(m.price_blended_per_mtok ?? 99) <= 1 ? 1 : 0}" data-open="${m.open_weight ? 1 : 0}" data-closed="${m.open_weight ? 0 : 1}">
-<td class="wide"><b><a href="/model/${modelSlug(m.id)}.html">${esc(m.name)}</a></b><br><code>${esc(m.id)}</code></td>
+<td class="wide"><b><a href="/model/${modelSlug(m.id)}.html">${esc(m.name)}</a></b>${retireTag(m.retires_on)}<br><code>${esc(m.id)}</code></td>
 <td>${esc(m.provider_name)}</td>
 <td data-v="${m.open_weight ? 1 : 0}">${weights}</td>
 <td class="r" data-v="${gen?.score ?? -1}">${gen ? Math.round(gen.score) : '<span class="tag">—</span>'}</td>
@@ -810,7 +823,7 @@ function taskPage(d, r) {
   const b = r.picks.best_capability, v = r.picks.best_value, bud = r.picks.budget, ag = r.picks.best_for_agents, ow = r.picks.best_open_weight;
   const rows = r.models.slice(0, 25).map((m, i) => `
 <tr${r.pareto_frontier.includes(m.id) ? ' class="spotrow"' : ''}><td class="rank">${i + 1}</td>
-<td class="wide"><b>${esc(m.name)}</b>${openIds.has(m.id) ? ' <span class="tag open" title="Open weights: downloadable and self-hostable">open</span>' : ''}<br><code>${esc(m.id)}</code></td><td>${esc(m.provider)}</td>
+<td class="wide"><b>${esc(m.name)}</b>${openIds.has(m.id) ? ' <span class="tag open" title="Open weights: downloadable and self-hostable">open</span>' : ''}${retireTag(m.retires_on)}<br><code>${esc(m.id)}</code></td><td>${esc(m.provider)}</td>
 <td class="r">${m.capability.score > 100 ? Math.round(m.capability.score) : m.capability.score.toFixed(4)}</td>
 <td class="r" data-v="${vsSort(m, r)}">${esc(vsLeader(m, r, i))}</td>
 <td class="r">${usd(m.price.blended_per_mtok)}</td><td class="r">${ctx(m.context_length)}</td>
@@ -1354,4 +1367,4 @@ ${urls}
 `;
 }
 
-module.exports = { saveStrip, breadcrumbLd, ldScript, layout, esc, num, usd, day, ctx, modelSlug, modelLink, indexPage, modelsPage, openWeightPage, notFoundPage, staleBar, routerPage, taskPage, conflictsPage, routerMd, embedWidget, embedIndexPage, frameworksPage, methodologyPage, apiPage, llmsTxt, leaderboardMd, agentManifest, robotsTxt, sitemap };
+module.exports = { retireTag, saveStrip, breadcrumbLd, ldScript, layout, esc, num, usd, day, ctx, modelSlug, modelLink, indexPage, modelsPage, openWeightPage, notFoundPage, staleBar, routerPage, taskPage, conflictsPage, routerMd, embedWidget, embedIndexPage, frameworksPage, methodologyPage, apiPage, llmsTxt, leaderboardMd, agentManifest, robotsTxt, sitemap };

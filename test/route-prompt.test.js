@@ -148,5 +148,12 @@ const route = a => RP.route(store, a);
     assert.deepStrictEqual([...require('../pipeline/keys-pages.js').LABEL_IDS].sort(), Object.keys(LABELS).sort());
   });
 
+  await test('labels that are object built-ins get a 400, not a crash', async () => {
+    for (const label of ['constructor', '__proto__', 'toString', 'hasOwnProperty']) {
+      const r = await route({ label });
+      assert.strictEqual(r.status, 400, label);
+    }
+  });
+
   console.log(`\n${passed} route-prompt checks passed.`);
 })();

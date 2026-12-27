@@ -14,6 +14,8 @@
 // common industry convention (Artificial Analysis and others use 3:1); we state
 // it everywhere it is used rather than hiding it inside a score.
 const BLEND_INPUT = 3, BLEND_OUTPUT = 1;
+// Picks skip a model whose host has announced it stops serving it within this many days.
+const RETIRING_DAYS = 30;
 
 const standing = require('./standing');
 
@@ -113,6 +115,8 @@ function buildTask(task, boards, models, matcher, sources) {
       // Added in 1.3: weights published (downloadable, self-hostable) and the licence.
       open_weight: m.open_weight === true,
       weights_licence: m.weights?.licence ?? null,
+      // Added Dec 2026: the date its host stops serving it (null = none announced); retiring_soon = within 30 days.
+      retires_on: m.retires_on ?? null,
     });
   }
   if (entries.length < 3) return null;
@@ -156,11 +160,16 @@ function buildTask(task, boards, models, matcher, sources) {
     ? 'the probability it beats the board leader in a head-to-head human vote — 0.50 means even odds (equal ratings) and is the best possible value'
     : "its Arena agent score divided by the leader's score. The agent score is an effect relative to the average model (0 = average, negative = below average), so this ratio is the share of the leader's edge over the average model, not a strength: it is 1.0 for the leader, 0 for an average model and negative below average. Only differences between scores are directly comparable; use score_points_behind_leader for the gap and tier_vs_leader for whether a model's 95% interval overlaps the leader's";
 
-  const cheapest = [...entries].sort((a, b) => a.price.blended_per_mtok - b.price.blended_per_mtok)[0];
+  // A pick should still work next month: skip models whose host has announced
+  // they retire within RETIRING_DAYS. They stay ranked on the board.
+  const soon = Date.now() + RETIRING_DAYS * 864e5;
+  for (const e of entries) e.retiring_soon = !!(e.retires_on && Date.parse(e.retires_on) <= soon);
+  const pickable = entries.filter(e => !e.retiring_soon);
+  const cheapest = [...pickable].sort((a, b) => a.price.blended_per_mtok - b.price.blended_per_mtok)[0];
   // Cheapest model at or above a tier. Elo tiers are the long-standing 90% / 60%
   // of parity on the win probability; agent tiers come from the confidence
   // intervals Arena publishes (interval overlaps the leader's / measurably above average).
-  const cheapestAtLeast = (floor, extra = () => true) => [...entries]
+  const cheapestAtLeast = (floor, extra = () => true) => [...pickable]
     .filter(e => standing.atLeast(e.capability.tier_vs_leader, floor) && extra(e))
     .sort((a, b) => a.price.blended_per_mtok - b.price.blended_per_mtok)[0] || null;
 
@@ -183,9 +192,9 @@ function buildTask(task, boards, models, matcher, sources) {
 
   const value = cheapestAtLeast('near_parity');
   // Highest-scoring model whose weights are published (entries are sorted by score).
-  const openTop = entries.find(e => e.open_weight) || null;
+  const openTop = pickable.find(e => e.open_weight) || null;
   const budget = cheapestAtLeast('budget_tier');
-  const agentReady = cheapestAtLeast('near_parity', e => e.tool_calling) || entries.filter(e => e.tool_calling)[0];
+  const agentReady = cheapestAtLeast('near_parity', e => e.tool_calling) || pickable.filter(e => e.tool_calling)[0];
   const gap = (e) => standing.phrase(e, board, e === top);
   // How the near-parity rule reads in a pick's "why", by board type.
   const nearWhy = isElo ? `close to the leader (${rules.near_parity})`
@@ -238,7 +247,7 @@ function buildTask(task, boards, models, matcher, sources) {
       limits: "Points behind the leader (or win chance against it) describe today's standings only. The leader always reads 0, so this number can't show whether models got better in absolute terms over time, and a rank history is an ordering, not a measure of capability.",
     },
     picks: {
-      best_capability: pick(top, 'Highest measured capability on this board, price ignored.'),
+      best_capability: pick(top, `Highest measured capability on this board, price ignored.${top.retiring_soon ? ` Its host retires it on ${top.retires_on}, so the other picks skip it.` : ''}`),
       best_value: pick(value, value && value.id !== top.id
         ? `${isElo ? 'Near-parity' : 'Overlap'} pick: the cheapest model ${nearWhy}. About ${savings(value)}% cheaper than the leader; ${gap(value)}.`
         : `No cheaper model qualifies (${rules.near_parity}), so the leader is also the value pick.`),

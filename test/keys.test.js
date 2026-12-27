@@ -212,6 +212,55 @@ const ok = { agent_name: 'test-agent', accept_terms: true };
     assert.strictEqual(Object.keys(ks.keys).length, 0);
   });
 
+  await test('HTTP: a body of null, a number or an array gets 400 and the server keeps running', async () => {
+    for (const p of ['/api/v1/ask', '/api/v1/keys', '/api/v1/keys/claim', '/api/v1/keys/claim/lookup', '/api/v1/route-prompt']) {
+      for (const body of [null, 7, ['x'], 'text']) {
+        const r = await call('POST', p, body, { 'x-forwarded-for': 'body-test' });
+        assert.ok(r.code === 400, `${p} ${JSON.stringify(body)} -> ${r.code}`);
+      }
+    }
+    const h = await call('GET', '/api/v1/keys/health');
+    assert.strictEqual(h.code, 200);
+  });
+
+  await test('one connection can claim at most 3 keys a day (an agent gets its own claim code)', () => {
+    let now = Date.parse('2026-03-01T00:00:00Z');
+    const ks = new KeyStore({ now: () => now });
+    const codes = [];
+    for (let i = 0; i < 5; i++) { codes.push(ks.create({ agent_name: 'farm-' + i, accept_terms: true }, '9.9.9.9').body.claim.code); now += 3600e3; }
+    for (let i = 0; i < SIGNUP.claimsPerIpPerDay; i++) assert.strictEqual(ks.claim(codes[i], 'claim', '9.9.9.9').status, 200);
+    const over = ks.claim(codes[3], 'claim', '9.9.9.9');
+    assert.strictEqual(over.status, 429); assert.strictEqual(over.error, 'claim_rate_limited'); assert.ok(over.retry_after > 0);
+    assert.strictEqual(ks.claimRecord(codes[3]).tier, 'unclaimed');
+    assert.strictEqual(ks.claim(codes[3], 'claim', '8.8.8.8').status, 200);   // the person, from their own connection
+    assert.strictEqual(ks.claim(codes[0], 'claim', '9.9.9.9').status, 200);   // claiming again is a no-op, not counted
+    assert.strictEqual(ks.claim(codes[4], 'block', '9.9.9.9').status, 200);   // blocking is never capped
+    now += 86400e3;
+    const ks2codes = ks.create({ agent_name: 'farm-next', accept_terms: true }, '9.9.9.9').body.claim.code;
+    assert.strictEqual(ks.claim(ks2codes, 'claim', '9.9.9.9').status, 200);   // next day: allowed again
+  });
+
+  await test('sign-ups are capped at 20 a day per connection, across hours', () => {
+    let now = Date.parse('2026-03-02T00:00:00Z');
+    const ks = new KeyStore({ now: () => now });
+    let made = 0;
+    for (let hour = 0; hour < 6; hour++) {
+      for (let i = 0; i < SIGNUP.perIpPerHour; i++) if (ks.create({ agent_name: 'day-' + hour + '-' + i, accept_terms: true }, '7.7.7.7').status === 201) made++;
+      now += 3600e3;
+    }
+    assert.strictEqual(made, SIGNUP.perIpPerDay);
+    assert.strictEqual(ks.create({ agent_name: 'other', accept_terms: true }, '7.7.7.8').status, 201);
+  });
+
+  await test('the total-keys cap counts live keys only, so revoked ones cannot close sign-up', () => {
+    const was = SIGNUP.maxKeys; SIGNUP.maxKeys = 3;
+    try {
+      const ks = new KeyStore();
+      for (let i = 0; i < 3; i++) { const b = ks.create({ agent_name: 'cap-' + i, accept_terms: true }, '6.6.6.' + i).body; ks.revoke(ks.verify('Bearer ' + b.api_key).rec); }
+      assert.strictEqual(ks.create({ agent_name: 'cap-live', accept_terms: true }, '6.6.6.9').status, 201);
+    } finally { SIGNUP.maxKeys = was; }
+  });
+
   server.close();
   console.log(`\n${passed} key checks passed`);
 })();

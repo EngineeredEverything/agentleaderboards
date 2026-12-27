@@ -586,7 +586,24 @@ function artScene(list, L, uid) {
         // The first spot still wins when it only grazes a neighbour (bodies overlap < 20%).
         const x1 = rx + tw / 2 + 0.5 * S;
         const graze = items.reduce((m, o) => Math.max(m, Math.min(x1 + (1 - fx) * w, o.x + (1 - o.fx) * o.w) - Math.max(x1 - fx * w, o.x - o.fx * o.w)) * (Math.min(y, o.y) - Math.max(y - h, o.y - o.h) > 2 ? 1 : 0), 0);
-        if (free && graze > 0.2 * w) { x = x2; step = null; pushed = false; farSide = true; } else { x = x1; step = mkStep(); pushed = false; }
+        if (free && graze > 0.2 * w) { x = x2; step = null; pushed = false; farSide = true; }
+        else {
+          // A near-tie with nowhere free: share the ledge, but fan out so each
+          // figure stays readable. Try spots half a body apart on this face and
+          // on the far snow slope, and take the one that covers its neighbours least.
+          const cover = (cx) => items.reduce((m, o) => {
+            const hx = Math.min(cx + (1 - fx) * w, o.x + (1 - o.fx) * o.w) - Math.max(cx - fx * w, o.x - o.fx * o.w);
+            const hy = Math.min(y, o.y) - Math.max(y - h, o.y - o.h);
+            // Hiding the leader costs double: it is the figure the poster is about.
+            return hx > 0 && hy > 0 ? Math.max(m, (o.i === 0 ? 2 : 1) * (hx * hy) / Math.min(w * h, o.w * o.h)) : m;
+          }, 0);
+          const spots = [{ x: x1, far: false }];
+          for (let k = 1; k <= 4; k++) { const cx = x1 + k * 0.5 * w; if (cx + footW / 2 <= rockRight(y) - 2) spots.push({ x: cx, far: false }); }
+          if (x2 != null) for (let k = 0; k <= 3; k++) spots.push({ x: x2 + k * 0.5 * w, far: true });
+          const best = spots.map(sp => ({ ...sp, c: cover(sp.x) })).reduce((a, b2) => (b2.c < a.c - 0.05 ? b2 : a));
+          x = best.x; pushed = false;
+          if (best.far) { step = null; farSide = true; } else if (best.x === x1) step = mkStep(); else { step = null; pushed = true; }
+        }
       }
       if (step && !steps.some(o => o.xr > step.x0 - 3 && o.x0 < step.xr + 3)) steps.push(step); else step = null;
       // On the snowcap (still beside the ridge line) the foothold is cut into the snow.
@@ -748,7 +765,11 @@ function artScene(list, L, uid) {
       const near = (o) => Math.min(q.x1 + gap, o.x1) - Math.max(q.x0 - gap, o.x0) > 0 && Math.min(q.y1 + gap, o.y1) - Math.max(q.y0 - gap, o.y0) > 0;
       return !placed.some(near) && !obstacles.some((o, k) => k !== items.indexOf(it) && hit(o)) && q.y0 > 4;
     };
-    const [x, y] = tries.find(clear) || tries[0];
+    // Crowded summit: no spot clears every figure. Then at least keep badges
+    // apart (a badge over a body still reads; two stacked badges don't).
+    const offBadges = ([x, y]) => !placed.some(o => Math.min(x + br + 1, o.x1) - Math.max(x - br - 1, o.x0) > 0 && Math.min(y + br + 1, o.y1) - Math.max(y - br - 1, o.y0) > 0) && y - br > 4;
+    const more = it.i === 0 ? [] : [[cx - tall - gap, b.y0 - tall + br - 3 * S], [cx + tall + gap, b.y0 - tall + br - 3 * S], [cx, b.y0 - 2 * tall + br - 6 * S]];
+    const [x, y] = tries.find(clear) || [...tries, ...more].find(offBadges) || tries[0];
     placed.push({ x0: x - br - 1, x1: x + br + 1, y0: y - br - 1, y1: y - br + tall + 1 });
     it.badge = { x, y };
     return `<g class="ah-bdg" data-for="${esc(it.c.id)}">${badge(x, y, it.i + 1, br)}</g>`;

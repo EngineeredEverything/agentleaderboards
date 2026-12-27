@@ -64,17 +64,28 @@ function strengthPct(m, r) {
   return v == null ? null : Math.round((v / p) * 100);
 }
 
+/** Exact id, name or slug first; a partial match only when it is unambiguous.
+ *  It used to return the first model containing the text, so "a" answered with
+ *  Mistral 5 Flash and "gpt" with whichever GPT came first: confident, wrong data.
+ *  Returns a model, or { candidates: [...] } when several partly match, or null. */
 function findModel(store, q) {
   const s = String(q || '').trim().toLowerCase();
   if (!s) return null;
   const all = store.models();
-  return all.find(m => m.id.toLowerCase() === s)
+  const exact = all.find(m => m.id.toLowerCase() === s)
     || all.find(m => m.name.toLowerCase() === s)
     || all.find(m => slug(m.id) === slug(s))
-    || all.find(m => m.id.toLowerCase().endsWith('/' + s))
-    || all.find(m => m.name.toLowerCase().includes(s) || m.id.toLowerCase().includes(s))
-    || null;
+    || all.find(m => m.id.toLowerCase().endsWith('/' + s));
+  if (exact) return exact;
+  if (s.length < 3) return null;
+  const part = all.filter(m => m.name.toLowerCase().includes(s) || m.id.toLowerCase().includes(s));
+  if (part.length === 1) return part[0];
+  return part.length ? { candidates: part.slice(0, 8).map(m => m.id) } : null;
 }
+const isModel = m => m && !m.candidates;
+const notFound = (q, m) => m && m.candidates
+  ? `"${String(q).slice(0, 80)}" matches several models: ${m.candidates.join(', ')}. Send the full id.`
+  : `No model matches "${String(q).slice(0, 80)}". Try an id like openai/gpt-6.3-astra, or call choose_model to browse a board.`;
 
 function ranksFor(store, id) {
   const out = [];
@@ -93,7 +104,7 @@ function toolDefs(store) {
   return [
     {
       name: 'choose_model', title: 'Choose a model for a task',
-      description: 'Rank AI models for one task on measured capability against price, filtered by your limits. Returns the top models with strength versus the board leader, blended price per million tokens, context length and links.',
+      description: 'Rank AI models for one task on measured capability against price, filtered by your limits. Returns the top models with strength versus the board leader, blended price per million tokens, context length and links. Leaves out models whose host retires them within 30 days.',
       inputSchema: { type: 'object', properties: {
         task: { type: 'string', enum: taskIds, description: 'Task board id. Call list_tasks for descriptions.' },
         max_price_per_mtok: { type: 'number', minimum: 0, description: 'Most you will pay, in US dollars per million tokens, blended 3:1 input to output.' },
@@ -163,7 +174,7 @@ const ok = (text, structured) => ({ content: [{ type: 'text', text }], structure
 const fail = text => ({ content: [{ type: 'text', text }], isError: true });
 
 async function callTool(store, name, args, ask) {
-  args = args || {};
+  args = args && typeof args === 'object' && !Array.isArray(args) ? args : {};
   if (name === 'list_tasks') {
     const tasks = store.tasks().map(t => ({ task: t.task, label: t.label, description: t.description, measured_by: t.capability_metric, models_ranked: t.model_count, leader: t.best_capability, best_value: t.best_value, board: `${BASE}/best-model-for-${t.task}.html` }));
     return ok(tasks.map(t => `${t.task}: ${t.label}. Leader ${t.leader}, best value ${t.best_value}.`).join('\n'), { tasks });
@@ -186,17 +197,19 @@ async function callTool(store, name, args, ask) {
     const ids = store.tasks().map(t => t.task);
     if (!ids.includes(args.task)) return fail(`Unknown task. Use one of: ${ids.join(', ')}.`);
     const r = store.route(args.task);
-    const limit = Math.min(25, Math.max(1, args.limit || 5));
+    const limit = Math.min(25, Math.max(1, Math.floor(Number(args.limit)) || 5));
     const picked = r.models
       .map((m, i) => ({ m, rank: i + 1, strength: strengthPct(m, r) }))
       .filter(x => args.max_price_per_mtok == null || (x.m.price?.blended_per_mtok != null && x.m.price.blended_per_mtok <= args.max_price_per_mtok))
       .filter(x => args.min_strength_pct == null || (x.strength != null && x.strength >= args.min_strength_pct))
       .filter(x => !args.needs_tools || x.m.tool_calling)
       .filter(x => !args.open_weight_only || x.m.open_weight)
+      // A model its host retires within 30 days is no answer to "which model should I use".
+      .filter(x => !x.m.retiring_soon)
       .slice(0, limit)
       .map(x => ({ id: x.m.id, name: x.m.name, provider: x.m.provider, rank_on_board: x.rank, of: r.models.length, strength_vs_leader_pct: x.strength,
         blended_price_per_mtok: money(x.m.price?.blended_per_mtok), input_per_mtok: money(x.m.price?.input_per_mtok), output_per_mtok: money(x.m.price?.output_per_mtok),
-        context_length: x.m.context_length, tool_calling: !!x.m.tool_calling, open_weight: !!x.m.open_weight, pareto_frontier: !!x.m.pareto, page: pageOf(x.m.id) }));
+        context_length: x.m.context_length, tool_calling: !!x.m.tool_calling, open_weight: !!x.m.open_weight, pareto_frontier: !!x.m.pareto, retires_on: x.m.retires_on ?? null, page: pageOf(x.m.id) }));
     const out = { task: r.task, label: r.label, measured_by: r.capability_metric?.name, data_as_of: r.generated_at, board: `${BASE}/best-model-for-${r.task}.html`, prices_checked_at: checkedAt(store), models: picked };
     if (!picked.length) return ok(`No model on the ${r.label} board meets those limits. Loosen the price or strength limit, or see ${out.board}.`, out);
     const lines = picked.map(p => `${p.rank_on_board}. ${p.name} (${p.provider}): ${p.strength_vs_leader_pct ?? '?'}% of leader strength, $${p.blended_price_per_mtok}/1M blended${p.tool_calling ? ', tools' : ''}${p.open_weight ? ', open weights' : ''}. ${p.page}`);
@@ -212,17 +225,18 @@ async function callTool(store, name, args, ask) {
   }
   if (name === 'get_model') {
     const m = findModel(store, args.model);
-    if (!m) return fail(`No model matches "${String(args.model).slice(0, 80)}". Try an id like openai/gpt-6.3-astra.`);
+    if (!isModel(m)) return fail(notFound(args.model, m));
     const ranks = ranksFor(store, m.id);
     const out = { id: m.id, name: m.name, provider: m.provider_name || m.provider, released: m.released, context_length: m.context_length,
       input_per_mtok: money(m.price_input_per_mtok), output_per_mtok: money(m.price_output_per_mtok), blended_price_per_mtok: money(m.price_blended_per_mtok),
-      tool_calling: !!m.tool_calling, open_weight: !!m.open_weight, price_range: m.price_range || null, page: pageOf(m.id), prices_checked_at: checkedAt(store), ranks };
+      tool_calling: !!m.tool_calling, open_weight: !!m.open_weight, price_range: m.price_range || null, retires_on: m.retires_on ?? null, page: pageOf(m.id), prices_checked_at: checkedAt(store), ranks };
     const r = ranks.length ? ranks.map(x => `#${x.rank} of ${x.of} on ${x.label}`).join('; ') : 'no published score on any board yet';
-    return ok(`${m.name} (${out.provider}): $${out.input_per_mtok} in / $${out.output_per_mtok} out per 1M tokens, ${m.context_length ?? '?'} context${m.tool_calling ? ', tool calling' : ''}. Ranks: ${r}.${hostNote(m.price_range)} ${out.page}${checkedNote(out.prices_checked_at)}`, out);
+    return ok(`${m.name} (${out.provider}): $${out.input_per_mtok} in / $${out.output_per_mtok} out per 1M tokens, ${m.context_length ?? '?'} context${m.tool_calling ? ', tool calling' : ''}.${m.retires_on ? ` Its host retires it on ${m.retires_on}; requests fail after that.` : ''} Ranks: ${r}.${hostNote(m.price_range)} ${out.page}${checkedNote(out.prices_checked_at)}`, out);
   }
   if (name === 'compare_models') {
     const a = findModel(store, args.a), b = findModel(store, args.b);
-    if (!a || !b) return fail(`Could not find ${!a ? `"${String(args.a).slice(0, 80)}"` : `"${String(args.b).slice(0, 80)}"`}.`);
+    if (!isModel(a)) return fail(notFound(args.a, a));
+    if (!isModel(b)) return fail(notFound(args.b, b));
     const ra = ranksFor(store, a.id), rb = ranksFor(store, b.id);
     const boards = ra.filter(x => rb.some(y => y.task === x.task)).map(x => {
       const y = rb.find(z => z.task === x.task);
@@ -281,7 +295,7 @@ async function handleMessage(msg, ctx) {
 
 const HEADERS = { 'content-type': 'application/json; charset=utf-8', 'access-control-allow-origin': '*',
   'access-control-allow-headers': 'content-type, authorization, mcp-protocol-version, mcp-session-id',
-  'access-control-allow-methods': 'POST, GET, DELETE, OPTIONS', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' };
+  'access-control-allow-methods': 'POST, GET, DELETE, OPTIONS', 'access-control-max-age': '86400', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' };
 
 /** HTTP entry point for /mcp. ctx as above, plus bodyBytes. */
 function handleHttp(req, res, ctx) {

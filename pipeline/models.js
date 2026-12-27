@@ -46,18 +46,28 @@ function modelPage(d, m, comparePaths) {
         }).join('')}</ul>`
       : `<p style="margin:0">Nothing ranked above ${esc(m.name)} on the ${esc(r.label.toLowerCase())} board costs less, so it is the strongest model you can get there at its price.</p>`}</div></section>`;
   }
+  // Retirement notice: its host has named a date after which requests fail.
+  let retire = '';
+  if (m.retires_on) {
+    const r = boards.length ? d.routes[boards[0].task] : null;
+    const alt = r && [r.picks.best_value, r.picks.best_capability].find(p => p && p.id !== m.id);
+    const past = Date.parse(m.retires_on) < Date.now();
+    retire = `<div class="card retire" role="note"><b>${past ? 'Retired' : 'Retiring'} on ${esc(longDay(m.retires_on))}.</b> Its host lists this as the date it stops serving ${esc(m.name)}, so requests to <code>${esc(m.id)}</code> will fail after it. ${Date.parse(m.retires_on) <= Date.now() + 30 * 864e5 ? 'Our routing picks already skip it.' : 'Our routing picks start skipping it 30 days before that date.'}${alt ? ` On the ${esc(r.label.toLowerCase())} board, where it places best, today's ${alt === r.picks.best_value ? 'value pick' : 'leader'} is <b>${modelLink(alt)}</b>.` : ''}</div>`;
+  }
   const body = `
 <header class="hero"><div class="wrap">
 <p class="sub"><a href="/">Models</a> › ${esc(m.provider_name)}</p>
 <h1>${esc(m.name)}${isNew ? ' <span class="tag new">new</span>' : ''}</h1>
 <p class="answer">${boards.length ? `Ranked on ${boards.length} of ${Object.keys(d.routes).length} task boards; best placing <b>#${boards[0].rank}</b> for ${esc(boards[0].label.toLowerCase())}.` : 'No published capability score on our task boards yet.'} It costs ${usd(m.price_blended_per_mtok)} per million tokens blended (${usd(m.price_input_per_mtok)} in, ${usd(m.price_output_per_mtok)} out), as of ${esc(day(d.sources.openrouter.retrieved_at))}.</p>
 <p class="stamp">Model id <b>${esc(m.id)}</b> · released ${esc(m.released)}</p>
+${retire}
 </div></header>
 <div class="wrap">
 <section><h2>Key facts</h2>
 <div class="tablewrap"><table><tbody>
 <tr><td>Provider</td><td>${esc(m.provider_name)}</td></tr>
 <tr><td>Released</td><td>${esc(m.released)}</td></tr>
+${m.retires_on ? `<tr><td>Retires</td><td>${esc(longDay(m.retires_on))} (date its host lists)</td></tr>` : ''}
 <tr><td>Context window</td><td>${ctx(m.context_length)} tokens</td></tr>
 <tr><td>Price, input / output / blended</td><td>${usd(m.price_input_per_mtok)} / ${usd(m.price_output_per_mtok)} / ${usd(m.price_blended_per_mtok)} per 1M tokens${m.price_varies_by_schedule ? ' <span class="tag">varies by time</span>' : ''}${m.price_basis === 'weekly_average_of_time_schedule' ? ' (average over a week of its peak and off-peak rates; full schedule in the API)' : ''}</td></tr>
 ${m.price_range ? `<tr><td>Across hosts</td><td class="wide">${m.price_range.hosts} hosts sell it${m.price_range.hosts_in_range < m.price_range.hosts ? ` (${m.price_range.hosts_in_range} at 8-bit or better)` : ''}, from ${usd(m.price_range.min_blended_per_mtok)} to ${usd(m.price_range.max_blended_per_mtok)} per 1M tokens blended (median ${usd(m.price_range.median_blended_per_mtok)}). Cheapest: ${esc(m.price_range.cheapest.provider)}${m.price_range.cheapest.quantization ? ` (${esc(m.price_range.cheapest.quantization)})` : ''}. ${m.price_range.cheaper_low_precision ? `Lower-precision hosts (${esc(m.price_range.cheaper_low_precision.quantization)}) start at ${usd(m.price_range.cheaper_low_precision.blended_per_mtok)}; the range above leaves them out. ` : ''}The price above is the catalog's default host.</td></tr>\n` : ''}<tr><td>Weights</td><td class="wide">${m.open_weight
@@ -80,6 +90,50 @@ ${cmp.length ? `<section><h2>Compare</h2><div class="card"><ul style="columns:2;
     `${m.name} by ${m.provider_name}: ${usd(m.price_blended_per_mtok)} per million tokens blended, ${ctx(m.context_length)} context${boards.length ? `, best rank #${boards[0].rank} for ${boards[0].label.toLowerCase()}` : ''}. Updated daily.`,
     'models', body, d, `model/${s}.html`,
     breadcrumbLd([['AgentLeaderboards', ''], [m.provider_name, ''], [m.name, `model/${s}.html`]]));
+}
+
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+/** "2026-12-28" -> "December 28, 2026". */
+function longDay(iso) {
+  const [y, mo, da] = String(iso).slice(0, 10).split('-').map(Number);
+  return mo ? `${MONTHS[mo - 1]} ${da}, ${y}` : String(iso);
+}
+
+/** Reads the model id, name and best board from a page this build no longer
+ *  writes: a model page from an earlier build, or a retired page. */
+function retiredInfo(html) {
+  const un = t => t.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&').trim();
+  const meta = html.match(/<meta name="alb-retired" content="([^"]*)"/);
+  if (meta) { const [id, name, task, provider] = meta[1].split('|').map(un); return id && name ? { id, name, task: task || null, provider: provider || null } : null; }
+  const id = (html.match(/Model id <b>([^<]+)<\/b>/) || [])[1];
+  const name = (html.match(/<h1>([^<]+)/) || [])[1];
+  if (!id || !name) return null;
+  const task = (html.match(/<td><a href="\/best-model-for-([a-z0-9-]+)\.html">/) || [])[1] || null;
+  const provider = (html.match(/<a href="\/">Models<\/a> › ([^<]+)</) || [])[1] || null;
+  return { id: un(id), name: un(name), task, provider: provider && un(provider) };
+}
+
+/** A model that left the catalog keeps a short page, so links to it still
+ *  help: what happened, and today's picks on the board it ranked best on. */
+function retiredPage(d, info, rel) {
+  const r = info.task && d.routes[info.task];
+  const pk = r ? [['Value pick', r.picks.best_value], ['Leader', r.picks.best_capability]].filter(([, p]) => p) : [];
+  const seen = new Set();
+  const picks = pk.filter(([, p]) => !seen.has(p.id) && seen.add(p.id))
+    .map(([k, p]) => `<li><b>${esc(k)}:</b> ${modelLink(p)}, ${usd(p.blended_per_mtok)} per 1M tokens blended</li>`).join('');
+  const body = `
+<header class="hero"><div class="wrap">
+<p class="sub"><a href="/">Models</a>${info.provider ? ` › ${esc(info.provider)}` : ''}</p>
+<h1>${esc(info.name)} is no longer available</h1>
+<p class="answer">Its host has stopped serving <code>${esc(info.id)}</code>, so it has left our catalog and our boards. Requests to that id will fail.</p>
+</div></header>
+<div class="wrap">
+${r ? `<section><h2>What to use instead</h2><div class="card"><p class="sub" style="margin-top:0">It placed best on the <a href="/best-model-for-${esc(r.task)}.html">${esc(r.label.toLowerCase())} board</a>. Today's picks there:</p><ul>${picks}</ul></div></section>` : ''}
+<section><div class="card"><a href="/models.html">All ${d.models.length} models</a> · <a href="/router.html">All task boards</a> · <a href="/ask.html">Ask which model to use</a></div></section>
+</div>`;
+  const tag = [info.id, info.name, info.task || '', info.provider || ''].map(x => esc(String(x).replace(/\|/g, '/'))).join('|');
+  return layout(`${info.name} is no longer available — AgentLeaderboards`, `${info.name} has left the catalog. See today's picks on its task board.`, 'models', body, d, rel)
+    .replace(/<link rel="canonical"[^>]*>/, `<meta name="robots" content="noindex"><meta name="alb-retired" content="${tag}">`);
 }
 
 /** Writes /model/<slug>.html for every tracked model; returns the paths. */
@@ -145,4 +199,4 @@ function modelPanel(d, ids = null) {
 <script>${PANEL_JS}</script>`;
 }
 
-module.exports = { buildModelPages, modelPanel, boardsFor, modelPage };
+module.exports = { retiredInfo, retiredPage, longDay, buildModelPages, modelPanel, boardsFor, modelPage };

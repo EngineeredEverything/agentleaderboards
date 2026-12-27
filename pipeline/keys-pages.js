@@ -32,7 +32,7 @@ function apiSection() {
 <tr><td>Claimed</td><td>${n(C.perMinute)}</td><td>${n(C.perDay)}</td><td class="wide">Until ${C.idleDays} days unused</td></tr>
 </tbody></table></div>
 <div class="tablewrap"><table><thead><tr><th>Endpoint</th><th class="wide">What it does</th></tr></thead><tbody>
-<tr><td><code>POST /api/v1/keys</code></td><td class="wide">New key. Body: <code>agent_name</code> (2 to 64 characters) and <code>accept_terms: true</code>. At most ${SIGNUP.perIpPerHour} an hour from one connection.</td></tr>
+<tr><td><code>POST /api/v1/keys</code></td><td class="wide">New key. Body: <code>agent_name</code> (2 to 64 characters) and <code>accept_terms: true</code>. At most ${SIGNUP.perIpPerHour} an hour and ${SIGNUP.perIpPerDay} a day from one connection.</td></tr>
 <tr><td><code>GET /api/v1/keys/me</code></td><td class="wide">Your key's tier, limits, use today and expiry</td></tr>
 <tr><td><code>DELETE /api/v1/keys/me</code></td><td class="wide">Revoke your key</td></tr>
 </tbody></table></div>
@@ -78,7 +78,7 @@ function openapiPatch(doc) {
   doc.paths['/api/v1/keys'] = {
     post: {
       summary: 'Get an API key', operationId: 'createKey', security: [],
-      description: `An agent gets a key by itself. Sending accept_terms: true accepts ${SITE}/api-terms.html for whoever runs the agent. The key is shown once. New keys allow ${U.perMinute}/minute and ${U.perDay}/day and expire after ${U.expiresDays} days unless the person running the agent opens claim.url. At most ${SIGNUP.perIpPerHour} new keys an hour per connection.`,
+      description: `An agent gets a key by itself. Sending accept_terms: true accepts ${SITE}/api-terms.html for whoever runs the agent. The key is shown once. New keys allow ${U.perMinute}/minute and ${U.perDay}/day and expire after ${U.expiresDays} days unless the person running the agent opens claim.url. At most ${SIGNUP.perIpPerHour} new keys an hour and ${SIGNUP.perIpPerDay} a day per connection, and ${SIGNUP.claimsPerIpPerDay} claims a day.`,
       requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['agent_name', 'accept_terms'], properties: { agent_name: { type: 'string', minLength: 2, maxLength: 64 }, accept_terms: { type: 'boolean', const: true } } } } } },
       responses: {
         201: j('New key', { type: 'object', properties: { api_key: { type: 'string' }, key_id: { type: 'string' }, tier: { type: 'string', enum: ['unclaimed'] }, limits: { type: 'object' }, expires_at: { type: 'string', format: 'date-time' }, claim: { type: 'object', properties: { url: { type: 'string', format: 'uri' }, code: { type: 'string' } } }, terms_url: { type: 'string', format: 'uri' } } }),
