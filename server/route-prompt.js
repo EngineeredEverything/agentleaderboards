@@ -48,6 +48,7 @@ function parseArgs(a) {
     needsJson: a.needs_json === true || a.needs_json === 'true',
     modalities: a.needs_vision === true || a.needs_vision === 'true' ? ['image'] : undefined,
     providers: list(a.providers),
+    allow: list(a.allow),
     deny: list(a.deny),
     prefer: a.prefer === 'best' ? 'best' : 'cheapest',
   };

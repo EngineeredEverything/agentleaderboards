@@ -32,7 +32,12 @@ function write(rel, content) {
   WRITTEN.add(rel.replace(/\\/g, '/'));
   const file = path.join(ROOT, rel);
   fs.mkdirSync(path.dirname(file), { recursive: true });
-  fs.writeFileSync(file, content);
+  // Write beside the file, then rename: the 15-minute refresh rebuilds while the
+  // API and the web server are reading these files, and an in-place write let a
+  // reader get half a file (a 500 from the API, or a broken all.json cached by an SDK).
+  const tmp = `${file}.${process.pid}.tmp`;
+  fs.writeFileSync(tmp, content);
+  fs.renameSync(tmp, file);
   console.log(`✓ wrote ${rel} (${(content.length / 1024).toFixed(1)} KB)`);
 }
 

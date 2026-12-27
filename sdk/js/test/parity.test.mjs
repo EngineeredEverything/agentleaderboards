@@ -47,3 +47,13 @@ test("classify matches labels", () => {
   assert.equal(classify("book a table", { tools: [{ type: "function" }] }).label, "agentic");
   assert.equal(classify("hello").difficulty, "easy");
 });
+
+test("limits must be real numbers, and an empty allow list allows nothing", async () => {
+  const r = new Router({ snapshot, fetchImpl: null, maxAgeMs: 1e12 });
+  for (const bad of [{ minQuality: NaN }, { maxCostPerCall: NaN }, { inTokens: -5 }, { outTokens: -1 }, { maxCostPerCall: "0.02" }]) {
+    await assert.rejects(r.choose({ label: "coding", ...bad }), /must be a number/, JSON.stringify(bad));
+  }
+  assert.equal((await r.choose({ label: "coding", allow: [] })).model, null);
+  assert.equal((await r.choose({ label: "coding", providers: [] })).model, null);
+  assert.equal(typeof (await r.choose({ label: "coding" })).snapshot.stale, "boolean");
+});

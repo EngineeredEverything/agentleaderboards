@@ -33,12 +33,19 @@ function makeStore(root) {
   const cache = new Map();
   const read = rel => {
     const f = path.join(root, rel);
-    const st = fs.statSync(f);
     const hit = cache.get(f);
-    if (hit && hit.mtime === st.mtimeMs) return hit.data;
-    const data = JSON.parse(fs.readFileSync(f, 'utf8'));
-    cache.set(f, { mtime: st.mtimeMs, data });
-    return data;
+    try {
+      const st = fs.statSync(f);
+      if (hit && hit.mtime === st.mtimeMs) return hit.data;
+      const data = JSON.parse(fs.readFileSync(f, 'utf8'));
+      cache.set(f, { mtime: st.mtimeMs, data });
+      return data;
+    } catch (e) {
+      // Missing or half-written file mid-rebuild: keep answering from the last
+      // good copy (its generated_at says how old it is) rather than failing.
+      if (hit) return hit.data;
+      throw e;
+    }
   };
   return {
     tasks: () => read('api/v1/route/index.json').tasks,
@@ -119,7 +126,7 @@ function toolDefs(store) {
       name: 'route_prompt', title: 'Route a prompt to a model',
       description: 'Send the prompt you are about to run (or its first part) and your limits; get back its task type, the best-value model and two alternatives with estimated cost per call. The prompt is labelled by rules, with no model call, and is not stored.',
       inputSchema: { type: 'object', properties: {
-        prompt: { type: 'string', maxLength: 8000, description: 'The request text, or its first part. Only used to label the task.' },
+        prompt: { type: 'string', maxLength: 8000, description: 'The request text, or its first part. Only used to label the task. To keep prompts on your side, send label instead, or use choose_model, which takes no prompt.' },
         label: { type: 'string', description: 'Skip the classifier and use this task type (coding, agentic, math, reasoning, writing, creative, long_document, extraction, legal, medicine, chat).' },
         max_cost_per_call: { type: 'number', minimum: 0, description: 'Most you will pay for this one call, in US dollars.' },
         min_quality: { type: 'number', minimum: 0, maximum: 1, description: 'Least quality versus the board leader, 0 to 1 (1 = near-parity). Default depends on difficulty.' },
@@ -129,6 +136,9 @@ function toolDefs(store) {
         needs_tools: { type: 'boolean', description: 'Only models with tool calling.' },
         needs_json: { type: 'boolean', description: 'Only models with JSON mode or structured outputs.' },
         needs_vision: { type: 'boolean', description: 'Only models that take images.' },
+        allow: { type: 'array', items: { type: 'string' }, maxItems: 20, description: 'Only these model ids (your allowlist). An empty list allows none.' },
+        deny: { type: 'array', items: { type: 'string' }, maxItems: 20, description: 'Never these model ids.' },
+        providers: { type: 'array', items: { type: 'string' }, maxItems: 20, description: 'Only models from these providers, e.g. ["anthropic", "google"].' },
         prefer: { type: 'string', enum: ['cheapest', 'best'], description: 'cheapest (default): cheapest model that meets the quality floor; best: strongest within the cost limit.' },
       }, additionalProperties: false },
       annotations: { title: 'Route a prompt to a model', ...ro },

@@ -87,6 +87,12 @@ export function quality(m, board, leader) {
   return [0, "below"];
 }
 
+/** True when the rankings are over two days old (the site rebuilds daily, prices every 15 minutes). */
+export function staleSnapshot(snap, now = Date.now()) {
+  const t = Date.parse(snap && snap.generated_at);
+  return Number.isFinite(t) ? now - t > 48 * 3600e3 : true;
+}
+
 export class Router {
   constructor({ baseUrl = DEFAULT_BASE, snapshot = null, fetchImpl = globalThis.fetch, maxAgeMs = 6 * 3600e3 } = {}) {
     this.base = baseUrl.replace(/\/$/, "");
@@ -134,7 +140,12 @@ export class Router {
       difficulty = difficulty || intuition.difficulty;
       needsTools = needsTools || !!(opts.tools && opts.tools.length);
     }
-    if (!LABELS[label]) throw new Error(`unknown label ${label}; use one of ${Object.keys(LABELS).join(", ")}`);
+    if (!Object.prototype.hasOwnProperty.call(LABELS, label)) throw new Error(`unknown label ${label}; use one of ${Object.keys(LABELS).join(", ")}`);
+    // A limit that isn't a real number would silently switch that limit off
+    // (NaN compares false), and negative tokens make costs negative.
+    for (const [k, v] of Object.entries({ maxCostPerCall: opts.maxCostPerCall, maxPricePerMtok: opts.maxPricePerMtok, minQuality, inTokens, outTokens, cachedTokens: opts.cachedTokens, minContext: opts.minContext })) {
+      if (v != null && !(typeof v === "number" && Number.isFinite(v) && v >= 0)) throw new Error(`${k} must be a number of 0 or more`);
+    }
     if (minQuality == null) minQuality = DIFFICULTY_MIN_QUALITY[difficulty || "medium"] ?? 0.9;
     if (inTokens == null) inTokens = intuition ? intuition.estTokens : opts.prompt ? Math.max(1, Math.floor(opts.prompt.length / 4)) : 1000;
     const snap = await this.snapshot();
@@ -164,7 +175,7 @@ export class Router {
       if (q + 1e-9 < minQuality) { drop("below quality floor"); continue; }
       rows.push({ m, q, tier, cost });
     }
-    const snapshotInfo = { generated_at: snap.generated_at, board_generated_at: board.generated_at,
+    const snapshotInfo = { generated_at: snap.generated_at, stale: staleSnapshot(snap), board_generated_at: board.generated_at,
       capability_metric: board.capability_metric?.name, price_source: board.price_metric?.source };
     if (!rows.length) {
       return { model: null, fallbacks: [], label, board: boardId, quality: null, tier: null, est_cost_per_call: null,

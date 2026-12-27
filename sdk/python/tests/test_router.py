@@ -164,5 +164,41 @@ class ClassifierSampleTests(unittest.TestCase):
             self.assertEqual(classify(p).label, want, p)
 
 
+class SafetyTests(unittest.TestCase):
+    def setUp(self):
+        self.r = Router(snapshot_path=SNAP, cache_dir=tempfile.mkdtemp())
+
+    def test_empty_allow_list_allows_nothing(self):
+        self.assertIsNone(self.r.choose(label="coding", allow=[]).model)
+        self.assertIsNone(self.r.choose(label="coding", providers=[]).model)
+
+    def test_limits_must_be_real_numbers(self):
+        for bad in (dict(min_quality=float("nan")), dict(max_cost_per_call=float("nan")),
+                    dict(in_tokens=-5), dict(out_tokens=-1), dict(max_cost_per_call="0.02")):
+            with self.assertRaises(ValueError, msg=str(bad)):
+                self.r.choose(label="coding", **bad)
+
+    def test_snapshot_reports_staleness(self):
+        c = self.r.choose(label="coding")
+        self.assertIn("stale", c.snapshot)
+
+    def test_broken_download_is_not_cached(self):
+        import io, urllib.request
+        import alb_router
+        d = tempfile.mkdtemp()
+        class Resp(io.BytesIO):
+            headers = {}
+            def __enter__(self): return self
+            def __exit__(self, *a): pass
+        real = urllib.request.urlopen
+        urllib.request.urlopen = lambda req, timeout=None: Resp(b'{"tasks":')
+        try:
+            with self.assertRaises(ValueError):
+                alb_router.Router(cache_dir=d).snapshot()
+            self.assertFalse(os.path.exists(os.path.join(d, "all.json")))
+        finally:
+            urllib.request.urlopen = real
+
+
 if __name__ == "__main__":
     unittest.main()
