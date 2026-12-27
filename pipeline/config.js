@@ -7,7 +7,9 @@ module.exports = {
   // INDEXNOW_KEY in the environment overrides it; set this to '' to stop pinging.
   indexNowKey: 'f9e891253af657a6c87efc807da6be78',
   // Search console ownership tags, written into every page's <head> when set.
-  googleSiteVerification: '',
+  googleSiteVerification: 'SAxXS10i0uGi-xsKGj2O5sbtQvN7vXw2bDupTse2fPU',
+  // Google Search Console HTML-file method: the file Google gave Clay (Dec 27). build.js writes it.
+  googleVerificationFile: 'google393d31393d181d63.html',
   bingSiteVerification: '',
 
   // Model providers to surface from the OpenRouter catalog (slug prefix -> display name)
