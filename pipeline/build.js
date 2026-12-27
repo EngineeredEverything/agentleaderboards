@@ -125,6 +125,9 @@ function buildModels(snap) {
         gated: licences[m.hugging_face_id]?.gated ?? null,
         licence_source: licences[m.hugging_face_id] ? 'Hugging Face model card' : null,
       } : null,
+      // The date the host says it stops serving this model (OpenRouter's
+      // expiration_date), or null. Picks skip a model retiring within 30 days.
+      retires_on: m.expiration_date ? String(m.expiration_date).slice(0, 10) : null,
       tool_calling: sp.includes('tools'),
       json_mode: sp.includes('response_format') || sp.includes('structured_outputs'),
       structured_outputs: sp.includes('structured_outputs'),
@@ -480,7 +483,7 @@ for (const dir of ['model', 'compare', 'badge', 'embed']) {
   if (!fs.existsSync(base)) continue;
   const written = [...WRITTEN].filter(p => p.startsWith(dir + '/')).length;
   if (written < 10) { console.log(`  sweep ${dir}/: skipped (only ${written} written)`); continue; }
-  let removed = 0;
+  let removed = 0, retired = 0;
   const walk = d => { for (const e of fs.readdirSync(d, { withFileTypes: true })) {
     const f = path.join(d, e.name);
     if (e.isDirectory()) { walk(f); continue; }
@@ -490,10 +493,16 @@ for (const dir of ['model', 'compare', 'badge', 'embed']) {
     // badge whose model left the top 25 into a neutral "see current rank" one.
     // Already-neutral badges are left as they are, so the count only shows new ones.
     if (dir === 'badge') { if (fs.readFileSync(f, 'utf8') !== NEUTRAL_BADGE) { fs.writeFileSync(f, NEUTRAL_BADGE); removed++; } }
+    // A model page someone bookmarked or linked keeps working: it becomes a
+    // short "retired" page (noindex) that points to today's picks on its old board.
+    else if (dir === 'model' && e.name.endsWith('.html')) {
+      const info = modelPages.retiredInfo(fs.readFileSync(f, 'utf8'));
+      if (info) { fs.writeFileSync(f, modelPages.retiredPage(data, info, rel)); retired++; } else { fs.unlinkSync(f); removed++; }
+    }
     else { fs.unlinkSync(f); removed++; }
   } };
   walk(base);
-  console.log(`  sweep ${dir}/: ${dir === 'badge' ? 'neutralised' : 'removed'} ${removed} leftover file(s)`);
+  console.log(`  sweep ${dir}/: ${dir === 'badge' ? 'neutralised' : 'removed'} ${removed} leftover file(s)${retired ? `, ${retired} kept as retired-model pages` : ''}`);
 }
 
 console.log(`\nBuild complete: ${models.length} models, ${frameworks.length} frameworks, SWE-bench Verified top ${swebench['Verified']?.top.length ?? 0}.`);

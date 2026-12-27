@@ -115,6 +115,7 @@ function openapi(d) {
             price_basis: { type: 'string', description: "'list' (the catalog price) or 'weekly_average_of_time_schedule' (peak/off-peak models: the price averaged over a week; schedule in price_schedule)" },
             price_range: { type: ['object', 'null'], description: 'Open-weight models sold by 2+ hosts: hosts, hosts_in_range (8-bit or better when 2+ such hosts exist), min/median/max blended USD per 1M tokens, the cheapest host, and cheaper_low_precision (a 4-bit-or-lower host that undercuts the range). The price fields above are the catalog default host.' },
             price_varies_by_schedule: { type: 'boolean' }, tool_calling: { type: 'boolean' }, reasoning: { type: 'boolean' },
+            retires_on: { type: ['string', 'null'], format: 'date', description: 'The date its host says it stops serving this model (from the OpenRouter catalog); null when none is announced. Routing picks skip models retiring within 30 days.' },
             open_weight: { type: 'boolean', description: 'Weights are published (per the OpenRouter catalog) and can be self-hosted' },
             weights: { type: ['object', 'null'], description: 'Open-weight models only', properties: {
               hf_id: { type: 'string' }, url: { type: 'string', format: 'uri' },
