@@ -11,7 +11,7 @@
     "test:keys": "node test/keys.test.js",
     "test:mcp": "node test/mcp.test.js",
     "test:route": "node test/route-prompt.test.js",
-    "test:fresh": "node test/fresh.test.js && node test/events.test.js && node test/seo.test.js",
+    "test:fresh": "node test/fresh.test.js && node test/events.test.js", "test:seo": "node test/seo.test.js",
     "test:hostprice": "node test/hostprice.test.js",
     "test:schedule": "node test/schedule.test.js && node test/save-strip.test.js"
   },
