@@ -1072,7 +1072,7 @@ function page(obs, opts = {}) {
   const title = `Living tapestry, ${obs.board_label} (lab prototype)`;
   return `<!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${esc(title)} — AgentLeaderboards</title>
+<title>${esc(title)} — Agent Leaderboards</title>
 <meta name="robots" content="noindex,nofollow">
 <meta name="description" content="Prototype: rank history woven into the mountain. Not linked from the site.">
 <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">

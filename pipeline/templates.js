@@ -229,6 +229,14 @@ function staleBar(d) {
   return old.length ? `<div class="stalebar" role="status"><div class="wrap">${esc(old.join('. '))}. Until the source answers again, the site shows the last data it received.</div></div>` : '';
 }
 
+// Search console ownership tags (pipeline/config.js), in every page's <head>.
+const VERIFY_TAGS = (() => {
+  const c = require('./config');
+  const ok = v => typeof v === 'string' && /^[A-Za-z0-9_-]{8,100}$/.test(v);
+  return (ok(c.googleSiteVerification) ? `\n<meta name="google-site-verification" content="${c.googleSiteVerification}">` : '')
+    + (ok(c.bingSiteVerification) ? `\n<meta name="msvalidate.01" content="${c.bingSiteVerification}">` : '');
+})();
+
 function layout(title, desc, active, body, data, canonicalPath, extraHead = '') {
   const nav = [
     ['index.html', 'Models', 'models'],
@@ -255,14 +263,14 @@ function layout(title, desc, active, body, data, canonicalPath, extraHead = '') 
 <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="canonical" href="${esc(url)}">
+<link rel="canonical" href="${esc(url)}">${VERIFY_TAGS}
 <link rel="alternate" type="text/markdown" href="https://agentleaderboards.com/leaderboard.md">
 <link rel="alternate" type="application/atom+xml" title="New AI models and price changes" href="https://agentleaderboards.com/feed.xml">
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(desc)}">
 <meta property="og:url" content="${esc(url)}">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="AgentLeaderboards">
+<meta property="og:site_name" content="Agent Leaderboards">
 <meta property="og:image" content="https://agentleaderboards.com/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -470,7 +478,7 @@ function routerPage(d, routes) {
 <script>window.__ROUTE__=${JSON.stringify(payload).replace(/</g, '\\u003c')};</script>
 <script>${ROUTER_JS}</script>`;
 
-  return layout('Which AI model should I use? — AgentLeaderboards',
+  return layout('Which AI model should I use? — Agent Leaderboards',
     'Pick a task and a budget, see which AI model gives the most capability per dollar. Live pricing, human-preference capability scores, Pareto frontier. Free JSON API for agents.',
     'router', body, d);
 }
@@ -651,7 +659,7 @@ ${FILTERS(true)}
 <p class="src">Catalog, prices and the open-weight flag: <a href="${esc(or.url)}">${esc(or.label)}</a>, retrieved ${esc(day(or.retrieved_at))}. Licences: each model's Hugging Face card. Elo: <a href="${esc(lm?.url ?? '#')}">Arena leaderboard dataset</a>. Machine-readable: <a href="/api/v1/models.json">/api/v1/models.json</a> (fields <code>open_weight</code>, <code>weights.licence</code>) and <a href="/api/v1/models.csv">models.csv</a>.</p></section>
 </div>
 <script>${TABLE_FILTER_JS}</script>`;
-  return layout(`All ${d.models.length} AI models, open-weight and API, compared — AgentLeaderboards`,
+  return layout(`All ${d.models.length} AI models, open-weight and API, compared — Agent Leaderboards`,
     `Every text AI model we track: ${d.models.length} models, ${nOpen} with open weights. Filter by open weights, tool calling, price and score. Updated daily.`,
     'models', body, d, 'models.html');
 }
@@ -687,7 +695,7 @@ function openWeightPage(d) {
 <div class="tablewrap"><table class="ow-table"><thead><tr><th class="sort">Task</th><th>Best open-weight model</th><th class="r sort hide-sm">Rank</th><th class="r">vs leader</th><th class="r sort">$/1M</th><th class="hide-sm">Licence</th></tr></thead><tbody>${rows}</tbody></table></div>
 <p class="src">Read a licence before you use a model commercially: “maker's own” means the model card links the maker's terms. Every open-weight model, with filters: <a href="/models.html">all models</a>. As JSON: <code>picks.best_open_weight</code> in each <a href="/api/v1/route/all.json">/api/v1/route/*.json</a>.</p></section>
 </div>`;
-  return layout('Best open-weight AI models by task, ranked daily — AgentLeaderboards',
+  return layout('Best open-weight AI models by task, ranked daily — Agent Leaderboards',
     `The best open-source (open-weight) AI model for coding, agents, writing, math and ${Math.max(0, Object.keys(d.routes ?? {}).length - 4)} more tasks, with licence and price. Updated daily from Arena scores.`,
     'models', body, d, 'best-open-weight-models.html',
     breadcrumbLd([['AgentLeaderboards', ''], ['All models', 'models.html'], ['Best open-weight models', 'best-open-weight-models.html']]));
@@ -706,7 +714,7 @@ function notFoundPage(d) {
 <div class="card"><h2 style="margin-top:0;font-size:1.1rem">Task boards</h2><ul>${boards}<li><a href="/router.html">All task boards</a></li></ul></div>
 <div class="card"><h2 style="margin-top:0;font-size:1.1rem">For agents and bots</h2><ul><li><a href="/llms.txt">llms.txt</a></li><li><a href="/api/v1/index.json">JSON API index</a></li><li><a href="/sitemap.xml">Sitemap</a></li></ul></div>
 </div></section></div>`;
-  return layout('Page not found — AgentLeaderboards', 'This page is not on AgentLeaderboards.', '', body, d, '404.html')
+  return layout('Page not found — Agent Leaderboards', 'This page is not on AgentLeaderboards.', '', body, d, '404.html')
     .replace(/<link rel="canonical"[^>]*>/, '<meta name="robots" content="noindex">');
 }
 
@@ -730,7 +738,7 @@ function indexPage(d, heroHtml = '') {
 ${saveStrip(d)}
 <div class="intro">
 <div class="intro-l">
-<h1>Which AI model or agent should you use?</h1>
+<h1>Agent Leaderboards: which AI model or agent should you use?</h1>
 <p class="sub">Live standings for ${d.counts.models} AI models, open-weight and API, and ${d.counts.frameworks} agent frameworks, measured on the kind of work you're doing and priced per million tokens. Every number links to its public source; anything we can't source is left blank.</p>
 </div>
 ${quickPicks(d)}
@@ -764,7 +772,7 @@ ${affiliateBox()}
 <div class="card">This whole site is machine-readable with no key and open CORS. Ask it a question directly: <code>GET /api/v1/route/coding.json</code> returns the ranked capability-vs-cost table for that task. Also <a href="/llms.txt">/llms.txt</a>, <a href="/leaderboard.md">/leaderboard.md</a>, and <a href="/api/v1/index.json">the full API index</a>. See <a href="/api.html">API &amp; Bots</a>.</div></section>
 </div>
 <script>${TABLE_FILTER_JS}</script>`;
-  return layout('AgentLeaderboards — Which AI Model or Agent Should You Use?', `Live capability-vs-cost rankings for ${d.counts.models} AI models and ${d.counts.frameworks} agent frameworks. Source-linked, refreshed daily, free JSON API for bots.`, 'models', body, d, '', siteLd(d) + '\n<link rel="alternate" type="application/json" href="https://agentleaderboards.com/api/v1/hero.json" title="Homepage standings, headline and answers as JSON">');
+  return layout('Agent Leaderboards: AI Model and Agent Rankings by Task and Price', `Agent Leaderboards ranks ${d.counts.models} AI models and ${d.counts.frameworks} agent frameworks on each kind of work (coding, agents, reasoning, writing and more) against live API price. Source-linked, prices checked every 15 minutes, free API and MCP server.`, 'models', body, d, '', siteLd(d) + '\n<link rel="alternate" type="application/json" href="https://agentleaderboards.com/api/v1/hero.json" title="Homepage standings, headline and answers as JSON">');
 }
 
 function frameworksPage(d) {
@@ -861,7 +869,7 @@ ${answerLine(d, r)}
 
 <section><h2>Other tasks</h2><div class="card"><p class="sub">${Object.values(d.routes).filter(x => x.task !== r.task).map(x => `<a href="/best-model-for-${esc(x.task)}.html">${esc(x.label)}</a>`).join(' · ')}</p></div></section>
 </div>`;
-  return layout(`Best AI model for ${r.label.toLowerCase()} (${day(d.generated_at).slice(0, 7)}) — AgentLeaderboards`,
+  return layout(`Best AI model for ${r.label.toLowerCase()} (${day(d.generated_at).slice(0, 7)}) — Agent Leaderboards`,
     `Which AI model is best for ${r.label.toLowerCase()}? Ranked by measured capability against live per-token pricing, with a Pareto frontier and a free JSON API. Updated daily.`,
     'router', body, d, `best-model-for-${r.task}.html`, itemListLd(r) + breadcrumbLd([['AgentLeaderboards', ''], ['Which model?', 'router.html'], [`Best for ${r.label.toLowerCase()}`, `best-model-for-${r.task}.html`]]));
 }
@@ -886,11 +894,11 @@ function breadcrumbLd(trail) {
     itemListElement: trail.map(([name, p], i) => ({ '@type': 'ListItem', position: i + 1, name, item: `https://agentleaderboards.com/${p}` })) });
 }
 function siteLd(d) {
-  const org = { '@type': 'Organization', '@id': 'https://agentleaderboards.com/#org', name: 'AgentLeaderboards', url: 'https://agentleaderboards.com/', logo: 'https://agentleaderboards.com/icon-512.png' };
+  const org = { '@type': 'Organization', '@id': 'https://agentleaderboards.com/#org', name: 'Agent Leaderboards', alternateName: ['AgentLeaderboards', 'agentleaderboards.com'], url: 'https://agentleaderboards.com/', logo: 'https://agentleaderboards.com/icon-512.png' };
   return ldScript({ '@context': 'https://schema.org', '@graph': [
     org,
-    { '@type': 'WebSite', '@id': 'https://agentleaderboards.com/#site', name: 'AgentLeaderboards', url: 'https://agentleaderboards.com/', publisher: { '@id': org['@id'] } },
-    { '@type': 'Dataset', name: 'AgentLeaderboards: AI model and agent framework rankings',
+    { '@type': 'WebSite', '@id': 'https://agentleaderboards.com/#site', name: 'Agent Leaderboards', alternateName: ['AgentLeaderboards', 'agentleaderboards.com'], url: 'https://agentleaderboards.com/', publisher: { '@id': org['@id'] } },
+    { '@type': 'Dataset', name: 'Agent Leaderboards: AI model and agent framework rankings',
       description: `Daily capability-versus-cost rankings for ${d.counts.models} AI models across ${d.counts.routing_tasks} task types, plus ${d.counts.frameworks} agent frameworks with GitHub adoption and SWE-bench results. Every metric carries its public source URL and retrieved-at time; missing values are null, never estimated.`,
       url: 'https://agentleaderboards.com/api.html', creator: { '@id': org['@id'] }, isAccessibleForFree: true,
       license: 'https://agentleaderboards.com/api.html', dateModified: d.generated_at,
@@ -929,7 +937,7 @@ function embedWidget(d, r, n = 10) {
 <td class="p">${usd(m.price.blended_per_mtok)}</td></tr>`).join('');
   return `<!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${esc(r.label)} — AgentLeaderboards</title>
+<title>${esc(r.label)} — Agent Leaderboards</title>
 <meta name="robots" content="noindex">
 <style>
 :root{--bg:#fbf7ee;--fg:#1c2940;--mut:#4f5666;--bd:#d6c7a6;--acc:#a3501f}
@@ -987,7 +995,7 @@ function upd(){
 t.addEventListener('change',upd);n.addEventListener('input',upd);upd();
 })();
 </script>`;
-  return layout('Embed a Leaderboard — AgentLeaderboards', 'Free embeddable, self-updating AI model capability-vs-cost tables for your site. Attribution link required, nothing else.', 'api', body, d, 'embed.html');
+  return layout('Embed a Leaderboard — Agent Leaderboards', 'Free embeddable, self-updating AI model capability-vs-cost tables for your site. Attribution link required, nothing else.', 'api', body, d, 'embed.html');
 }
 
 function affiliateDisclosure() {
@@ -1027,7 +1035,7 @@ ${affiliateDisclosure()}
 
 <section><h2>Corrections</h2><div class="card">Found something wrong or something we should disclose? Email <a href="mailto:hi@agentleaderboards.com">hi@agentleaderboards.com</a>. Corrections ship in the next daily build, and material ones get noted here.</div></section>
 </div>`;
-  return layout('Conflicts of Interest — AgentLeaderboards', 'Who benefits from these rankings, what we have a stake in, and the known biases of every data source we use.', 'conflicts', body, d);
+  return layout('Conflicts of Interest — Agent Leaderboards', 'Who benefits from these rankings, what we have a stake in, and the known biases of every data source we use.', 'conflicts', body, d);
 }
 
 function methodologyPage(d) {
@@ -1085,7 +1093,7 @@ ${d.sources.or_categories ? `<div class="card"><h3 style="margin-top:0">OpenRout
 
 <section><h2>Corrections</h2><div class="card">Spotted something wrong? Email <a href="mailto:hi@agentleaderboards.com">hi@agentleaderboards.com</a>. Corrections ship in the next daily build.</div></section>
 </div>`;
-  return layout('Methodology — AgentLeaderboards', 'How AgentLeaderboards sources, verifies and refreshes its data: live public sources, per-metric provenance, nulls instead of guesses, daily automated refresh.', 'methodology', body, d);
+  return layout('Methodology — Agent Leaderboards', 'How AgentLeaderboards sources, verifies and refreshes its data: live public sources, per-metric provenance, nulls instead of guesses, daily automated refresh.', 'methodology', body, d);
 }
 
 function apiPage(d) {
@@ -1147,7 +1155,7 @@ ${mcpPages.apiSection()}
 <p class="sub" style="margin-top:8px">${keysPages.LIVE ? 'The data needs no key, quota or signup; <a href="#keys">optional keys</a> only raise limits on the endpoints that run code.' : 'No key, no quota, no signup.'} If you need a bulk dump or a different refresh cadence, email <a href="mailto:hi@agentleaderboards.com">hi@agentleaderboards.com</a>.</p>
 </div></section>
 </div>`;
-  return layout('Free Model Routing API for Agents — AgentLeaderboards', 'Free, no-key JSON API telling bots which AI model to use for a task at a given budget: capability vs cost per token, Pareto frontier, open CORS, refreshed daily.', 'api', body, d);
+  return layout('Free Model Routing API for Agents — Agent Leaderboards', 'Free, no-key JSON API telling bots which AI model to use for a task at a given budget: capability vs cost per token, Pareto frontier, open CORS, refreshed daily.', 'api', body, d);
 }
 
 // ---------------- text surfaces ----------------

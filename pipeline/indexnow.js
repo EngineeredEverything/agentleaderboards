@@ -3,7 +3,7 @@
 // changed after each daily build. ChatGPT search draws most of its citations
 // from Bing's index, so fast Bing indexing matters for AI-assistant visibility.
 //
-// Off unless INDEXNOW_KEY is set (8-128 chars, a-z A-Z 0-9 -). The key is not a
+// Key: INDEXNOW_KEY if set, else config.indexNowKey (8-128 chars, a-z A-Z 0-9 -). The key is not a
 // secret: IndexNow proves site ownership by fetching /<key>.txt, which build.js
 // writes when the variable is set. Failures are logged, never fatal.
 
@@ -11,11 +11,11 @@ const fs = require('fs');
 const path = require('path');
 const https = require('https');
 
-const KEY = process.env.INDEXNOW_KEY || '';
+const KEY = process.env.INDEXNOW_KEY ?? require('./config').indexNowKey ?? '';
 const HOST = 'agentleaderboards.com';
 const ROOT = path.join(__dirname, '..');
 
-if (!KEY) { console.log('IndexNow: INDEXNOW_KEY not set, skipping'); process.exit(0); }
+if (!KEY) { console.log('IndexNow: no key set, skipping'); process.exit(0); }
 if (!/^[A-Za-z0-9-]{8,128}$/.test(KEY)) { console.log('IndexNow: INDEXNOW_KEY has an invalid format, skipping'); process.exit(0); }
 
 const sitemap = fs.readFileSync(path.join(ROOT, 'sitemap.xml'), 'utf8');

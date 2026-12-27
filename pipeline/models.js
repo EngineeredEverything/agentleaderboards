@@ -86,7 +86,7 @@ ${alt}
 ${cmp.length ? `<section><h2>Compare</h2><div class="card"><ul style="columns:2;padding-left:18px">${cmp.map(p => `<li><a href="/${esc(p)}">${esc(p.replace('compare/', '').replace('.html', '').split('-vs-').join(' vs '))}</a></li>`).join('')}</ul></div></section>` : ''}
 <section><h2>Use this data</h2><div class="card">As JSON: <a href="/api/v1/models.json">/api/v1/models.json</a> (find <code>${esc(m.id)}</code>) · per-task boards under <a href="/api/v1/route/index.json">/api/v1/route/</a> · CSV: <a href="/api/v1/models.csv">/api/v1/models.csv</a>. ${boards.length ? `Rank badge: <a href="/badges.html">badges</a>.` : ''}</div></section>
 </div>`;
-  return layout(`${m.name}: price, context and rankings — AgentLeaderboards`,
+  return layout(`${m.name}: price, context and rankings — Agent Leaderboards`,
     `${m.name} by ${m.provider_name}: ${usd(m.price_blended_per_mtok)} per million tokens blended, ${ctx(m.context_length)} context${boards.length ? `, best rank #${boards[0].rank} for ${boards[0].label.toLowerCase()}` : ''}. Updated daily.`,
     'models', body, d, `model/${s}.html`,
     breadcrumbLd([['AgentLeaderboards', ''], [m.provider_name, ''], [m.name, `model/${s}.html`]]));
@@ -132,7 +132,7 @@ ${r ? `<section><h2>What to use instead</h2><div class="card"><p class="sub" sty
 <section><div class="card"><a href="/models.html">All ${d.models.length} models</a> · <a href="/router.html">All task boards</a> · <a href="/ask.html">Ask which model to use</a></div></section>
 </div>`;
   const tag = [info.id, info.name, info.task || '', info.provider || ''].map(x => esc(String(x).replace(/\|/g, '/'))).join('|');
-  return layout(`${info.name} is no longer available — AgentLeaderboards`, `${info.name} has left the catalog. See today's picks on its task board.`, 'models', body, d, rel)
+  return layout(`${info.name} is no longer available — Agent Leaderboards`, `${info.name} has left the catalog. See today's picks on its task board.`, 'models', body, d, rel)
     .replace(/<link rel="canonical"[^>]*>/, `<meta name="robots" content="noindex"><meta name="alb-retired" content="${tag}">`);
 }
 

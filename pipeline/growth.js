@@ -137,7 +137,7 @@ function upd(){var x=C[k.value][it.value];if(!x)return;
 k.addEventListener('change',fillItems);it.addEventListener('change',fillTasks);tk.addEventListener('change',upd);fillItems();
 })();
 </script>`;
-  return layout('Rank badges for AI models and agents — AgentLeaderboards',
+  return layout('Rank badges for AI models and agents — Agent Leaderboards',
     'Free, self-updating rank badges for READMEs and model cards: show where your AI model or agent ranks on AgentLeaderboards.',
     'api', body, d, 'badges.html');
 }
@@ -207,7 +207,7 @@ function modelPairPage(d, a, b) {
 <p class="src">Capability: Arena leaderboard dataset (CC-BY-4.0). Pricing: OpenRouter, retrieved ${esc(day(d.sources.openrouter.retrieved_at))}. See <a href="/methodology.html">methodology</a>.</p></section>
 <section><h2>Pick by budget instead</h2><div class="card">Two models are rarely the whole choice. <a href="/router.html">Set a task and a price ceiling</a> to see every model on the capability-versus-cost frontier, or fetch <code>/api/v1/route/coding.json</code>. <a href="/compare/">More comparisons</a>.</div></section>
 </div>`;
-  return layout(`${a.name} vs ${b.name}: which is better? (${month}) — AgentLeaderboards`,
+  return layout(`${a.name} vs ${b.name}: which is better? (${month}) — Agent Leaderboards`,
     `${a.name} vs ${b.name} compared on ${winsA + winsB} task boards, price and context window. ${verdict}`.slice(0, 300),
     'models', body, d, `compare/${slug(a.id)}-vs-${slug(b.id)}.html`,
     breadcrumbLd([['AgentLeaderboards', ''], ['Compare', 'compare/'], [`${a.name} vs ${b.name}`, `compare/${slug(a.id)}-vs-${slug(b.id)}.html`]]));
@@ -257,7 +257,7 @@ function agentPairPage(d, a, b) {
 <p class="src">Source: <a href="${esc(d.sources.swebench.url)}">swebench.com</a>, board last updated ${esc(d.sources.swebench.board_last_updated ?? '—')}.</p></section>
 <section><h2>The model matters too</h2><div class="card">Most coding agents can run more than one model. Strongest coding models on our board today: ${top}. <a href="/best-model-for-coding.html">Full coding board</a> · <a href="/frameworks.html">all agent standings</a> · <a href="/compare/">more comparisons</a>.</div></section>
 </div>`;
-  return layout(`${a.name} vs ${b.name} (${day(d.generated_at).slice(0, 7)}) — AgentLeaderboards`,
+  return layout(`${a.name} vs ${b.name} (${day(d.generated_at).slice(0, 7)}) — Agent Leaderboards`,
     `${a.name} vs ${b.name}: GitHub adoption, licence, activity and published SWE-bench results, side by side. Updated daily.`,
     'frameworks', body, d, `compare/${slug(a.id)}-vs-${slug(b.id)}.html`,
     breadcrumbLd([['AgentLeaderboards', ''], ['Compare', 'compare/'], [`${a.name} vs ${b.name}`, `compare/${slug(a.id)}-vs-${slug(b.id)}.html`]]));
@@ -286,7 +286,7 @@ function buildCompare(d) {
 <section><h2>Coding agents</h2>${list(links.agents)}</section>
 <section><h2>Models</h2>${list(links.models)}</section>
 </div>`;
-  pages.push({ path: 'compare/index.html', content: layout('Compare AI models and coding agents — AgentLeaderboards',
+  pages.push({ path: 'compare/index.html', content: layout('Compare AI models and coding agents — Agent Leaderboards',
     'Side-by-side comparisons of top AI models and coding agents: task ranks, price, context, GitHub adoption and SWE-bench results. Updated daily.', 'models', body, d, 'compare/') });
   return { pages, links };
 }
@@ -370,7 +370,7 @@ function buildChanges(d, root) {
 <div class="wrap">${changesSection('This week', week)}${changesSection('This month', month)}
 <div class="card note">Also as JSON: <a href="/api/v1/changes.json">/api/v1/changes.json</a>. To hear about each new model and price change within about 15 minutes, follow the <a href="/feed.xml">Atom feed</a> (works in feed readers and in Slack, Discord, n8n, Make and Zapier RSS steps) or read <a href="/api/v1/events.json">/api/v1/events.json</a>.</div></div>`;
   return {
-    html: layout(`What moved in AI model rankings (${day(d.generated_at).slice(0, 7)}) — AgentLeaderboards`,
+    html: layout(`What moved in AI model rankings (${day(d.generated_at).slice(0, 7)}) — Agent Leaderboards`,
       'New #1 models, biggest climbers, new releases and price changes in AI model and agent rankings this week and this month. Updated daily.',
       'models', body, d, 'changes.html'),
     json: JSON.stringify({ generated_at: d.generated_at, week, month }),

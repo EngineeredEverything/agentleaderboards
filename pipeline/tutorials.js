@@ -75,7 +75,7 @@ function n8nPage(d) {
 
 <section><h2>About the data</h2><div class="card">Prices come from OpenRouter's public model catalog and refresh once a day; every field is documented on our <a href="/api.html">API page</a>. Free for any use with a visible link back. See <a href="/methodology.html">methodology</a>.</div></section>
 </div>`;
-  return layout('Slack alert when an AI model drops under your budget (n8n tutorial) — AgentLeaderboards',
+  return layout('Slack alert when an AI model drops under your budget (n8n tutorial) — Agent Leaderboards',
     'Step-by-step n8n workflow: check AI model prices daily from the free AgentLeaderboards API, compare with yesterday, and post to Slack when a model drops under your budget. Import file included.',
     'api', body, d, 'tutorials/n8n-price-drop-alert.html',
     breadcrumbLd([['AgentLeaderboards', ''], ['Tutorials', 'tutorials/'], ['n8n price-drop alert', 'tutorials/n8n-price-drop-alert.html']]));
@@ -88,7 +88,7 @@ function indexPage(d) {
 <div class="wrap"><section><div class="card"><ul style="padding-left:18px">
 <li><a href="/tutorials/n8n-price-drop-alert.html">Get a Slack alert when an AI model drops under your budget, with n8n</a></li>
 </ul></div></section></div>`;
-  return layout('Tutorials — AgentLeaderboards', 'Hands-on tutorials for building with the free AgentLeaderboards model data API.', 'api', body, d, 'tutorials/');
+  return layout('Tutorials — Agent Leaderboards', 'Hands-on tutorials for building with the free AgentLeaderboards model data API.', 'api', body, d, 'tutorials/');
 }
 
 /** Writes the tutorial pages and import files; returns sitemap paths. */

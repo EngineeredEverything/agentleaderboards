@@ -144,7 +144,7 @@ function termsPage(d, templates) {
 <h2>Contact</h2>
 <p><a href="mailto:hi@agentleaderboards.com">hi@agentleaderboards.com</a></p>
 </div></section></div>`;
-  return templates.layout('API Key Terms — AgentLeaderboards', 'Terms for the free API keys agents can get from AgentLeaderboards in one request: fair use, what we keep, revoking.', 'api', body, d, 'api-terms.html');
+  return templates.layout('API Key Terms — Agent Leaderboards', 'Terms for the free API keys agents can get from AgentLeaderboards in one request: fair use, what we keep, revoking.', 'api', body, d, 'api-terms.html');
 }
 
 function claimPage(d, templates) {
@@ -164,7 +164,7 @@ function claimPage(d, templates) {
 </div></section></div>
 <script src="/js/claim.js" defer></script>`;
   const head = '<meta name="robots" content="noindex">';
-  return templates.layout('Claim an API key — AgentLeaderboards', 'Claim or block an API key your agent made on AgentLeaderboards.', 'api', body, d, 'keys/claim.html', head);
+  return templates.layout('Claim an API key — Agent Leaderboards', 'Claim or block an API key your agent made on AgentLeaderboards.', 'api', body, d, 'keys/claim.html', head);
 }
 
 /** Writes the pages when keys are live; returns sitemap paths. */
