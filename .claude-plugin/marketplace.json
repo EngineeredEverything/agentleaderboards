@@ -1,0 +1,11 @@
+{
+  "name": "agentleaderboards",
+  "owner": { "name": "Agent Leaderboards", "url": "https://agentleaderboards.com" },
+  "plugins": [
+    {
+      "name": "agentleaderboards",
+      "source": "./integrations/claude-plugin",
+      "description": "Pick the best-value AI model per task from live rankings and prices; local routing skill plus the free MCP server."
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.1.0/plugin.schema.json",
+  "name": "agentleaderboards",
+  "version": "0.1.0",
+  "description": "Pick the best-value AI model for a task or prompt from Agent Leaderboards' live rankings of 300+ models and their current API prices. A skill that routes locally (prompts never leave the machine) plus the free read-only MCP server.",
+  "homepage": "https://agentleaderboards.com/local-router.html"
+}

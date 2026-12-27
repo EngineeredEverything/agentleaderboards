@@ -34,4 +34,17 @@ if (fs.existsSync(home)) {
     assert.ok(r.includes('Sitemap: https://agentleaderboards.com/sitemap.xml'));
   });
 }
+const wk = path.join(ROOT, '.well-known', 'skills', 'index.json');
+if (fs.existsSync(wk)) {
+  t('the skill index lists choose-ai-model and its SKILL.md is served beside it', () => {
+    const idx = JSON.parse(fs.readFileSync(wk, 'utf8'));
+    const s = idx.skills.find(x => x.name === 'choose-ai-model');
+    assert.ok(s && s.description.length > 50 && s.files.includes('SKILL.md'));
+    const md = fs.readFileSync(path.join(ROOT, '.well-known', 'skills', 'choose-ai-model', 'SKILL.md'), 'utf8');
+    assert.ok(/^---\nname: choose-ai-model\n/.test(md));
+  });
+}
+for (const f of ['integrations/agent-plugin/plugin.json', 'integrations/agent-plugin/mcp.json', 'integrations/claude-plugin/.claude-plugin/plugin.json', 'integrations/claude-plugin/.mcp.json', '.claude-plugin/marketplace.json']) {
+  t(`${f} is valid JSON naming agentleaderboards`, () => assert.ok(JSON.stringify(JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8'))).includes('agentleaderboards')));
+}
 console.log(`${n} search checks passed`);

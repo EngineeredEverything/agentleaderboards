@@ -34,7 +34,14 @@ function mcpPage(d, t) {
 <li><b>Claude Code:</b> <code>claude mcp add --transport http agentleaderboards ${URL_}</code></li>
 <li><b>Cursor:</b> add to <code>~/.cursor/mcp.json</code>: <code>{"mcpServers": {"agentleaderboards": {"url": "${URL_}"}}}</code></li>
 <li><b>VS Code:</b> add to <code>.vscode/mcp.json</code>: <code>{"servers": {"agentleaderboards": {"type": "http", "url": "${URL_}"}}}</code></li>
+<li><b>Hermes Agent:</b> in <code>~/.hermes/config.yaml</code>: <code>mcp_servers:</code> → <code>agentleaderboards:</code> → <code>url: ${URL_}</code></li>
+<li><b>Windsurf:</b> in its MCP config: <code>{"mcpServers": {"agentleaderboards": {"serverUrl": "${URL_}"}}}</code></li>
+<li><b>Open WebUI, Goose, Cline and others:</b> add a remote MCP server (Streamable HTTP) with the URL above. Open WebUI can also use the <a href="/api/v1/openapi.json">OpenAPI spec</a> as a tool server.</li>
 <li><b>Anything else:</b> any MCP client that supports remote servers over Streamable HTTP. The server is stateless and answers JSON.</li>
+</ul></div></section>
+<section><h2>Or add it as a skill</h2><div class="card"><p>The <code>choose-ai-model</code> skill teaches your agent to pick a model with the free <a href="/local-router.html">router library</a>, which runs on your machine, so prompts never leave it.</p><ul style="padding-left:18px">
+<li><b>Hermes Agent:</b> <code>hermes skills install well-known:${SITE}/.well-known/skills/choose-ai-model</code></li>
+<li><b>Any agent that reads SKILL.md</b> (OpenClaw, Claude Code and others): save <a href="/.well-known/skills/choose-ai-model/SKILL.md">SKILL.md</a> into its skills folder as <code>choose-ai-model/SKILL.md</code>.</li>
 </ul></div></section>
 <section><h2>Tools</h2><div class="tablewrap"><table><thead><tr><th>Tool</th><th class="wide">What it does</th></tr></thead><tbody>
 ${TOOLS.map(([n, w]) => `<tr><td><code>${n}</code></td><td class="wide">${esc(w)}</td></tr>`).join('\n')}

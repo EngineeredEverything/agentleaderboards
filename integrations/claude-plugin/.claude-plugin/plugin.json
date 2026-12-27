@@ -1,0 +1,8 @@
+{
+  "name": "agentleaderboards",
+  "version": "0.1.0",
+  "description": "Pick the best-value AI model for a task or prompt from live rankings of 300+ models and their current API prices. Includes a skill that routes locally (prompts never leave your machine) and the free read-only MCP server.",
+  "homepage": "https://agentleaderboards.com/local-router.html",
+  "author": { "name": "Agent Leaderboards", "url": "https://agentleaderboards.com" },
+  "keywords": ["model routing", "llm", "pricing", "leaderboard", "mcp"]
+}
