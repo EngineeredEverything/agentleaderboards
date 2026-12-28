@@ -10,7 +10,7 @@
 //
 // Pure generation from the canonical data object. No network calls.
 
-const { layout, breadcrumbLd, esc, usd, day, ctx, modelSlug, modelLink } = require('./templates');
+const { layout, modelPageLd, esc, usd, day, ctx, modelSlug, modelLink } = require('./templates');
 const standing = require('./standing');
 
 /** Every board a model appears on, best rank first. */
@@ -89,7 +89,10 @@ ${cmp.length ? `<section><h2>Compare</h2><div class="card"><ul style="columns:2;
   return layout(`${m.name}: price, context and rankings — Agent Leaderboards`,
     `${m.name} by ${m.provider_name}: ${usd(m.price_blended_per_mtok)} per million tokens blended, ${ctx(m.context_length)} context${boards.length ? `, best rank #${boards[0].rank} for ${boards[0].label.toLowerCase()}` : ''}. Updated daily.`,
     'models', body, d, `model/${s}.html`,
-    breadcrumbLd([['AgentLeaderboards', ''], [m.provider_name, ''], [m.name, `model/${s}.html`]]));
+    // WebPage + SoftwareApplication + BreadcrumbList in one graph. Until now a
+    // model page carried a breadcrumb and nothing else, so nothing in the markup
+    // said what the page was about or tied it to the site's Organization.
+    modelPageLd(m, s, [['AgentLeaderboards', ''], [m.provider_name, ''], [m.name, `model/${s}.html`]]));
 }
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];

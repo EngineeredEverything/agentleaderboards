@@ -661,7 +661,8 @@ ${FILTERS(true)}
 <script>${TABLE_FILTER_JS}</script>`;
   return layout(`All ${d.models.length} AI models, open-weight and API, compared — Agent Leaderboards`,
     `Every text AI model we track: ${d.models.length} models, ${nOpen} with open weights. Filter by open weights, tool calling, price and score. Updated daily.`,
-    'models', body, d, 'models.html');
+    'models', body, d, 'models.html',
+    rankedListLd(`All ${d.models.length} AI models we track`, d.models.map(m => m.name)));
 }
 
 /** One page answering "best open-weight model for X", across every task board. */
@@ -820,7 +821,8 @@ ${affiliateBox()}
 <section><h3>All SWE-bench boards we track</h3><div class="card"><ul>${boardsSummary}</ul>
 <p class="src" style="margin-top:8px">Full extracts: <a href="/api/v1/swebench.json">/api/v1/swebench.json</a></p></div></section>
 </div>`;
-  return layout('Agent Framework Standings — OpenClaw vs Hermes vs the field', 'Live GitHub standings for OpenClaw, Hermes Agent, Claude Code, Codex, OpenHands, aider and more, plus SWE-bench Verified agent rankings. Refreshed daily.', 'frameworks', body, d);
+  return layout('Agent Framework Standings — OpenClaw vs Hermes vs the field', 'Live GitHub standings for OpenClaw, Hermes Agent, Claude Code, Codex, OpenHands, aider and more, plus SWE-bench Verified agent rankings. Refreshed daily.', 'frameworks', body, d, undefined,
+    rankedListLd('Agent framework standings', (d.frameworks || []).map(f => f.name || f.repo).filter(Boolean)));
 }
 
 /**
@@ -923,6 +925,67 @@ function itemListLd(r) {
     itemListElement: r.models.slice(0, 10).map((m, i) => ({ '@type': 'ListItem', position: i + 1, name: m.name })),
   };
   return ldScript(ld);
+}
+
+/**
+ * A ranked ItemList for a page that shows one, naming only what the page lists.
+ * The board pages have had one since PR 49; models.html and frameworks.html are
+ * the two ranked pages that carried no structured data at all, so an AI search
+ * engine reading them had to infer the ranking from the HTML table.
+ *
+ * Nothing here is new information: the names are the rows the reader sees.
+ */
+function rankedListLd(name, names, descending = true) {
+  const items = names.slice(0, 25);
+  if (!items.length) return '';
+  return ldScript({
+    '@context': 'https://schema.org', '@type': 'ItemList', name,
+    itemListOrder: descending ? 'https://schema.org/ItemListOrderDescending' : 'https://schema.org/ItemListOrderAscending',
+    numberOfItems: items.length,
+    itemListElement: items.map((n, i) => ({ '@type': 'ListItem', position: i + 1, name: n })),
+  });
+}
+
+/**
+ * Page-level structured data for a model page: what the page is, what it is
+ * about, and where it sits in the site, folded into one graph with the
+ * breadcrumb so the three nodes reference each other by @id.
+ *
+ * Deliberately absent:
+ *  - dateModified. The honest value is the day the page's content last moved,
+ *    which pipeline/sitemap-dates.js only knows after the pages are written;
+ *    rendering it here would either lag a build or make the page re-hash itself
+ *    every time it changed. The sitemap carries that date instead, which is
+ *    where crawlers look for it.
+ *  - offers / price. These are real published prices, but an Offer makes the
+ *    page eligible for product rich results and Search Console then reports
+ *    every page as a product missing images and reviews. The prices are in the
+ *    visible table and in /api/v1/models.json, which llms.txt points crawlers at.
+ *  - aggregateRating / review. We have no reviews. Inventing them is exactly the
+ *    kind of structured-data spam that gets a site's rich results turned off.
+ */
+function modelPageLd(m, slug, trail) {
+  const url = `https://agentleaderboards.com/model/${slug}.html`;
+  return ldScript({
+    '@context': 'https://schema.org',
+    '@graph': [
+      { '@type': 'WebPage', '@id': `${url}#webpage`, url, name: `${m.name}: price, context and rankings`,
+        isPartOf: { '@id': 'https://agentleaderboards.com/#site' },
+        publisher: { '@id': 'https://agentleaderboards.com/#org' },
+        breadcrumb: { '@id': `${url}#breadcrumb` },
+        about: { '@id': `${url}#model` }, inLanguage: 'en' },
+      { '@type': 'SoftwareApplication', '@id': `${url}#model`, name: m.name, url,
+        applicationCategory: 'AI language model',
+        provider: { '@type': 'Organization', name: m.provider_name } },
+      // A trail entry with no path is a label, not a page -- the provider name has
+      // no page of its own. The old breadcrumb pointed those at the homepage, so two
+      // crumbs claimed the same URL; schema.org lets a ListItem carry a name alone.
+      { '@type': 'BreadcrumbList', '@id': `${url}#breadcrumb`,
+        itemListElement: trail.map(([name, pth], i) => (i === 0 || pth
+          ? { '@type': 'ListItem', position: i + 1, name, item: `https://agentleaderboards.com/${pth}` }
+          : { '@type': 'ListItem', position: i + 1, name })) },
+    ],
+  });
 }
 
 /**
@@ -1364,12 +1427,25 @@ Sitemap: https://agentleaderboards.com/sitemap.xml
 `;
 }
 
-function sitemap(d, extra = []) {
-  const today = day(d.generated_at);
+/** Every sitemap path, homepage first as ''. */
+function sitemapPaths(d, extra = []) {
   const taskPages = Object.values(d.routes ?? {}).map(r => `best-model-for-${r.task}.html`);
-  const urls = ['', 'models.html', 'best-open-weight-models.html', 'router.html', 'frameworks.html', 'methodology.html', 'conflicts.html', 'api.html',
-    ...taskPages, ...extra, 'llms.txt', 'leaderboard.md']
-    .map(u => `  <url><loc>https://agentleaderboards.com/${u}</loc><lastmod>${today}</lastmod><changefreq>daily</changefreq></url>`).join('\n');
+  return ['', 'models.html', 'best-open-weight-models.html', 'router.html', 'frameworks.html', 'methodology.html', 'conflicts.html', 'api.html',
+    ...taskPages, ...extra, 'llms.txt', 'leaderboard.md'];
+}
+
+/**
+ * The sitemap. `dates` maps a path to the day its content last changed
+ * (pipeline/sitemap-dates.js); any path it omits falls back to the build date.
+ *
+ * No <changefreq>: it used to say "daily" for every URL including /privacy.html,
+ * which was simply untrue. Google ignores the element outright and Bing treats it
+ * as a hint at best, so an accurate <lastmod> on its own is the stronger signal.
+ */
+function sitemap(d, extra = [], dates = {}) {
+  const today = day(d.generated_at);
+  const urls = sitemapPaths(d, extra)
+    .map(u => `  <url><loc>https://agentleaderboards.com/${u}</loc><lastmod>${dates[u] || today}</lastmod></url>`).join('\n');
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${urls}
@@ -1377,4 +1453,4 @@ ${urls}
 `;
 }
 
-module.exports = { retireTag, saveStrip, breadcrumbLd, ldScript, layout, esc, num, usd, day, ctx, modelSlug, modelLink, indexPage, modelsPage, openWeightPage, notFoundPage, staleBar, routerPage, taskPage, conflictsPage, routerMd, embedWidget, embedIndexPage, frameworksPage, methodologyPage, apiPage, llmsTxt, leaderboardMd, agentManifest, robotsTxt, sitemap };
+module.exports = { retireTag, saveStrip, breadcrumbLd, ldScript, layout, esc, num, usd, day, ctx, modelSlug, modelLink, indexPage, modelsPage, openWeightPage, notFoundPage, staleBar, routerPage, taskPage, conflictsPage, routerMd, embedWidget, embedIndexPage, frameworksPage, methodologyPage, apiPage, llmsTxt, leaderboardMd, agentManifest, robotsTxt, sitemap, sitemapPaths, rankedListLd, modelPageLd };
