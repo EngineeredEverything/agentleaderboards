@@ -294,6 +294,7 @@ ${body}
 <p style="margin-top:6px"><a href="/compare/">Compare models and agents</a> · <a href="/best-open-weight-models.html">Best open-weight models</a> · <a href="/changes.html">What moved this week</a> · <a href="/badges.html">Rank badges</a> · <a href="/embed.html">Embed a leaderboard</a> · <a href="/tutorials/">Tutorials</a></p>
 <p style="margin-top:6px">Machine-readable: <a href="/api/v1/index.json">JSON API</a> · <a href="/llms.txt">llms.txt</a> · <a href="/leaderboard.md">leaderboard.md</a> · <a href="/.well-known/agent.json">agent.json</a>${mcpPages.footerLink()}. Free with attribution.</p>
 <p style="margin-top:6px">Disclosure: <a href="https://gcrab.com">gcrab</a>, listed on the frameworks page, is built by this site's operators, and links marked Affiliate earn us a commission. Neither affects any ranking — see our <a href="/conflicts.html">conflicts of interest</a> page for both and every source's known bias. Free to reuse with attribution. <a href="/privacy.html">Privacy</a>.</p>
+<div class="fulkd-badge" style="margin-top:16px;padding-bottom:16px;text-align:center"><a href="https://fulkdefense.com/verify/?site=agentleaderboards.com" target="_blank" rel="noopener" style="display:inline-block"><img src="https://fulkdefense.com/api/badge/agentleaderboards.com.svg?theme=light" height="56" alt="FULK'D Checked: site check passed by FULK'Defense" loading="lazy"></a></div>
 </div></footer>
 <script>${SORT_JS}</script>${active === 'ask' ? '' : '\n<script src="/js/ask-bubble.js" defer></script>'}
 </body>
