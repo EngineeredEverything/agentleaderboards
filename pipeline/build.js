@@ -395,6 +395,15 @@ write('leaderboard.md', templates.leaderboardMd(data));
 write('md/index.md', templates.leaderboardMd(data));
 write('md/router.md', templates.routerMd(data, routes));
 write('.well-known/agent.json', JSON.stringify(templates.agentManifest(data), null, 2));
+// Agent Skills discovery (agentskills.io well-known index): lets Hermes Agent and
+// other skill clients install the model-choice skill straight from this site, e.g.
+//   hermes skills install well-known:https://agentleaderboards.com/.well-known/skills/choose-ai-model
+{
+  const skillMd = fs.readFileSync(path.join(ROOT, 'integrations', 'agent-skill', 'SKILL.md'), 'utf8');
+  const skillDesc = (skillMd.match(/^description:\s*(.+)$/m) || [])[1] || '';
+  write('.well-known/skills/index.json', JSON.stringify({ skills: [{ name: 'choose-ai-model', description: skillDesc.trim(), files: ['SKILL.md'] }] }, null, 2));
+  write('.well-known/skills/choose-ai-model/SKILL.md', skillMd);
+}
 write('robots.txt', templates.robotsTxt());
 // IndexNow ownership file, only when the key is configured (see indexnow.js).
 const indexNowKey = process.env.INDEXNOW_KEY ?? config.indexNowKey ?? '';
