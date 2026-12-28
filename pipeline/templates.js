@@ -773,7 +773,7 @@ ${affiliateBox()}
 <div class="card">This whole site is machine-readable with no key and open CORS. Ask it a question directly: <code>GET /api/v1/route/coding.json</code> returns the ranked capability-vs-cost table for that task. Also <a href="/llms.txt">/llms.txt</a>, <a href="/leaderboard.md">/leaderboard.md</a>, and <a href="/api/v1/index.json">the full API index</a>. See <a href="/api.html">API &amp; Bots</a>.</div></section>
 </div>
 <script>${TABLE_FILTER_JS}</script>`;
-  return layout('Agent Leaderboards: AI Model and Agent Rankings by Task and Price', `Agent Leaderboards ranks ${d.counts.models} AI models and ${d.counts.frameworks} agent frameworks on each kind of work (coding, agents, reasoning, writing and more) against live API price. Source-linked, prices checked every 15 minutes, free API and MCP server.`, 'models', body, d, '', siteLd(d) + '\n<link rel="alternate" type="application/json" href="https://agentleaderboards.com/api/v1/hero.json" title="Homepage standings, headline and answers as JSON">');
+  return layout('Agent Leaderboards: AI Model and Agent Rankings by Task and Price', homeDescription(d), 'models', body, d, '', siteLd(d) + '\n<link rel="alternate" type="application/json" href="https://agentleaderboards.com/api/v1/hero.json" title="Homepage standings, headline and answers as JSON">');
 }
 
 function frameworksPage(d) {
@@ -895,6 +895,23 @@ function breadcrumbLd(trail) {
   return ldScript({ '@context': 'https://schema.org', '@type': 'BreadcrumbList',
     itemListElement: trail.map(([name, p], i) => ({ '@type': 'ListItem', position: i + 1, name, item: `https://agentleaderboards.com/${p}` })) });
 }
+/**
+ * The homepage meta description, used for <meta name="description">, og: and
+ * twitter: alike.
+ *
+ * Kept to 160 characters, which is roughly where Google truncates a result
+ * snippet: the old one ran to 226 and was cut mid-sentence, so the free API and
+ * MCP server -- the reason a developer would click -- never appeared. The brand
+ * and the two head terms ("AI models", "agent frameworks") come first, before
+ * anything a reader could skip.
+ *
+ * Separate from indexPage so the length can be tested at any catalog size: the
+ * counts are interpolated, and a four-digit model count must still fit.
+ */
+function homeDescription(d) {
+  return `Agent Leaderboards ranks ${d.counts.models} AI models and ${d.counts.frameworks} agent frameworks by task and live API price. Coding, agents, reasoning, writing. Free API and MCP server.`;
+}
+
 function siteLd(d) {
   const org = { '@type': 'Organization', '@id': 'https://agentleaderboards.com/#org', name: 'Agent Leaderboards', alternateName: ['AgentLeaderboards', 'agentleaderboards.com'], url: 'https://agentleaderboards.com/', logo: 'https://agentleaderboards.com/icon-512.png' };
   return ldScript({ '@context': 'https://schema.org', '@graph': [
@@ -1453,4 +1470,4 @@ ${urls}
 `;
 }
 
-module.exports = { retireTag, saveStrip, breadcrumbLd, ldScript, layout, esc, num, usd, day, ctx, modelSlug, modelLink, indexPage, modelsPage, openWeightPage, notFoundPage, staleBar, routerPage, taskPage, conflictsPage, routerMd, embedWidget, embedIndexPage, frameworksPage, methodologyPage, apiPage, llmsTxt, leaderboardMd, agentManifest, robotsTxt, sitemap, sitemapPaths, rankedListLd, modelPageLd };
+module.exports = { retireTag, saveStrip, breadcrumbLd, ldScript, layout, esc, num, usd, day, ctx, modelSlug, modelLink, indexPage, modelsPage, openWeightPage, notFoundPage, staleBar, routerPage, taskPage, conflictsPage, routerMd, embedWidget, embedIndexPage, frameworksPage, methodologyPage, apiPage, llmsTxt, leaderboardMd, agentManifest, robotsTxt, sitemap, sitemapPaths, rankedListLd, modelPageLd, homeDescription };

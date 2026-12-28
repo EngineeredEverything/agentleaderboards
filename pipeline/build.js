@@ -415,14 +415,12 @@ const modelPaths = modelPages.buildModelPages(data, write, growthPaths.filter(p 
 // Feeds of new models and price changes (/feed.xml, /feed.json, /api/v1/events.json).
 require('./events').build(SRC_DIR, orSnap.payload || [], orSnap.retrieved_at || data.generated_at,
   modelPaths.filter(p => p.startsWith('model/')).map(p => p.slice(6, -5)), write);
-// Sitemap. Every page it lists is already on disk at this point, so each one is
-// hashed against the hash recorded when it last changed: <lastmod> then carries
-// the day that page's content really moved, not the day this build ran.
+// The paths the sitemap will list. The sitemap itself is written at the very end
+// of the build: <lastmod> comes from hashing each page as it sits on disk, and the
+// core pages (index.html, models.html, frameworks.html, api.html and the rest) are
+// written further down, after the hero and weave stages. Hashing here would read
+// the PREVIOUS build's copy of those and date them one build late.
 const sitemapExtra = [...growthPaths, ...tutorialPaths, ...modelPaths, ...keyPaths, ...mcpPaths, ...(Object.keys(routes).length ? ['ask.html'] : [])];
-const sitemapDates = require('./sitemap-dates').resolve(ROOT, SRC_DIR, templates.sitemapPaths(data, sitemapExtra), templates.day(data.generated_at));
-console.log(`  sitemap dates: ${sitemapDates.changed} changed, ${sitemapDates.added} new, ${sitemapDates.unchanged} unchanged` +
-  (sitemapDates.missing.length ? `, ${sitemapDates.missing.length} not on disk (${sitemapDates.missing.slice(0, 3).join(', ')})` : ''));
-write('sitemap.xml', templates.sitemap(data, sitemapExtra, sitemapDates.dates));
 // The climb: homepage hero drawn from today's agent board, plus a standalone
 // SVG per board. Rank arrows compare with the newest daily snapshot that is at
 // least 7 days old, when the server's history archive has one.
@@ -525,5 +523,15 @@ for (const dir of ['model', 'compare', 'badge', 'embed']) {
   walk(base);
   console.log(`  sweep ${dir}/: ${dir === 'badge' ? 'neutralised' : 'removed'} ${removed} leftover file(s)${retired ? `, ${retired} kept as retired-model pages` : ''}`);
 }
+
+// Sitemap, last: every page it lists is now final on disk, so hashing each one
+// against the hash recorded when it last changed gives a <lastmod> that is the
+// day that page's content really moved, in the same build that moved it.
+// The sweeps above only touch files this build did NOT write, and no sitemap
+// path is one of those, so they cannot invalidate a hash taken here.
+const sitemapDates = require('./sitemap-dates').resolve(ROOT, SRC_DIR, templates.sitemapPaths(data, sitemapExtra), templates.day(data.generated_at));
+console.log(`  sitemap dates: ${sitemapDates.changed} changed, ${sitemapDates.added} new, ${sitemapDates.unchanged} unchanged` +
+  (sitemapDates.missing.length ? `, ${sitemapDates.missing.length} not on disk (${sitemapDates.missing.slice(0, 3).join(', ')})` : ''));
+write('sitemap.xml', templates.sitemap(data, sitemapExtra, sitemapDates.dates));
 
 console.log(`\nBuild complete: ${models.length} models, ${frameworks.length} frameworks, SWE-bench Verified top ${swebench['Verified']?.top.length ?? 0}.`);
