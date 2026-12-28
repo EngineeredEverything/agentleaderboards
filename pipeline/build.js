@@ -424,7 +424,14 @@ const modelPaths = modelPages.buildModelPages(data, write, growthPaths.filter(p 
 // Feeds of new models and price changes (/feed.xml, /feed.json, /api/v1/events.json).
 require('./events').build(SRC_DIR, orSnap.payload || [], orSnap.retrieved_at || data.generated_at,
   modelPaths.filter(p => p.startsWith('model/')).map(p => p.slice(6, -5)), write);
-write('sitemap.xml', templates.sitemap(data, [...growthPaths, ...tutorialPaths, ...modelPaths, ...keyPaths, ...mcpPaths, ...(Object.keys(routes).length ? ['ask.html'] : [])]));
+// Sitemap. Every page it lists is already on disk at this point, so each one is
+// hashed against the hash recorded when it last changed: <lastmod> then carries
+// the day that page's content really moved, not the day this build ran.
+const sitemapExtra = [...growthPaths, ...tutorialPaths, ...modelPaths, ...keyPaths, ...mcpPaths, ...(Object.keys(routes).length ? ['ask.html'] : [])];
+const sitemapDates = require('./sitemap-dates').resolve(ROOT, SRC_DIR, templates.sitemapPaths(data, sitemapExtra), templates.day(data.generated_at));
+console.log(`  sitemap dates: ${sitemapDates.changed} changed, ${sitemapDates.added} new, ${sitemapDates.unchanged} unchanged` +
+  (sitemapDates.missing.length ? `, ${sitemapDates.missing.length} not on disk (${sitemapDates.missing.slice(0, 3).join(', ')})` : ''));
+write('sitemap.xml', templates.sitemap(data, sitemapExtra, sitemapDates.dates));
 // The climb: homepage hero drawn from today's agent board, plus a standalone
 // SVG per board. Rank arrows compare with the newest daily snapshot that is at
 // least 7 days old, when the server's history archive has one.
