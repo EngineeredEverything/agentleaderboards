@@ -134,4 +134,57 @@ if (fs.existsSync(home)) {
   });
 }
 
+t('the homepage description fits a search result, and leads with the search words', () => {
+  const { homeDescription } = require('../pipeline/templates');
+  // The counts are interpolated, so the budget has to hold as the catalog grows:
+  // a four-digit model count must still fit.
+  for (const [models, frameworks] of [[325, 12], [9999, 99], [1, 1]]) {
+    const desc = homeDescription({ counts: { models, frameworks } });
+    assert.ok(desc.length <= 160, `description is ${desc.length} chars at ${models} models; Google truncates past ~160`);
+    // The words people search for come first, not after a clause of hedging.
+    assert.ok(/^Agent Leaderboards ranks/.test(desc), `should open with the brand and the verb, got: ${desc.slice(0, 40)}`);
+    const first = desc.slice(0, 95);
+    for (const word of ['AI models', 'agent frameworks', 'price']) {
+      assert.ok(first.includes(word), `"${word}" should be within the first 95 chars, which is what a result shows`);
+    }
+  }
+});
+
+t('the sitemap is written after the pages it hashes', () => {
+  // pipeline/sitemap-dates.js reads each page off disk. index.html, models.html,
+  // frameworks.html and api.html are written late in the build, after the hero and
+  // weave stages, so a sitemap written before them hashes the PREVIOUS build's
+  // copies and dates them a build late. This guards that ordering, which is
+  // otherwise invisible and easy to undo.
+  const src = fs.readFileSync(path.join(ROOT, 'pipeline', 'build.js'), 'utf8').split('\n');
+  const lineOf = needle => src.findIndex(l => l.includes(needle)) + 1;
+  const sitemapLine = lineOf("write('sitemap.xml'");
+  assert.ok(sitemapLine > 0, 'build.js must write sitemap.xml');
+  for (const page of ["write('index.html'", "write('models.html'", "write('frameworks.html'", "write('api.html'", "write('conflicts.html'"]) {
+    const at = lineOf(page);
+    assert.ok(at > 0, `build.js should write ${page}`);
+    assert.ok(at < sitemapLine, `${page} is written at line ${at}, after the sitemap at ${sitemapLine}: its lastmod would be a build late`);
+  }
+});
+
+if (fs.existsSync(home)) {
+  t('the built homepage renders that one description into all three tags', () => {
+    const { homeDescription } = require('../pipeline/templates');
+    const built = fs.readFileSync(home, 'utf8');
+    const head = built.slice(0, built.indexOf('</head>'));
+    const grab = re => (head.match(re) || [])[1];
+    const desc = grab(/<meta name="description" content="([^"]*)"/);
+    assert.ok(desc, 'homepage must have a meta description');
+    assert.ok(desc.length <= 160, `built description is ${desc.length} chars`);
+    // og and twitter come from the same string: they must not drift apart.
+    assert.strictEqual(grab(/<meta property="og:description" content="([^"]*)"/), desc);
+    assert.strictEqual(grab(/<meta name="twitter:description" content="([^"]*)"/), desc);
+    // And it is the function's output, not a stale literal left behind somewhere.
+    const counts = (built.match(/ranks (\d+) AI models and (\d+) agent frameworks/) || []).slice(1).map(Number);
+    if (counts.length === 2) {
+      assert.strictEqual(desc, homeDescription({ counts: { models: counts[0], frameworks: counts[1] } }));
+    }
+  });
+}
+
 console.log(`${n} search checks passed`);
