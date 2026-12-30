@@ -40,10 +40,11 @@ module.exports = {
   // location from deploy/nginx-mcp.conf.
   mcpServer: true,
   // True when alb-api.service runs with ALB_ASK_LLM_MODEL and OPENROUTER_API_KEY set:
-  // the Ask endpoint then sends questions its rules can't place to OpenRouter to
-  // reword them. The privacy page says so only when this is true, so keep it in
-  // step with the service's environment.
-  askLlmStep: false,
+  // the Ask API and the MCP tool "ask" then send questions the rules can't place to
+  // OpenRouter to reword them. The privacy page says so only when this is true, so
+  // publish it as true BEFORE setting the model on the server, and set it back to
+  // false only after the model is unset.
+  askLlmStep: true,
   newReleaseWindowDays: 21,
 
   // Agent frameworks tracked via live GitHub stats.

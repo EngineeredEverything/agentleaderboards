@@ -11,6 +11,11 @@ After=network.target
 Type=simple
 WorkingDirectory=/var/www/dashboard/apps/agentleaderboards
 ExecStart=/usr/bin/node server/ask-server.js
+# Secrets and the optional Ask language-model step: OPENROUTER_API_KEY and
+# ALB_ASK_LLM_MODEL. Root-owned, mode 0600, never in git. The dash makes the file
+# optional. The step runs only when both are set; config.askLlmStep must already
+# be true on the live site, so the privacy page discloses it first.
+EnvironmentFile=-/etc/alb-api.env
 Environment=PORT=8787
 Environment=ALB_ROOT=/var/www/dashboard/apps/agentleaderboards
 # nginx sets X-Real-IP to the real client (realip trusts CF-Connecting-IP only
