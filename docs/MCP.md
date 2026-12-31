@@ -23,6 +23,7 @@ with a `title`, which the Claude directory requires.
 | `compare_models` | Two models side by side, board by board |
 | `list_tasks` | The task boards and what each measures |
 | `recent_changes` | New models, dropped models and price changes in the last N days (from `/api/v1/events.json`, also `/feed.xml`) |
+| `agent_results` | Agents (tool + model) by tasks solved and cost per solve |
 | `ask` | A plain-English question, answered by the same engine as the site's Ask box |
 
 ## Limits

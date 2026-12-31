@@ -17,6 +17,7 @@ const TOOLS = [
   ['compare_models', 'Two models side by side on every board they share.'],
   ['list_tasks', 'The task boards, what each measures, and today\'s leader and best-value pick.'],
   ['recent_changes', 'New models, dropped models and price changes from the last few days, caught by a check every 15 minutes.'],
+  ['agent_results', 'Whole agents (tool + model) ranked by tasks solved, with cost per solved task: filter by agent, model, score or cost.'],
   ['ask', 'A plain-language question ("best model for coding under $5"), answered only from our data, with sources.'],
 ];
 
@@ -48,7 +49,7 @@ ${TOOLS.map(([n, w]) => `<tr><td><code>${n}</code></td><td class="wide">${esc(w)
 </tbody></table></div>
 <p class="sub">Every tool only reads: nothing is booked, sent or changed. Each answer includes the data date and links to the board it came from.</p></section>
 <section><h2>Limits and keys</h2><div class="card">Without a key each connection gets ${'10'} tool calls a minute and ${'100'} a day. With a free key (one request, no account: see <a href="/api.html#keys">API keys</a>) your client sends <code>Authorization: Bearer &lt;key&gt;</code> and gets the key's higher limits.</div></section>
-<section><h2>What we keep</h2><div class="card">No questions, prompts or tool arguments are stored, and no model is called to write answers. See the <a href="/privacy.html">privacy page</a>.</div></section>
+<section><h2>What we keep</h2><div class="card">No questions, prompts or tool arguments are stored. Every answer comes from our data. The <code>ask</code> tool may send a question our rules can't place to a language model to reword it; no other tool does. See the <a href="/privacy.html">privacy page</a>.</div></section>
 <section><h2>Support</h2><div class="card">Problems or ideas: <a href="mailto:hi@agentleaderboards.com">hi@agentleaderboards.com</a>. Data and method: <a href="/methodology.html">methodology</a>.</div></section>
 </div>`;
   return t.layout('MCP server: model choice inside your AI assistant — Agent Leaderboards',

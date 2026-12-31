@@ -240,8 +240,9 @@ function agentPairPage(d, a, b) {
       : `<p class="sub">No ${esc(f.name)} entry on the SWE-bench boards we track.</p>`;
   };
   const top = (d.routes.coding?.models ?? []).slice(0, 3).map((m, i) => `${i + 1}. ${esc(m.name)} (${usd(m.price.blended_per_mtok)}/1M)`).join(' · ');
+  const tb = f => require('./agents').bestLine(d, f.id, { esc });
   const more = a.github && b.github ? (a.github.stars > b.github.stars ? a : b) : null;
-  const lede = more ? `${more.name} has more GitHub stars (${num(more.github.stars)} vs ${num((more === a ? b : a).github.stars)}). Stars show adoption, not which agent finishes more tasks; the SWE-bench results below are the closest public measure, and the model you run inside the agent matters as much as the agent.`
+  const lede = more ? `${more.name} has more GitHub stars (${num(more.github.stars)} vs ${num((more === a ? b : a).github.stars)}). Stars show adoption, not which agent finishes more tasks; the benchmark results below are the closest public measure, and the model you run inside the agent matters as much as the agent.`
     : 'Stars show adoption, not which agent finishes more tasks.';
   const body = `
 <header class="hero"><div class="wrap">
@@ -253,8 +254,8 @@ function agentPairPage(d, a, b) {
 <section><h2>Adoption</h2><div class="tablewrap"><table><thead><tr><th><span class="sr">Fact</span></th><th class="r">${esc(a.name)}</th><th class="r">${esc(b.name)}</th></tr></thead><tbody>${facts}</tbody></table></div>
 <p class="src">Source: GitHub REST API, retrieved ${esc(day(d.sources.github.retrieved_at))}.</p></section>
 <section><h2>Published benchmark results</h2>
-<div class="grid"><div class="card"><h3 style="margin-top:0">${esc(a.name)}</h3>${sw(a)}</div><div class="card"><h3 style="margin-top:0">${esc(b.name)}</h3>${sw(b)}</div></div>
-<p class="src">Source: <a href="${esc(d.sources.swebench.url)}">swebench.com</a>, board last updated ${esc(d.sources.swebench.board_last_updated ?? '—')}.</p></section>
+<div class="grid"><div class="card"><h3 style="margin-top:0">${esc(a.name)}</h3>${tb(a)}${sw(a)}</div><div class="card"><h3 style="margin-top:0">${esc(b.name)}</h3>${tb(b)}${sw(b)}</div></div>
+<p class="src">Source: <a href="${esc(d.sources.swebench.url)}">swebench.com</a>, board last updated ${esc(d.sources.swebench.board_last_updated ?? '—')}${d.sources.terminal_bench ? `; <a href="${esc(d.sources.terminal_bench.url)}">${esc(d.sources.terminal_bench.label)}</a>, newest result ${esc(d.sources.terminal_bench.board_last_updated)}` : ''}.</p></section>
 <section><h2>The model matters too</h2><div class="card">Most coding agents can run more than one model. Strongest coding models on our board today: ${top}. <a href="/best-model-for-coding.html">Full coding board</a> · <a href="/frameworks.html">all agent standings</a> · <a href="/compare/">more comparisons</a>.</div></section>
 </div>`;
   return layout(`${a.name} vs ${b.name} (${day(d.generated_at).slice(0, 7)}) — Agent Leaderboards`,

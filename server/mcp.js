@@ -4,7 +4,8 @@
 //
 // Read-only and free: every tool reads the same static files the site serves
 // (api/v1/route/*.json, api/v1/models.json, api/v1/ask-index.json). No sign-in,
-// no prompt or question is stored, nothing calls a model. It runs inside the
+// no prompt or question is stored. Only `ask` can reach a language model (to reword
+// a question the rules can't place, see ask-server.js). It runs inside the
 // API process (server/ask-server.js), which applies its rate limits per call.
 //
 // Protocol: JSON-RPC 2.0 over POST. Supports initialize, notifications,
@@ -21,7 +22,7 @@ const BASE = 'https://agentleaderboards.com';
 const SERVER_INFO = { name: 'agentleaderboards', title: 'AgentLeaderboards', version: '0.1.0', websiteUrl: BASE };
 const SUPPORTED = ['2025-11-25', '2025-06-18', '2025-03-26'];
 const INSTRUCTIONS = 'AgentLeaderboards ranks AI models per task on measured capability against live API price, refreshed daily. '
-  + 'Use route_prompt to send a prompt and get the best-value model for it, choose_model to pick a model for a task and budget, get_model for one model\'s ranks and prices, compare_models for two, '
+  + 'Use route_prompt to send a prompt and get the best-value model for it, choose_model to pick a model for a task and budget, get_model for one model\'s ranks and prices, compare_models for two, agent_results for whole agents (tool + model) with cost per solved task, '
   + 'list_tasks for the task boards, recent_changes for new models and price changes, and ask for a plain-language question. Cite agentleaderboards.com with any numbers you use.';
 
 const slug = id => String(id).toLowerCase().replace(/[^a-z0-9.]+/g, '-').replace(/^-|-$/g, '');
@@ -50,6 +51,7 @@ function makeStore(root) {
   return {
     tasks: () => read('api/v1/route/index.json').tasks,
     route: task => read(`api/v1/route/${task}.json`),
+    agents: () => { try { return read('api/v1/agent-results.json'); } catch { return null; } },
     models: () => read('api/v1/models.json').models,
     all: () => read('api/v1/route/all.json'),
     freshness: () => { try { return read('api/v1/freshness.json'); } catch { return null; } },
@@ -161,6 +163,20 @@ function toolDefs(store) {
       inputSchema: { type: 'object', properties: {}, additionalProperties: false },
       annotations: { title: 'List task boards', ...ro },
     },
+    ...(store.agents && store.agents() ? [{
+      name: 'agent_results', title: 'Compare AI agents',
+      description: 'AI agents (a tool plus the model inside it, such as Claude Code or Codex CLI) ranked by the share of benchmark tasks they solve, with cost per solved task where published. One benchmark per call: scores from different benchmarks do not compare.',
+      inputSchema: { type: 'object', properties: {
+        benchmark: { type: 'string', enum: Object.keys(store.agents().boards), description: 'Which board (default: terminal-bench when present).' },
+        agent: { type: 'string', maxLength: 80, description: 'Only agents whose name contains this, e.g. "claude code".' },
+        model: { type: 'string', maxLength: 80, description: 'Only models whose name contains this.' },
+        max_cost_per_solve: { type: 'number', minimum: 0, description: 'Most you will pay per solved task, in US dollars. Leaves out results with no published cost.' },
+        min_score_pct: { type: 'number', minimum: 0, maximum: 100, description: 'Least acceptable share of tasks solved.' },
+        sort: { type: 'string', enum: ['score', 'cost'], description: 'score (default): most solved first; cost: cheapest per solve first.' },
+        limit: { type: 'integer', minimum: 1, maximum: 50, description: 'How many results to return (default 10).' },
+      }, additionalProperties: false },
+      annotations: { title: 'Compare AI agents', ...ro },
+    }] : []),
     {
       name: 'recent_changes', title: 'New models and price changes',
       description: 'What changed lately in the model catalog: new models, dropped models and API price changes (USD per million tokens), newest first, as caught by a check every 15 minutes.',
@@ -202,6 +218,25 @@ async function callTool(store, name, args, ask) {
       : `${e.at.slice(0, 16).replace('T', ' ')} price: ${e.name} (${e.id}), input ${p(e.from?.input)} -> ${p(e.to?.input)}, output ${p(e.from?.output)} -> ${p(e.to?.output)} per 1M. ${e.page || pageOf(e.id)}`;
     if (!list.length) return ok(`No ${args.type ? args.type.replace('_', ' ') + ' ' : ''}changes recorded in the last ${days} days.${checkedNote(out.prices_checked_at)} Feed: ${out.feed}`, out);
     return ok(`${all.length} change${all.length === 1 ? '' : 's'} in the last ${days} days${all.length > list.length ? `, newest ${list.length} shown` : ''}:\n${list.map(line).join('\n')}\nTimes are UTC. Feed: ${out.feed} (source: agentleaderboards.com).${checkedNote(out.prices_checked_at)}`, out);
+  }
+  if (name === 'agent_results') {
+    const data = store.agents();
+    if (!data) return fail('Agent results are not available right now.');
+    const id = args.benchmark || (data.boards['terminal-bench'] ? 'terminal-bench' : Object.keys(data.boards)[0]);
+    const b = Object.hasOwn(data.boards, id) ? data.boards[id] : null;
+    if (!b) return fail(`Unknown benchmark. Use one of: ${Object.keys(data.boards).join(', ')}.`);
+    const has = (s, q) => q == null || String(s).toLowerCase().includes(String(q).toLowerCase());
+    const hits = b.results.filter(r => has(r.agent, args.agent) && has(r.model, args.model)
+      && (args.max_cost_per_solve == null || (r.cost_per_solve_usd != null && r.cost_per_solve_usd <= args.max_cost_per_solve))
+      && (args.min_score_pct == null || r.score_pct >= args.min_score_pct));
+    if (args.sort === 'cost') hits.sort((x, y) => (x.cost_per_solve_usd ?? Infinity) - (y.cost_per_solve_usd ?? Infinity));
+    const list = hits.slice(0, Math.min(50, Math.max(1, Math.floor(Number(args.limit)) || 10)));
+    const name_ = `${b.name}${b.version ? ` ${b.version}` : ''}`;
+    const out = { benchmark: b.id, version: b.version, status: b.status, newest_result: b.newest_result, source: b.url, page: `${BASE}/agents.html#${b.id}`, matched: hits.length, results: list };
+    const foot = `Source: ${b.url}, newest result ${b.newest_result} (via agentleaderboards.com).${b.status === 'active' ? '' : ` This board has had no new result for ${b.age_days} days.`}`;
+    if (!list.length) return ok(`No result on ${name_} matches those limits. ${foot}`, out);
+    const line = r => `#${r.rank} ${r.agent} + ${r.model}${r.effort ? ` (${r.effort})` : ''}: ${r.score_pct}%${r.ci95_pts != null ? ` ±${r.ci95_pts}` : ''} solved${r.cost_per_solve_usd != null ? `, $${r.cost_per_solve_usd.toFixed(2)} per solve` : ''}`;
+    return ok(`${name_}, ${hits.length} of ${b.count} results match:\n${list.map(line).join('\n')}\n${foot}`, out);
   }
   if (name === 'choose_model') {
     const ids = store.tasks().map(t => t.task);

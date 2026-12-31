@@ -17,6 +17,7 @@ const askIndex = require('./ask-index');
 const askPage = require('./ask-page');
 const keysPages = require('./keys-pages');
 const mcpPages = require('./mcp-pages');
+const agents = require('./agents');
 
 const ROOT = path.join(__dirname, '..');
 const SRC_DIR = path.join(ROOT, 'data', 'sources');
@@ -280,6 +281,14 @@ if (lmSnap) {
   }
 }
 
+// Whole agents (tool + model) on public agent benchmarks. Each snapshot is optional:
+// before the first fetch, or if a source is gone for good, its board is left out.
+const agentSnaps = { tbench: loadSnapshot('agent_terminalbench', true), tau: loadSnapshot('agent_tau', true), open: loadSnapshot('agent_open', true) };
+const agentBoards = agents.buildAgents({ ...agentSnaps, swe: swSnap, models, today: new Date().toISOString().slice(0, 10) });
+if (agentSnaps.tbench) sources.terminal_bench = { label: `Terminal-Bench ${agentSnaps.tbench.payload.version}`, url: agentSnaps.tbench.source, retrieved_at: agentSnaps.tbench.retrieved_at, board_last_updated: agentBoards.boards['terminal-bench'].newest_result, board_stale_days: agentBoards.boards['terminal-bench'].age_days };
+if (agentSnaps.tau) sources.tau_bench = { label: 'τ-bench submissions', url: agentSnaps.tau.source, retrieved_at: agentSnaps.tau.retrieved_at, license: 'MIT', board_last_updated: agentBoards.boards['tau-bench-banking']?.newest_result ?? null, board_stale_days: agentBoards.boards['tau-bench-banking']?.age_days ?? null };
+if (agentSnaps.open) sources.open_agent = { label: 'Open Agent Leaderboard results', url: agentSnaps.open.source, retrieved_at: agentSnaps.open.retrieved_at, license: 'CDLA-Permissive-2.0', board_last_updated: agentSnaps.open.payload.last_modified, board_stale_days: daysSince(agentSnaps.open.payload.last_modified) };
+
 const data = {
   site: config.siteUrl,
   generated_at: new Date().toISOString(),
@@ -293,6 +302,7 @@ const data = {
   new_releases: newReleases,
   models,
   frameworks,
+  agent_boards: agentBoards,
   swebench,
   routes,
   usage_rankings: usage,
@@ -363,6 +373,8 @@ write('api/v1/index.json', JSON.stringify({
     '/api/v1/leaderboard.json': 'Everything: models, frameworks, SWE-bench boards, sources',
     '/api/v1/models.json': 'Frontier models with live pricing, context, modalities, tool-calling support',
     '/api/v1/freshness.json': 'When prices and the model list were last checked against the source (every 15 minutes) and last changed',
+    '/api/v1/agent-results.json': 'AI agents (tool + model) ranked on public agent benchmarks: score, 95% interval, cost per solved task, date, source',
+    '/api/v1/schema/agent-result.json': 'JSON Schema of one agent result: the open format agent-results.json uses',
     '/api/v1/frameworks.json': 'Agent framework standings with live GitHub metrics',
     '/api/v1/swebench.json': 'SWE-bench leaderboard extracts (Verified, Lite, Multilingual, bash-only)',
     '/api/v1/route/index.json': 'Per-task routing: every task board, what it measures, current picks',
@@ -380,6 +392,7 @@ write('api/v1/index.json', JSON.stringify({
   },
   downloads: {
     '/api/v1/models.csv': 'All tracked models as CSV',
+    '/api/v1/agent-results.csv': 'Every agent result as CSV',
     '/api/v1/route/{task}.csv': 'One task board as CSV',
   },
   task_ids: Object.keys(routes),
@@ -420,6 +433,8 @@ const keyPaths = keysPages.build(data, write, templates);
 const mcpPaths = mcpPages.build(data, write, templates);
 // The router library's landing page (local routing: prompts stay on the user's machine).
 mcpPaths.push(...require('./local-router-page').build(data, write, templates));
+// The agent leaderboard, a page per agent, and their open data.
+const agentPaths = agents.build(data, write, templates);
 const modelPaths = modelPages.buildModelPages(data, write, growthPaths.filter(p => p.startsWith('compare/') && p.endsWith('.html')));
 // Feeds of new models and price changes (/feed.xml, /feed.json, /api/v1/events.json).
 require('./events').build(SRC_DIR, orSnap.payload || [], orSnap.retrieved_at || data.generated_at,
@@ -429,7 +444,7 @@ require('./events').build(SRC_DIR, orSnap.payload || [], orSnap.retrieved_at || 
 // core pages (index.html, models.html, frameworks.html, api.html and the rest) are
 // written further down, after the hero and weave stages. Hashing here would read
 // the PREVIOUS build's copy of those and date them one build late.
-const sitemapExtra = [...growthPaths, ...tutorialPaths, ...modelPaths, ...keyPaths, ...mcpPaths, ...(Object.keys(routes).length ? ['ask.html'] : [])];
+const sitemapExtra = [...agentPaths, ...growthPaths, ...tutorialPaths, ...modelPaths, ...keyPaths, ...mcpPaths, ...(Object.keys(routes).length ? ['ask.html'] : [])];
 // The climb: homepage hero drawn from today's agent board, plus a standalone
 // SVG per board. Rank arrows compare with the newest daily snapshot that is at
 // least 7 days old, when the server's history archive has one.
@@ -506,7 +521,7 @@ if (Object.keys(routes).length) {
 // would otherwise stay online, unlinked and out of date. Only these folders,
 // only .html and .svg, and never when the build wrote almost nothing there.
 const NEUTRAL_BADGE = growth.badgeSvg('AgentLeaderboards', 'see current rank', '#5a6170', 'This model is not in the top 25 on any AgentLeaderboards board today');
-for (const dir of ['model', 'compare', 'badge', 'embed']) {
+for (const dir of ['model', 'compare', 'badge', 'embed', 'agent']) {
   const base = path.join(ROOT, dir);
   if (!fs.existsSync(base)) continue;
   const written = [...WRITTEN].filter(p => p.startsWith(dir + '/')).length;
