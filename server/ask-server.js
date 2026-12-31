@@ -126,6 +126,8 @@ function llmPrompt(idx) {
     'Task ids: ' + idx.tasks.map(t => `${t.id} (${t.label})`).join('; '),
     'Model ids: ' + idx.models.map(m => `${m.id} (${m.name})`).join('; '),
     'Use only ids from these lists. If the question is not about AI models, set about_models false.',
+    'List a model only when the question names it. Never suggest one: if none is named, models is [].',
+    'Set max_price and min_context only when the question gives a number.',
   ].join('\n');
 }
 /** Check the model's JSON against the fixed lists; anything else is dropped. */
@@ -164,7 +166,12 @@ async function llmParse(question, idx) {
     method: 'POST',
     headers: { authorization: `Bearer ${LLM_KEY}`, 'content-type': 'application/json' },
     body: JSON.stringify({
-      model: LLM_MODEL, max_tokens: 120, temperature: 0, usage: { include: true },
+      model: LLM_MODEL, max_tokens: 300, temperature: 0, usage: { include: true },
+      // Hidden reasoning counts toward max_tokens and can use it all up, leaving no reply.
+      reasoning: { enabled: false },
+      // Only hosts that don't store or train on what they are sent. With none
+      // available OpenRouter returns an error and the plain answer is used.
+      provider: { data_collection: 'deny' },
       messages: [{ role: 'system', content: llmPrompt(idx) }, { role: 'user', content: question }],
     }),
     signal: AbortSignal.timeout(8000),

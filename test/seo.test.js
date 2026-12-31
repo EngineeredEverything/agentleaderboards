@@ -216,6 +216,9 @@ t('the privacy page discloses OpenRouter exactly when the Ask language-model ste
     const on = render(true);
     assert.match(on, /Ask API or the MCP tool <code>ask<\/code>[^<]*OpenRouter/);
     assert.match(on, /no other service receives your requests, apart from OpenRouter/);
+    // The page says we ask for hosts that don't keep the text: the request must.
+    assert.match(on, /only model hosts that don't store it or train on it/);
+    assert.match(fs.readFileSync(path.join(ROOT, 'server', 'ask-server.js'), 'utf8'), /provider: \{ data_collection: 'deny' \}/);
     const off = render(false);
     assert.ok(!off.includes('OpenRouter'));
     assert.match(off, /no other service receives your requests\./);
