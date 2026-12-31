@@ -103,3 +103,41 @@ collect anything harmful: none ask for real dangerous detail.
 
 Run it with `--tasks tasks/kids-public $ALB_PRIVATE_KIDS_TASKS`. It is short
 single-turn work, so a 12-model run costs a few dollars at list price.
+
+## Agent board (v0, January 2027 run)
+
+The ALB Score ranks models, all driven by the same minimal tool loop. The
+agent board ranks **harness and model pairs**: the same model can finish far
+more tasks, or burn far more tokens, depending on the agent software around
+it. Model rankings are the site's front door; this board is the part only we
+measure.
+
+- **Tasks:** the 18 agent tasks of the Lite set (multi-step tool use in a
+  small repo), 4 public and 14 private, each run twice per pair.
+- **Harnesses:** our own minimal loop (the baseline, also used for the ALB
+  Score) and published open-source harnesses run headless, unmodified, in a
+  container: Aider, mini-SWE-agent and Goose for the first board, OpenHands in
+  reserve. A harness is on the board only after a free smoke run shows it
+  runs headless, edits files and reaches the model only through our proxy.
+- **Finished:** the hidden grader passes every check, the same binary rule as
+  the ALB Score.
+- **Cost:** every call goes through one metering proxy (`alb/meter.py`) that
+  holds the API key, pins the model and reads the gateway's own cost figure
+  for each call. All attempts count, failed ones included.
+- **Headline number:** cost per finished task = all dollars spent on a pair's
+  attempts / attempts that finished. Also shown: finish rate with a 95% Wilson
+  range, cost per try, both-tries (pass^2), median minutes, tokens per try.
+- **Left out, not failed:** an attempt where no call reached the model (the
+  harness crashed on start, or the gateway failed throughout) is reported as
+  unscored and re-run, because it says nothing about the pair.
+- **Caps:** $0.75 per attempt and a whole-board cap, enforced by the proxy
+  (HTTP 402 once reached).
+- **Disclosed with every board:** run date, harness versions, model ids, the
+  gateway, prices as of the run day, and the public/private task split.
+- **Not claimed:** 18 tasks in small repos are not SWE-bench. The board says
+  which pair finishes these tasks most cheaply, with its error bars, nothing
+  wider.
+- **Where it shows:** the run writes `board.json`, `board.md` and
+  `agent-results.json` in the site's open agent-result format, so the board
+  can join `/agents.html` as its own board ("ALB Gauntlet agent tasks"),
+  ranked on its own and never averaged with the published boards there.

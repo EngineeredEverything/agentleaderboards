@@ -19,6 +19,13 @@
   python3 gauntlet/run.py select --results ... --keep 40
   python3 gauntlet/run.py batch-export --models a/b c/d --out batch/
   python3 gauntlet/run.py project --log out/x/token_log.csv --models a/b c/d
+
+  python3 gauntlet/run.py board --mode mock
+      $0 agent board run: harness x model pairs on the agent tasks, every call
+      through the metering proxy (alb/meter.py), against a fake upstream.
+  python3 gauntlet/run.py board --mode paid --harnesses alb-minimal aider ... --models a/b ... --max-spend 50
+      Real board. Refused unless ALB_ALLOW_PAID=1 and --max-spend are set.
+  python3 gauntlet/run.py board-score --results out/<run>/board_results.jsonl
 """
 from __future__ import annotations
 
@@ -206,6 +213,98 @@ def cmd_project(args):
     return 1 if missing else 0
 
 
+def cmd_board(args):
+    from alb import board as bd, harnesses
+    from alb.meter import MeterProxy
+    tasks = [t for t in _tasks(args) if t.kind == "agent"]
+    if args.limit_tasks:
+        tasks = tasks[: args.limit_tasks]
+    if not tasks:
+        sys.exit("no agent tasks found")
+    hs = args.harnesses or (["mock-careful", "mock-quick"] if args.mode == "mock" else harnesses.DEFAULT_BOARD)
+    for h in hs:
+        harnesses.get(h)
+    fake = None
+    if args.mode == "mock":
+        from alb.fake_upstream import FakeUpstream
+        models = args.models or ["mock/strong", "mock/mid", "mock/weak"]
+        fake = FakeUpstream()
+        proxy = MeterProxy(fake.url, "fake-key", total_cap_usd=args.max_spend or 1.0, paid_guard=False)
+    else:
+        models = args.models
+        if not models:
+            sys.exit("--models is required outside mock mode")
+        if args.mode == "free":
+            bad = [m for m in models if not is_free_model(m)]
+            if bad:
+                sys.exit(f"free mode takes :free models only: {bad}")
+        elif os.environ.get("ALB_ALLOW_PAID") != "1" or not args.max_spend:
+            sys.exit("paid mode needs ALB_ALLOW_PAID=1 and --max-spend (an approved budget)")
+        key = os.environ.get("OPENROUTER_API_KEY", "")
+        if not key:
+            sys.exit("OPENROUTER_API_KEY is not set")
+        unverified = [h for h in hs if not harnesses.get(h).verified and harnesses.get(h).kind == "external"]
+        if unverified and args.mode == "paid" and not args.allow_unverified:
+            sys.exit(f"harnesses not yet proven in a free smoke run: {unverified} (run --mode free first)")
+        prices = _prices(args)
+        # Free models cost $0, so a $0 cap would stop the board before its first call.
+        cap = args.max_spend if args.mode == "paid" else (args.max_spend or 0.01)
+        proxy = MeterProxy("https://openrouter.ai/api/v1", key, total_cap_usd=cap,
+                           price_fn=lambda m, u, cr, cw, o: prices.cost(m, u, cr, cw, o),
+                           host=args.proxy_host)
+    proxy.start()
+    run_id = args.run_id or time.strftime("board-%Y%m%d-%H%M%S")
+    out = Path(args.out) / run_id
+    b = bd.Board(proxy, run_id, out, per_run_cap_usd=args.run_cap, mode=args.mode)
+    plan = [(h, m, t, a) for h in hs for m in models for t in tasks for a in range(1, args.attempts + 1)]
+    todo = []
+    print(f"{len(plan)} runs: {len(hs)} harnesses x {len(models)} models x {len(tasks)} tasks x {args.attempts}")
+    try:
+        for i, (h, m, t, a) in enumerate(plan, 1):
+            if proxy.spent() >= proxy.total_cap:
+                print(f"board spend cap ${proxy.total_cap:.2f} reached after {i - 1} runs; stopping")
+                break
+            r = b.run_one(t, h, m, a)
+            print(f"[{i}/{len(plan)}] {h:<14} {m:<32} {t.id} #{a} {'PASS' if r.passed else 'fail'}"
+                  f"{' (unscored)' if r.unscored else ''} ${r.cost_usd:.4f}  total ${proxy.spent():.2f}")
+            if r.unscored:
+                todo.append((h, m, t, a))
+        # Attempts spoiled by rate limits or gateway errors say nothing about the pair: try them again.
+        for rnd in range(args.retries):
+            if not todo or proxy.spent() >= proxy.total_cap:
+                break
+            print(f"retry round {rnd + 1}: {len(todo)} unscored attempts, after {args.retry_wait}s")
+            time.sleep(args.retry_wait)
+            again, todo = todo, []
+            for h, m, t, a in again:
+                if proxy.spent() >= proxy.total_cap:
+                    break
+                r = b.run_one(t, h, m, a)
+                print(f"[retry] {h:<14} {m:<32} {t.id} #{a} {'PASS' if r.passed else 'fail'}"
+                      f"{' (unscored)' if r.unscored else ''} ${r.cost_usd:.4f}  total ${proxy.spent():.2f}")
+                if r.unscored:
+                    todo.append((h, m, t, a))
+    finally:
+        proxy.stop()
+        if fake:
+            fake.stop()
+    if not b.path.exists():
+        print("no attempts ran; nothing to score")
+        return 1
+    board = bd.score(scorer.load_results([b.path]))
+    (out / "board.json").write_text(json.dumps(board, indent=2))
+    (out / "board.md").write_text(bd.markdown(board) + "\n")
+    (out / "agent-results.json").write_text(json.dumps(bd.agent_results(board, time.strftime("%Y-%m-%d")), indent=2))
+    print(bd.markdown(board))
+    print(f"\nspent ${proxy.spent():.4f}; results in {out}")
+
+
+def cmd_board_score(args):
+    from alb import board as bd
+    board = bd.score(scorer.load_results([Path(p) for p in args.results]))
+    print(json.dumps(board, indent=2) if args.json else bd.markdown(board))
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -237,6 +336,25 @@ def main():
     p.add_argument("--mix", default='{"coding": 21, "agent_tool_use": 18, "reasoning": 12, "instruction_following": 9}',
                    help="tasks per category in the run (default: the 60-task Lite mix)")
     p.set_defaults(f=cmd_project)
+    p = sub.add_parser("board"); common(p)
+    p.add_argument("--mode", choices=["mock", "free", "paid"], required=True)
+    p.add_argument("--harnesses", nargs="+")
+    p.add_argument("--models", nargs="+")
+    p.add_argument("--attempts", type=int, default=2)
+    p.add_argument("--max-spend", type=float, default=0.0, help="cap for the whole board, enforced by the proxy")
+    p.add_argument("--run-cap", type=float, default=0.75, help="cap per harness run on one task")
+    p.add_argument("--limit-tasks", type=int, default=0)
+    p.add_argument("--retries", type=int, default=2, help="rounds of re-running attempts spoiled by rate limits")
+    p.add_argument("--retry-wait", type=int, default=60, help="seconds to wait before each retry round")
+    p.add_argument("--allow-unverified", action="store_true", help="paid run with a harness not yet smoke-tested")
+    p.add_argument("--proxy-host", default=os.environ.get("ALB_GW_IP", "127.0.0.1"),
+                   help="address the proxy listens on; the docker board network's gateway for external harnesses")
+    p.add_argument("--out", default=str(BASE / "out"))
+    p.add_argument("--run-id")
+    p.add_argument("--price-catalog")
+    p.set_defaults(f=cmd_board)
+    p = sub.add_parser("board-score"); p.add_argument("--results", nargs="+", required=True)
+    p.add_argument("--json", action="store_true"); p.set_defaults(f=cmd_board_score)
     args = ap.parse_args()
     sys.exit(args.f(args) or 0)
 

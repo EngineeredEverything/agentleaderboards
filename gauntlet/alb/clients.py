@@ -47,7 +47,11 @@ class OpenRouterClient:
     for a run whose budget Clay has approved.
     """
 
-    def __init__(self, api_key: str | None = None, max_tokens: int = 16000, retries: int = 4):
+    def __init__(self, api_key: str | None = None, max_tokens: int = 16000, retries: int = 4,
+                 url: str | None = None):
+        # url: the agent board points this at its metering proxy (alb/meter.py),
+        # which holds the real key; the key here is then a per-run token.
+        self.url = url or OPENROUTER_URL
         self.api_key = api_key or os.environ.get("OPENROUTER_API_KEY", "")
         if not self.api_key:
             raise RuntimeError("OPENROUTER_API_KEY is not set")
@@ -64,7 +68,7 @@ class OpenRouterClient:
         data = json.dumps(body).encode()
         last_err = ""
         for attempt in range(self.retries + 1):
-            req = urllib.request.Request(OPENROUTER_URL, data=data, method="POST", headers={
+            req = urllib.request.Request(self.url, data=data, method="POST", headers={
                 "Authorization": f"Bearer {self.api_key}", "Content-Type": "application/json",
                 "X-Title": "Agentleaderboards Gauntlet"})
             t0 = time.time()
