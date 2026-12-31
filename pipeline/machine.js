@@ -83,6 +83,8 @@ function openapi(d) {
         json('Models', { type: 'object', properties: { generated_at: { type: 'string', format: 'date-time' }, source: ref('Source'), models: { type: 'array', items: ref('Model') } } })),
       '/api/v1/status.json': get('Data freshness', 'When each source was last fetched, whether it is stale, and its evidence class: independently verified, third-party measured or vendor reported.', json('Status', { type: 'object' })),
       '/api/v1/models.csv': get('Models as CSV', 'The same model table as CSV, one row per model.', csvResp('CSV with a header row')),
+      '/api/v1/agent-results.json': get('Agent leaderboard', 'AI agents (tool + model + effort) on public agent benchmarks. Each board ranks on its own; never average scores across boards. cost_per_solve_usd = cost_usd / solved.', json('Agent boards', { type: 'object', properties: { generated_at: { type: 'string', format: 'date-time' }, format: { type: 'string' }, boards: { type: 'object', description: 'Keyed by board id: version, newest_result, status, picks and results' }, agents: { type: 'array', items: { type: 'object' } } } })),
+      '/api/v1/schema/agent-result.json': get('Agent result schema', 'JSON Schema (2020-12) of one entry in boards[].results[].', json('JSON Schema', { type: 'object' })),
       '/api/v1/frameworks.json': get('Agent frameworks', 'Agent frameworks with GitHub adoption metrics. Stars measure adoption, not task success.', json('Frameworks', { type: 'object' })),
       '/api/v1/swebench.json': get('SWE-bench extracts', 'Top entries of the SWE-bench Verified, Lite, Multilingual and bash-only boards, with how stale each board is.', json('SWE-bench', { type: 'object' })),
       '/api/v1/usage.json': get('Usage rankings', 'Which models people route to most per category on OpenRouter: popularity, not capability.', json('Usage', { type: 'object' })),
@@ -178,6 +180,9 @@ const SOURCE_EVIDENCE = {
   lmarena: { class: 'third_party_measured', what: 'Capability scores from human pairwise votes' },
   artificial_analysis: { class: 'third_party_measured', what: 'Benchmark-based capability indices' },
   swebench: { class: 'mixed', what: 'Entries marked checked were re-run by the maintainers (third_party_measured); the rest are submitter-reported (vendor_reported)' },
+  terminal_bench: { class: 'third_party_measured', what: 'Share of terminal tasks agents solve, and what each run cost' },
+  tau_bench: { class: 'mixed', what: 'Reference entries are run by Sierra, the benchmark\'s maker (third_party_measured); custom systems are submitted by their makers (vendor_reported)' },
+  open_agent: { class: 'third_party_measured', what: 'The same models run inside several agents on six task sets' },
   github: { class: 'third_party_measured', what: 'Stars, forks and last push: adoption, not task success' },
   or_categories: { class: 'third_party_measured', what: 'Usage share per category: popularity, not capability' },
 };

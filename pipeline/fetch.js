@@ -151,15 +151,17 @@ async function fetchHostPrices() {
   console.log(`  host prices: ${fetched} fetched, ${failed} failed, ${Object.keys(cache).length} cached`);
 }
 
-(async () => {
-  const jobs = [
-    ['openrouter', fetchOpenRouter],
-    ['or_categories', fetchOrCategories],
-    ['swebench', fetchSwebench],
-    ['github', fetchGithub],
-    ['hf_licences', fetchHfLicences],
-    ['host_prices', fetchHostPrices],
-  ];
+const JOBS = [
+  ['openrouter', fetchOpenRouter],
+  ['or_categories', fetchOrCategories],
+  ['swebench', fetchSwebench],
+  ['github', fetchGithub],
+  ['hf_licences', fetchHfLicences],
+  ['host_prices', fetchHostPrices],
+  ...require('./agent-sources').jobs(get, saveSnapshot),
+];
+
+async function run(jobs) {
   let failures = 0;
   for (const [name, fn] of jobs) {
     try { await fn(); } catch (e) { failures++; console.error(`✗ ${name}: ${e.message} (keeping last-good snapshot)`); }
@@ -169,4 +171,8 @@ async function fetchHostPrices() {
   const missing = ['openrouter', 'swebench', 'github'].filter(n => !fs.existsSync(path.join(SRC_DIR, `${n}.json`)));
   if (missing.length) { console.error(`FATAL: no snapshot for: ${missing.join(', ')}`); process.exit(1); }
   console.log(failures ? `done with ${failures} stale source(s)` : 'all sources fresh');
-})();
+}
+
+// `node fetch.js` reads every source; `node fetch.js agent_tau agent_open` only those.
+const only = process.argv.slice(2);
+run(only.length ? JOBS.filter(([name]) => only.includes(name)) : JOBS);

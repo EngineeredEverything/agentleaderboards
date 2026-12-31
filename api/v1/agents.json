@@ -1,10 +1,11 @@
 {
   "deprecated": true,
-  "message": "This early endpoint (21 models, last updated 2026-03-02) is retired. Use /api/v1/models.json for every model we track, or /api/v1/route/{task}.json for ranked picks per task.",
+  "message": "This early endpoint (21 models, last updated 2026-03-02) is retired. Use /api/v1/agent-results.json for AI agents on public benchmarks, /api/v1/models.json for every model we track, or /api/v1/route/{task}.json for ranked picks per task.",
   "replaced_by": {
     "models": "https://agentleaderboards.com/api/v1/models.json",
     "routing": "https://agentleaderboards.com/api/v1/route/index.json",
-    "index": "https://agentleaderboards.com/api/v1/index.json"
+    "index": "https://agentleaderboards.com/api/v1/index.json",
+    "agents": "https://agentleaderboards.com/api/v1/agent-results.json"
   },
   "agents": []
 }

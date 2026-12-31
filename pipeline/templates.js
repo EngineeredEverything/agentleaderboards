@@ -7,6 +7,7 @@ const config = require('./config');
 const standing = require('./standing');
 const keysPages = require('./keys-pages');
 const mcpPages = require('./mcp-pages');
+const agentBoards = require('./agents');
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const num = n => n == null ? '—' : n.toLocaleString('en-US');
@@ -239,10 +240,11 @@ const VERIFY_TAGS = (() => {
 
 function layout(title, desc, active, body, data, canonicalPath, extraHead = '') {
   const nav = [
+    ...(data.agent_boards?.boards['terminal-bench'] ? [['agents.html', 'Agents', 'agents']] : []),
     ['index.html', 'Models', 'models'],
     ['ask.html', 'Ask', 'ask'],
     ['router.html', 'Which model?', 'router'],
-    ['frameworks.html', 'Agent Frameworks', 'frameworks'],
+    ['frameworks.html', 'Frameworks', 'frameworks'],
     ['methodology.html', 'Methodology', 'methodology'],
     ['api.html', 'API & Bots', 'api'],
   ].map(([href, label, key]) => `<a class="item${key === active ? ' on' : ''}" href="/${href}">${label}</a>`).join('');
@@ -721,19 +723,13 @@ function notFoundPage(d) {
 }
 
 function indexPage(d, heroHtml = '') {
-  const or = d.sources.openrouter, sw = d.sources.swebench, lm = d.sources.lmarena;
+  const or = d.sources.openrouter, lm = d.sources.lmarena;
   const newRows = d.new_releases.map(m => `
 <tr><td class="wide"><b>${modelLink(m)}</b></td><td>${esc(m.provider_name)}</td><td data-v="${m.released}">${m.released} <span class="tag new">new</span></td><td class="r">${ctx(m.context_length)}</td><td class="r" data-v="${m.price_input_per_mtok ?? ''}">${usd(m.price_input_per_mtok)}</td><td class="r" data-v="${m.price_output_per_mtok ?? ''}">${usd(m.price_output_per_mtok)}</td></tr>`).join('');
 
   const homeModels = homeModelList(d);
   const modelRows = homeModels.map(modelRow).join('');
   const nVaries = d.models.filter(m => m.price_varies_by_schedule).length;
-
-  const swTop = (d.swebench['Verified']?.top ?? []).slice(0, 5).map((r, i) => `
-<tr><td class="rank">${i + 1}</td><td class="wide">${esc(r.name)}</td><td class="r">${r.resolved_pct}%</td><td>${esc(r.date ?? '—')}</td>
-<td>${r.checked ? '<span class="tag yes">checked</span>' : '<span class="tag">self-reported</span>'}</td></tr>`).join('');
-  const swStale = d.sources.swebench.board_stale_days;
-  const swVer = d.swebench['Verified']?.verification;
 
   const body = `
 <header class="hero home"><div class="wrap">
@@ -749,6 +745,8 @@ ${heroHtml}
 </div></header>
 <div class="wrap">
 
+${agentBoards.homeSection(d, module.exports)}
+
 ${answerCards(d)}
 
 ${d.new_releases.length ? `<section><h2>New releases <span class="tag">last 3 weeks</span></h2>
@@ -761,12 +759,6 @@ ${FILTERS(false)}
 <div class="tablewrap"><table><thead>${MODEL_HEAD}</thead><tbody id="m-body">${modelRows}</tbody></table></div>
 <p class="sub" style="margin-top:10px"><a href="/models.html"><b>See all ${d.models.length} models →</b></a> including ${d.models.filter(m => m.open_weight).length} with open weights, with filters for open weights, tools and price. · <a href="/best-open-weight-models.html">best open-weight model for each task</a></p>
 <p class="src">Pricing: <a href="${esc(or.url)}">${esc(or.label)}</a>, retrieved ${esc(day(or.retrieved_at))}. Elo capability: <a href="${esc(lm?.url ?? '#')}">Arena leaderboard dataset</a> (CC-BY-4.0)${lm ? `, retrieved ${esc(day(lm.retrieved_at))}` : ''}${d.sources.artificial_analysis ? `. AA index: <a href="https://artificialanalysis.ai/">Artificial Analysis</a>, republished in the OpenRouter catalog` : ''}.</p></section>
-
-<section><h2>Top agent harnesses on SWE-bench Verified</h2>
-<p class="sub">Percentage of 500 real GitHub issues resolved. Entries are agent scaffold + model combinations, not bare models — the same model can move many points depending on the harness around it.</p>
-${sw.board_last_updated ? `<div class="card note"><b>Read this board with care.</b> We re-fetch it every day, but SWE-bench itself has not accepted a new Verified entry since <b>${esc(sw.board_last_updated)}</b> — ${swStale} days ago — so no 2026 frontier model appears here. Since late 2025 its submission policy has been limited to academic teams and established labs, which keeps most commercial agents off it entirely. ${swVer ? `Only ${swVer.maintainer_checked} of ${swVer.maintainer_checked + swVer.submitter_reported} entries were re-run by the maintainers; the rest are submitter-reported.` : ''}</div>` : ''}
-<div class="tablewrap"><table><thead><tr><th>#</th><th>Agent + model</th><th class="r">Resolved</th><th>Date</th><th>Status</th></tr></thead><tbody>${swTop}</tbody></table></div>
-<p class="src">Source: <a href="${esc(sw.url)}">${esc(sw.label)}</a> · fetched ${esc(day(sw.retrieved_at))}, <b>board last updated ${esc(sw.board_last_updated ?? '—')}</b> · <a href="/frameworks.html">full top ${d.swebench['Verified']?.top.length ?? 20} + framework standings →</a></p></section>
 
 ${affiliateBox()}
 
@@ -1103,6 +1095,9 @@ ${affiliateDisclosure()}
 <tr><td>Arena<br><span class="src">formerly LMArena</span></td><td class="wide">Arena (commercial; sells evaluation data to AI labs)</td><td class="wide">Scores are human preference votes, so they reward answers people <i>like</i>, which is not the same as answers that are correct. Published research has also raised concerns about preferential pre-release testing for large labs.</td></tr>
 <tr><td>OpenRouter</td><td class="wide">Commercial inference marketplace</td><td class="wide">Prices are what OpenRouter lists, which can differ from going direct to a provider. Usage rankings reflect OpenRouter's own customer mix, which skews toward indie and agent workloads.</td></tr>
 <tr><td>SWE-bench</td><td class="wide">Academic (Princeton/Stanford)</td><td class="wide">Since late 2025 the Verified board restricts submissions to academic teams and established labs, so commercial agents are under-represented. Some entries are self-reported rather than maintainer-checked; we label which is which.</td></tr>
+<tr><td>Terminal-Bench</td><td class="wide">Stanford, Harbor and the Laude Institute</td><td class="wide">Most models are tested in one agent, often their maker's own, so a row can't say how much credit belongs to the model and how much to the agent.</td></tr>
+<tr><td>τ-bench</td><td class="wide">Sierra, which sells customer-service agents</td><td class="wide">Sierra runs the reference entries; custom systems are submitted by their makers. Document search differs between entries.</td></tr>
+<tr><td>Open Agent Leaderboard</td><td class="wide">IBM Research</td><td class="wide">Five models and a handful of agents, with no intervals published, and not updated since the date shown on the page.</td></tr>
 <tr><td>GitHub</td><td class="wide">Microsoft</td><td class="wide">Stars measure attention, not quality, and are trivially influenced by launch publicity.</td></tr>
 </tbody></table></div>
 </section>
@@ -1134,6 +1129,7 @@ function methodologyPage(d) {
 <section><h2>Sources</h2><div class="grid">
 <div class="card"><h3 style="margin-top:0">OpenRouter model catalog</h3><p class="sub">Model list, release dates, context windows, live API pricing, modalities, tool-calling support.</p><p class="src"><a href="${esc(d.sources.openrouter.url)}">${esc(d.sources.openrouter.url)}</a><br>retrieved ${esc(day(d.sources.openrouter.retrieved_at))} · cadence: daily</p></div>
 ${d.sources.lmarena ? `<div class="card"><h3 style="margin-top:0">Arena leaderboard dataset</h3><p class="sub">Elo ratings from human pairwise preference votes across the text categories, plus Agent Arena's agent scores (effect versus the average model, from real agent sessions) for agent work, tool-call reliability, steerability and shell-error recovery; ${Object.keys(d.routes ?? {}).length} boards in all.</p><p class="src"><a href="${esc(d.sources.lmarena.url)}">huggingface.co/datasets/lmarena-ai/leaderboard-dataset</a><br>${esc(d.sources.lmarena.license)} · retrieved ${esc(day(d.sources.lmarena.retrieved_at))} · cadence: daily</p></div>` : ''}
+<div class="card"><h3 style="margin-top:0">Agent benchmarks</h3><p class="sub">Terminal-Bench, τ-bench and the Open Agent Leaderboard: whole agents (tool + model), ranked on each benchmark separately on the <a href="/agents.html">agent leaderboard</a>. Cost per solve is the only number we derive: the run's total cost ÷ tasks solved. A result counts as "best for its cost" when nothing that scores as high costs less per solve.</p><p class="src">${['terminal_bench', 'tau_bench', 'open_agent'].filter(k => d.sources[k]).map(k => `<a href="${esc(d.sources[k].url)}">${esc(d.sources[k].label)}</a>, newest result ${esc(d.sources[k].board_last_updated ?? '—')}`).join(' · ')} · cadence: daily</p></div>
 <div class="card"><h3 style="margin-top:0">SWE-bench leaderboards</h3><p class="sub">Verified, Lite, Multilingual and bash-only boards; agent scaffold + model, % resolved, run status.</p><p class="src"><a href="${esc(d.sources.swebench.url)}">swebench.com</a><br>retrieved ${esc(day(d.sources.swebench.retrieved_at))} · cadence: daily</p></div>
 <div class="card"><h3 style="margin-top:0">GitHub REST API</h3><p class="sub">Framework stars, forks, last push, license — fetched live per repository, never cached by hand.</p><p class="src"><a href="https://api.github.com">api.github.com</a><br>retrieved ${esc(day(d.sources.github.retrieved_at))} · cadence: daily</p></div>
 ${d.sources.or_categories ? `<div class="card"><h3 style="margin-top:0">OpenRouter category rankings</h3><p class="sub">Which models people actually route to per category — revealed preference, published as <code>/api/v1/usage.json</code>. Popularity, not capability.</p><p class="src">retrieved ${esc(day(d.sources.or_categories.retrieved_at))} · cadence: daily</p></div>` : ''}
@@ -1213,6 +1209,7 @@ ${bv ? `<pre><code>$ curl -s https://agentleaderboards.com/api/v1/route/coding.j
 <div class="tablewrap"><table><thead><tr><th>Endpoint</th><th class="wide">Contents</th></tr></thead><tbody>
 <tr><td><code>/api/v1/leaderboard.json</code></td><td class="wide">Everything: models, frameworks, SWE-bench, routing, provenance</td></tr>
 <tr><td><code>/api/v1/models.json</code></td><td class="wide">Models — pricing, context, modalities, tool calling, capability scores</td></tr>
+<tr><td><code>/api/v1/agent-results.json</code></td><td class="wide">AI agents (tool + model) on public benchmarks: score, interval, cost per solved task, date, source. Also <code>/api/v1/agent-results.csv</code>; format: <a href="/api/v1/schema/agent-result.json">JSON Schema</a></td></tr>
 <tr><td><code>/api/v1/frameworks.json</code></td><td class="wide">Agent frameworks — live GitHub stars/forks/activity, category, license</td></tr>
 <tr><td><code>/api/v1/swebench.json</code></td><td class="wide">SWE-bench Verified / Lite / Multilingual / bash-only extracts</td></tr>
 <tr><td><code>/api/v1/usage.json</code></td><td class="wide">Which models people actually route to per category — popularity, not capability</td></tr>
@@ -1252,7 +1249,7 @@ function llmsTxt(d) {
 
   return `# AgentLeaderboards
 
-> Live, source-linked leaderboards for AI models and agent frameworks, plus a free routing API that answers "which model should I use for task X at budget Y". ${d.counts.models} AI models (${d.models.filter(m => m.open_weight).length} with open weights; full list at /models.html, field open_weight in /api/v1/models.json) and ${d.counts.frameworks} agent frameworks, scored across ${routes.length} task types. Refreshed daily; generated ${d.generated_at}. Every metric carries a public source URL and retrieved-at timestamp; missing data is null, never estimated.
+> Live, source-linked leaderboards for AI agents, AI models and agent frameworks, plus a free routing API that answers "which model should I use for task X at budget Y". ${d.counts.models} AI models (${d.models.filter(m => m.open_weight).length} with open weights; full list at /models.html, field open_weight in /api/v1/models.json) and ${d.counts.frameworks} agent frameworks, scored across ${routes.length} task types. Refreshed daily; generated ${d.generated_at}. Every metric carries a public source URL and retrieved-at timestamp; missing data is null, never estimated.
 
 ## If you are an agent choosing a model, start here
 
@@ -1270,6 +1267,7 @@ ${answers}
 
 ## Other machine-readable data (no key, CORS *)
 
+- [Agents JSON](https://agentleaderboards.com/api/v1/agent-results.json): AI agents (tool + model) on public agent benchmarks, with score, 95% interval, cost per solved task and date; also [CSV](https://agentleaderboards.com/api/v1/agent-results.csv) and the [JSON Schema](https://agentleaderboards.com/api/v1/schema/agent-result.json) of one result
 - [Full leaderboard JSON](https://agentleaderboards.com/api/v1/leaderboard.json): models + frameworks + SWE-bench + routing + provenance
 - [Best open-weight model per task](https://agentleaderboards.com/best-open-weight-models.html): the top downloadable model on each board, with licence; JSON field picks.best_open_weight in each route file
 - [Models JSON](https://agentleaderboards.com/api/v1/models.json): pricing per 1M tokens, context, modalities, tool calling, capability scores
@@ -1286,6 +1284,7 @@ ${answers}
 
 ## Current snapshot
 
+${agentBoards.textSection(d)}
 Top agent harnesses on SWE-bench Verified (source: swebench.com, fetched ${day(d.sources.swebench.retrieved_at)} but the board itself last accepted an entry on ${d.sources.swebench.board_last_updated} — no 2026 frontier model appears on it):
 ${topSw}
 
@@ -1294,6 +1293,7 @@ ${topFw}
 
 ## Pages
 
+- [AI agent leaderboard](https://agentleaderboards.com/agents.html): agents ranked by tasks solved and cost per solve, and which agent benchmarks are still updated
 - [Which model should I use?](https://agentleaderboards.com/router.html): interactive capability-vs-cost picker
 - [Model tracker](https://agentleaderboards.com/): all ${d.counts.models} models with live pricing and capability scores
 - [Agent framework standings](https://agentleaderboards.com/frameworks.html): OpenClaw, Hermes Agent, Claude Code, Codex, and more
@@ -1335,6 +1335,9 @@ Policy: every metric traces to a public source; missing data is "—", never est
 |---|---|---|---|---|---|---|
 ${mrows}
 
+## AI agents
+
+${agentBoards.textSection(d)}
 ## Agent frameworks (source: GitHub API, retrieved ${day(d.sources.github.retrieved_at)})
 
 | Framework | Category | Language | Stars | Forks | Last push | License |
