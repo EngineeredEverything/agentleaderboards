@@ -347,7 +347,7 @@ def main():
     p.add_argument("--retries", type=int, default=2, help="rounds of re-running attempts spoiled by rate limits")
     p.add_argument("--retry-wait", type=int, default=60, help="seconds to wait before each retry round")
     p.add_argument("--allow-unverified", action="store_true", help="paid run with a harness not yet smoke-tested")
-    p.add_argument("--proxy-host", default="127.0.0.1",
+    p.add_argument("--proxy-host", default=os.environ.get("ALB_GW_IP", "127.0.0.1"),
                    help="address the proxy listens on; the docker board network's gateway for external harnesses")
     p.add_argument("--out", default=str(BASE / "out"))
     p.add_argument("--run-id")

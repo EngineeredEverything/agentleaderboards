@@ -1,3 +1,4 @@
+# Pinned to the version proven in the 2026-12-31 free smoke run.
 FROM python:3.12-slim
-RUN pip install --no-cache-dir mini-swe-agent
+RUN pip install --no-cache-dir mini-swe-agent==3.1.0
 WORKDIR /w

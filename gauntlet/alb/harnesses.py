@@ -14,7 +14,10 @@ Kinds
 
 External commands are written from each project's documented headless mode
 and are marked verified=False until the free smoke run on the server has run
-each one end to end on a :free model. A harness that fails the smoke run is
+each one end to end on a :free model. Smoke run 2026-12-31 (two :free models,
+3 tasks): Aider 0.86.2, mini-SWE-agent 3.1.0 and Goose 1.64.0 all started
+headless, called only through the proxy, edited files and had no internet,
+after the flag fixes below. A harness that fails the smoke run is
 left off the board rather than scored as failing every task.
 """
 from __future__ import annotations
@@ -56,19 +59,24 @@ REGISTRY: dict[str, Harness] = {
         "alb-minimal", "builtin", project="Agentleaderboards (this repo)", verified=True,
         note="Five tools (list, read, write, run tests, finish), no planning or retries. The baseline."),
     "aider": Harness(
-        "aider", "external", project="https://github.com/Aider-AI/aider", image="alb-harness-aider",
-        cmd=["aider", "--model", "openai/{model}", "--message-file", "{prompt_file}", "--yes-always",
-             "--no-git", "--no-auto-commits", "--no-show-model-warnings", "--no-check-update", "--no-pretty"],
+        "aider", "external", verified=True, project="https://github.com/Aider-AI/aider", image="alb-harness-aider",
+        # Without git Aider has no repo map and sees only files named on the command line, so name them all.
+        cmd=["sh", "-c", 'exec aider --model "openai/{model}" --message-file {prompt_file} --yes-always '
+             "--no-git --no-auto-commits --no-show-model-warnings --no-check-update --no-pretty "
+             "$(find . -type f -not -path '*/.*' -not -path '*/__pycache__/*')"],
         env=OAI_ENV,
         note="Pair-programming CLI; one non-interactive message, edits files in place."),
     "mini-swe-agent": Harness(
-        "mini-swe-agent", "external", project="https://github.com/SWE-agent/mini-swe-agent",
+        "mini-swe-agent", "external", verified=True, project="https://github.com/SWE-agent/mini-swe-agent",
         image="alb-harness-mini-swe-agent",
-        cmd=["mini", "--model", "openai/{model}", "--task-file", "{prompt_file}", "--yolo", "--exit-immediately"],
-        env=OAI_ENV | {"MSWEA_COST_TRACKING": "ignore_errors"},
+        # 3.x has no --task-file: the prompt is passed as --task text. It also refuses to start on a
+        # model litellm doesn't know unless a context window is set (-c drops the default mini.yaml, so name it).
+        cmd=["sh", "-c", 'exec mini --model "openai/{model}" --task "$(cat {prompt_file})" --yolo --exit-immediately '
+             "-c mini.yaml -c model.context_window=200000"],
+        env=OAI_ENV | {"MSWEA_COST_TRACKING": "ignore_errors", "MSWEA_CONFIGURED": "true"},
         note="Bash-only agent from the SWE-bench team; the bash-only SWE-bench reference."),
     "goose": Harness(
-        "goose", "external", project="https://github.com/block/goose", image="alb-harness-goose",
+        "goose", "external", verified=True, project="https://github.com/block/goose", image="alb-harness-goose",
         cmd=["goose", "run", "--no-session", "-i", "{prompt_file}"],
         env={"GOOSE_PROVIDER": "openai", "GOOSE_MODEL": "{model}", "OPENAI_HOST": "{host}",
              "OPENAI_BASE_PATH": "v1/chat/completions", "OPENAI_API_KEY": "{token}", "GOOSE_MODE": "auto"},

@@ -14,18 +14,25 @@ for h in aider mini-swe-agent goose; do
 done
 ```
 
-The proxy then listens on the network's host address:
+Then run the board through the gateway container, which holds the proxy's
+address on `alb-board` (the host firewall blocks containers from reaching the
+host itself, so a proxy on `172.31.250.1` can't be reached):
 
 ```
-python3 gauntlet/run.py board --mode free --proxy-host 172.31.250.1 \
+sudo gauntlet/harnesses/board-gw.sh python3 gauntlet/run.py board --mode free \
   --harnesses alb-minimal aider mini-swe-agent goose \
   --models <two :free models> --attempts 1 --limit-tasks 3
 ```
 
-`--internal` keeps the containers off the internet; the host side of the
-bridge (172.31.250.1) is still reachable, which is where the proxy listens.
-Check this in the smoke run: a container that can open
-`https://openrouter.ai` directly would be a setup bug.
+`--internal` keeps the containers off the internet. The smoke run found one
+gap: a container can still open the server's own web port (80) on the
+network's host address. Before a paid run, close it with a rule in docker's
+`DOCKER-USER` chain that drops traffic from `172.31.250.0/24` to anything
+but the gateway, a host firewall change that needs Clay's yes.
+
+Free mode allows a nominal $0.01 board cap by default; only `:free` models
+can be called there, and the proxy refuses paid ones without
+`ALB_ALLOW_PAID=1`.
 
 ## What the free smoke run must show, per harness
 
@@ -36,4 +43,5 @@ Check this in the smoke run: a container that can open
 
 A harness that fails any of these is left off the paid board (or swapped for
 the reserve, OpenHands) and its `verified` flag stays False. Versions are
-pinned in each Dockerfile after the smoke run and printed in the board notes.
+pinned in each Dockerfile (Aider 0.86.2, mini-SWE-agent 3.1.0, Goose 1.64.0,
+as proven on 2026-12-31) and printed in the board notes.
