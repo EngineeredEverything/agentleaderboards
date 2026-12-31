@@ -599,7 +599,8 @@ function artScene(list, L, uid) {
           }, 0);
           const spots = [{ x: x1, far: false }];
           for (let k = 1; k <= 4; k++) { const cx = x1 + k * 0.5 * w; if (cx + footW / 2 <= rockRight(y) - 2) spots.push({ x: cx, far: false }); }
-          if (x2 != null) for (let k = 0; k <= 3; k++) spots.push({ x: x2 + k * 0.5 * w, far: true });
+          // Far spots must keep the feet on the snow: past its edge is open sky.
+          if (x2 != null) for (let k = 0; k <= 3; k++) { const cx = x2 + k * 0.5 * w; if (cx - footW / 2 <= sr) spots.push({ x: cx, far: true }); }
           const best = spots.map(sp => ({ ...sp, c: cover(sp.x) })).reduce((a, b2) => (b2.c < a.c - 0.05 ? b2 : a));
           x = best.x; pushed = false;
           if (best.far) { step = null; farSide = true; } else if (best.x === x1) step = mkStep(); else { step = null; pushed = true; }

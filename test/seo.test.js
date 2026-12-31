@@ -200,4 +200,29 @@ if (fs.existsSync(home)) {
   });
 }
 
+t('the privacy page discloses OpenRouter exactly when the Ask language-model step is declared', () => {
+  const config = require('../pipeline/config');
+  const T = require('../pipeline/templates');
+  const pages = require('../pipeline/mcp-pages');
+  const was = config.askLlmStep;
+  const render = on => {
+    config.askLlmStep = on;
+    let html = '';
+    pages.build({ counts: {}, sources: {}, generated_at: '2026-12-30T00:00:00Z' }, (p, body) => { if (p === 'privacy.html') html = body; }, T);
+    assert.ok(html, 'privacy.html was rendered');
+    return html;
+  };
+  try {
+    const on = render(true);
+    assert.match(on, /Ask API or the MCP tool <code>ask<\/code>[^<]*OpenRouter/);
+    assert.match(on, /no other service receives your requests, apart from OpenRouter/);
+    // The page says we ask for hosts that don't keep the text: the request must.
+    assert.match(on, /only model hosts that don't store it or train on it/);
+    assert.match(fs.readFileSync(path.join(ROOT, 'server', 'ask-server.js'), 'utf8'), /provider: \{ data_collection: 'deny' \}/);
+    const off = render(false);
+    assert.ok(!off.includes('OpenRouter'));
+    assert.match(off, /no other service receives your requests\./);
+  } finally { config.askLlmStep = was; }
+});
+
 console.log(`${n} search checks passed`);
