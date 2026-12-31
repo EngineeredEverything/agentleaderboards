@@ -1,0 +1,4 @@
+# Version pinned after the free smoke run; printed in the board's notes.
+FROM python:3.12-slim
+RUN pip install --no-cache-dir aider-chat
+WORKDIR /w
