@@ -247,7 +247,9 @@ def cmd_board(args):
         if unverified and args.mode == "paid" and not args.allow_unverified:
             sys.exit(f"harnesses not yet proven in a free smoke run: {unverified} (run --mode free first)")
         prices = _prices(args)
-        proxy = MeterProxy("https://openrouter.ai/api/v1", key, total_cap_usd=args.max_spend or 0.0,
+        # Free models cost $0, so a $0 cap would stop the board before its first call.
+        cap = args.max_spend if args.mode == "paid" else (args.max_spend or 0.01)
+        proxy = MeterProxy("https://openrouter.ai/api/v1", key, total_cap_usd=cap,
                            price_fn=lambda m, u, cr, cw, o: prices.cost(m, u, cr, cw, o),
                            host=args.proxy_host)
     proxy.start()
@@ -268,6 +270,9 @@ def cmd_board(args):
         proxy.stop()
         if fake:
             fake.stop()
+    if not b.path.exists():
+        print("no attempts ran; nothing to score")
+        return 1
     board = bd.score(scorer.load_results([b.path]))
     (out / "board.json").write_text(json.dumps(board, indent=2))
     (out / "board.md").write_text(bd.markdown(board) + "\n")
