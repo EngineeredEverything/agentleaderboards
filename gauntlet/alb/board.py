@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import json
 import math
+import re
 import shutil
 import time
 from collections import defaultdict
@@ -70,7 +71,8 @@ class Board:
                 # Our loop grades in its own workdir, the same way.
                 code, out, score = self._builtin(task, model, tok, attempt)
             else:
-                code, out = harnesses.run_external(h, workdir, task.prompt, model, self.proxy.base_url, tok,
+                code, out = harnesses.run_external(h, workdir, external_prompt(task.prompt), model,
+                                                   self.proxy.base_url, tok,
                                                    timeout=self.wall)
                 score, _ = sandbox.grade(task, workdir)
             if code != 0:
@@ -81,11 +83,13 @@ class Board:
         # A harness that never reached the model (crashed on start, or the
         # gateway failed on every call) says nothing about the pair: leave it
         # out of the board rather than count it as a failed task.
-        unscored = led.get("calls", 0) == 0
+        passed = score >= 0.999
+        unscored = led.get("calls", 0) == 0 or (led.get("infra_errors", 0) > 0 and not passed)
         if unscored and not err:
-            err = "no model call reached the gateway"
+            err = ("no model call reached the gateway" if led.get("calls", 0) == 0
+                   else f"{led['infra_errors']} rate-limit or gateway errors")
         res = PairResult(self.run_id, harness_name, model, task.id, task.category, attempt,
-                         (score >= 0.999) and not unscored, round(score, 4), round(led.get("cost_usd", 0.0), 6),
+                         passed and not unscored, round(score, 4), round(led.get("cost_usd", 0.0), 6),
                          led.get("calls", 0), led.get("prompt_tokens", 0), led.get("completion_tokens", 0),
                          led.get("cached_tokens", 0), round(time.time() - t0, 2), unscored, err)
         with self.path.open("a") as f:
@@ -104,6 +108,12 @@ class Board:
         return (1 if res.error else 0), res.error, res.score
 
 
+def external_prompt(prompt: str) -> str:
+    """Task prompts end with "Call finish when done", our loop's own tool.
+    Published harnesses have no such tool; they stop on their own."""
+    return re.sub(r"\s*Call finish when (?:you are )?done\.", " Stop when you are done.", prompt)
+
+
 # ---------------------------------------------------------------- scoring
 def _wilson(k: int, n: int, z: float = 1.96) -> tuple[float, float]:
     if n == 0:
@@ -116,6 +126,11 @@ def _wilson(k: int, n: int, z: float = 1.96) -> tuple[float, float]:
 
 
 def score(rows: list[dict]) -> dict:
+    # A re-run of an unscored attempt is appended later; the last row for each attempt counts.
+    last = {}
+    for r in rows:
+        last[(r["harness"], r["model_id"], r["task_id"], r["attempt"])] = r
+    rows = list(last.values())
     by = defaultdict(list)
     for r in rows:
         if not r.get("unscored"):

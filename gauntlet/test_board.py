@@ -100,6 +100,35 @@ class MeterTest(unittest.TestCase):
         self.assertEqual(self.up.calls[-1]["auth"], "Bearer REAL-KEY")
 
 
+class InfraErrorTest(unittest.TestCase):
+    def test_429_marks_unscored_and_rerun_replaces(self):
+        import tempfile
+        from alb.fake_upstream import FakeUpstream
+        from alb.tasks import load_tasks
+        up = FakeUpstream()
+        up.fail_with = 429
+        px = MeterProxy(up.url, "K", 1.0, paid_guard=False).start()
+        try:
+            t = [x for x in load_tasks([Path(__file__).resolve().parent / "tasks" / "public"]) if x.kind == "agent"][0]
+            out = Path(tempfile.mkdtemp())
+            b = bd.Board(px, "t", out, mode="mock")
+            r = b.run_one(t, "mock-quick", "mock/strong", 1)
+            self.assertTrue(r.unscored)
+            self.assertIn("429", r.error)
+            up.fail_with = None
+            b.run_one(t, "mock-quick", "mock/strong", 1)
+            rows = [json.loads(l) for l in b.path.read_text().splitlines()]
+            board = bd.score(rows)
+            self.assertEqual(board["unscored_attempts"], 0)
+            self.assertEqual(board["pairs"][0]["attempts"], 1)
+        finally:
+            px.stop()
+            up.stop()
+
+    def test_external_prompt_drops_finish_tool(self):
+        self.assertEqual(bd.external_prompt("Fix it. Call finish when you are done."), "Fix it. Stop when you are done.")
+
+
 class PaidGuardTest(unittest.TestCase):
     def test_paid_model_needs_flag(self):
         up = FakeUpstream()

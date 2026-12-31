@@ -257,6 +257,7 @@ def cmd_board(args):
     out = Path(args.out) / run_id
     b = bd.Board(proxy, run_id, out, per_run_cap_usd=args.run_cap, mode=args.mode)
     plan = [(h, m, t, a) for h in hs for m in models for t in tasks for a in range(1, args.attempts + 1)]
+    todo = []
     print(f"{len(plan)} runs: {len(hs)} harnesses x {len(models)} models x {len(tasks)} tasks x {args.attempts}")
     try:
         for i, (h, m, t, a) in enumerate(plan, 1):
@@ -266,6 +267,23 @@ def cmd_board(args):
             r = b.run_one(t, h, m, a)
             print(f"[{i}/{len(plan)}] {h:<14} {m:<32} {t.id} #{a} {'PASS' if r.passed else 'fail'}"
                   f"{' (unscored)' if r.unscored else ''} ${r.cost_usd:.4f}  total ${proxy.spent():.2f}")
+            if r.unscored:
+                todo.append((h, m, t, a))
+        # Attempts spoiled by rate limits or gateway errors say nothing about the pair: try them again.
+        for rnd in range(args.retries):
+            if not todo or proxy.spent() >= proxy.total_cap:
+                break
+            print(f"retry round {rnd + 1}: {len(todo)} unscored attempts, after {args.retry_wait}s")
+            time.sleep(args.retry_wait)
+            again, todo = todo, []
+            for h, m, t, a in again:
+                if proxy.spent() >= proxy.total_cap:
+                    break
+                r = b.run_one(t, h, m, a)
+                print(f"[retry] {h:<14} {m:<32} {t.id} #{a} {'PASS' if r.passed else 'fail'}"
+                      f"{' (unscored)' if r.unscored else ''} ${r.cost_usd:.4f}  total ${proxy.spent():.2f}")
+                if r.unscored:
+                    todo.append((h, m, t, a))
     finally:
         proxy.stop()
         if fake:
@@ -326,6 +344,8 @@ def main():
     p.add_argument("--max-spend", type=float, default=0.0, help="cap for the whole board, enforced by the proxy")
     p.add_argument("--run-cap", type=float, default=0.75, help="cap per harness run on one task")
     p.add_argument("--limit-tasks", type=int, default=0)
+    p.add_argument("--retries", type=int, default=2, help="rounds of re-running attempts spoiled by rate limits")
+    p.add_argument("--retry-wait", type=int, default=60, help="seconds to wait before each retry round")
     p.add_argument("--allow-unverified", action="store_true", help="paid run with a harness not yet smoke-tested")
     p.add_argument("--proxy-host", default="127.0.0.1",
                    help="address the proxy listens on; the docker board network's gateway for external harnesses")

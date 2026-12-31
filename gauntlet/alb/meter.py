@@ -43,6 +43,7 @@ class Ledger:
     priced_by_gateway: int = 0     # calls whose cost came from the gateway
     refused: int = 0               # calls refused at a cap
     errors: int = 0                # upstream errors (4xx/5xx, network)
+    infra_errors: int = 0          # rate limits (429), 5xx and network failures: not the pair's fault
     lock: threading.Lock = field(default_factory=threading.Lock, repr=False)
 
     def add(self, usage: dict, price_fn) -> None:
@@ -65,7 +66,7 @@ class Ledger:
     def summary(self) -> dict:
         return {k: getattr(self, k) for k in ("model", "cap_usd", "calls", "prompt_tokens", "completion_tokens",
                                                "cached_tokens", "reasoning_tokens", "cost_usd", "priced_by_gateway",
-                                               "refused", "errors")} | {"cost_usd": round(self.cost_usd, 6)}
+                                               "refused", "errors", "infra_errors")} | {"cost_usd": round(self.cost_usd, 6)}
 
 
 class MeterProxy:
@@ -111,6 +112,12 @@ class MeterProxy:
                 return self._json(404, {"error": {"message": "not found"}})
 
             def do_POST(self):
+                try:
+                    self._post()
+                except (BrokenPipeError, ConnectionResetError):
+                    pass  # the harness hung up early; its usage so far is already counted
+
+            def _post(self):
                 led = self._ledger()
                 if not led:
                     return self._json(401, {"error": {"message": "unknown run token"}})
@@ -139,6 +146,8 @@ class MeterProxy:
                 except urllib.error.HTTPError as e:
                     with led.lock:
                         led.errors += 1
+                        if e.code == 429 or e.code >= 500:
+                            led.infra_errors += 1
                     data = e.read()
                     self.send_response(e.code)
                     self.send_header("content-type", e.headers.get("content-type", "application/json"))
@@ -149,6 +158,7 @@ class MeterProxy:
                 except (urllib.error.URLError, TimeoutError) as e:
                     with led.lock:
                         led.errors += 1
+                        led.infra_errors += 1
                     return self._json(502, {"error": {"message": f"upstream unreachable: {type(e).__name__}"}})
                 if not stream:
                     data = resp.read()

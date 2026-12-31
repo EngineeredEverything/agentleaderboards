@@ -16,6 +16,7 @@ PRICE_IN, PRICE_OUT = 1.0, 4.0   # pretend $ per million tokens
 class FakeUpstream:
     def __init__(self, report_cost: bool = True):
         self.calls = []
+        self.fail_with = None   # set to an HTTP status (e.g. 429) to fail every call
         up = self
 
         class H(BaseHTTPRequestHandler):
@@ -28,6 +29,14 @@ class FakeUpstream:
                 body = json.loads(self.rfile.read(int(self.headers.get("content-length") or 0)) or b"{}")
                 up.calls.append({"model": body.get("model"), "usage_flag": body.get("usage"),
                                  "auth": self.headers.get("authorization"), "stream": bool(body.get("stream"))})
+                if up.fail_with:
+                    b = json.dumps({"error": {"message": "rate limited", "code": up.fail_with}}).encode()
+                    self.send_response(up.fail_with)
+                    self.send_header("content-type", "application/json")
+                    self.send_header("content-length", str(len(b)))
+                    self.end_headers()
+                    self.wfile.write(b)
+                    return
                 pt = max(1, len(json.dumps(body.get("messages", []))) // 4)
                 ct = 50
                 usage = {"prompt_tokens": pt, "completion_tokens": ct, "total_tokens": pt + ct,
