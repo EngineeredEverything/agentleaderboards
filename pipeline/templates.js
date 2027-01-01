@@ -827,7 +827,7 @@ function taskPage(d, r) {
   const b = r.picks.best_capability, v = r.picks.best_value, bud = r.picks.budget, ag = r.picks.best_for_agents, ow = r.picks.best_open_weight;
   const rows = r.models.slice(0, 25).map((m, i) => `
 <tr${r.pareto_frontier.includes(m.id) ? ' class="spotrow"' : ''}><td class="rank">${i + 1}</td>
-<td class="wide"><b>${esc(m.name)}</b>${openIds.has(m.id) ? ' <span class="tag open" title="Open weights: downloadable and self-hostable">open</span>' : ''}${retireTag(m.retires_on)}<br><code>${esc(m.id)}</code></td><td>${esc(m.provider)}</td>
+<td class="wide"><b>${esc(m.name)}</b>${openIds.has(m.id) ? ' <span class="tag open" title="Open weights: downloadable and self-hostable">open</span>' : ''}${retireTag(m.retires_on)}<br><code>${esc(m.id)}</code>${rowSource(m)}</td><td>${esc(m.provider)}</td>
 <td class="r">${m.capability.score > 100 ? Math.round(m.capability.score) : m.capability.score.toFixed(4)}</td>
 <td class="r" data-v="${vsSort(m, r)}">${esc(vsLeader(m, r, i))}</td>
 <td class="r">${usd(m.price.blended_per_mtok)}</td><td class="r">${ctx(m.context_length)}</td>
@@ -845,7 +845,7 @@ ${standing.isElo(r) ? `<div class="pk-bar"><i style="width:${Math.min(100, p.str
 <h1>Best AI model for ${esc(r.label.toLowerCase())}</h1>
 ${answerLine(d, r)}
 <p class="sub">${esc(r.description)} Ranked by ${esc(r.capability_metric.name.replace(/_/g, ' '))}, priced against live API rates. ${r.model_count} models have a published score on this board.</p>
-<p class="stamp">Capability published <b>${esc(r.capability_metric.published)}</b> · pricing retrieved ${esc(day(d.sources.openrouter.retrieved_at))}</p>
+<p class="stamp">Capability published <b>${esc(r.capability_metric.published)}</b> · pricing retrieved ${esc(day(d.sources.openrouter.retrieved_at))}${d.source_audit && d.source_audit.status === 'pass' ? ` · every row checked against the source ${esc(day(d.source_audit.checked_at))} (<a href="/api/v1/source-audit.json">check</a>)` : ''}</p>
 </div></header>
 <div class="wrap">
 <div class="picks">${card(b, 'best', 'Most capable')}${card(v, 'value', 'Best value')}${card(bud, '', 'Budget')}${card(ag, '', 'Best for agents')}${ow && ow.id !== b.id ? card(ow, 'openpk', 'Best open-weight') : ''}</div>
@@ -856,6 +856,7 @@ ${answerLine(d, r)}
 <p class="src">Capability: <a href="${esc(r.capability_metric.source)}">Arena leaderboard dataset</a> (${esc(r.capability_metric.license)}), ${esc(r.capability_metric.name.replace(/_/g, ' '))}, published ${esc(r.capability_metric.published)}. Pricing: <a href="${esc(r.price_metric.source)}">OpenRouter</a>, retrieved ${esc(day(r.price_metric.retrieved_at))}. ${esc(r.price_metric.formula)}.</p>
 </section>
 
+${provenanceBlock(r)}
 <div class="card note"><b>What this measures:</b> ${esc(r.capability_metric.note)} ${esc(r.standing?.meaning ?? r.retention.definition)} <b>Picks:</b> best value and best for agents are the cheapest models that meet this rule: ${esc(r.standing?.tiers?.near_parity ?? '—')}. Budget means ${esc(r.standing?.tiers?.budget_tier ?? '—')}. The gap to the leader describes today's standings only, not progress over time.</div>
 
 <section><h2>Get this as JSON</h2>
@@ -867,6 +868,35 @@ ${answerLine(d, r)}
   return layout(`Best AI model for ${r.label.toLowerCase()} (${day(d.generated_at).slice(0, 7)}) — Agent Leaderboards`,
     `Which AI model is best for ${r.label.toLowerCase()}? Ranked by measured capability against live per-token pricing, with a Pareto frontier and a free JSON API. Updated daily.`,
     'router', body, d, `best-model-for-${r.task}.html`, itemListLd(r) + breadcrumbLd([['AgentLeaderboards', ''], ['Which model?', 'router.html'], [`Best for ${r.label.toLowerCase()}`, `best-model-for-${r.task}.html`]]));
+}
+
+// Under each model: the exact Arena entry its score came from, so anyone can
+// find the same row in the source.
+function rowSource(m) {
+  const c = m.capability;
+  if (!c || !c.measured_variant) return '';
+  return `<br><span class="sub rowsrc">Arena entry “${esc(c.measured_variant)}”${c.rank_on_board != null ? ` · Arena #${esc(c.rank_on_board)}` : ''}${c.votes != null ? ` · ${num(c.votes)} votes` : ''}</span>`;
+}
+
+// Where the ranks come from, and which Arena entries are not on the board and why.
+const NOT_ON_BOARD_WHY = {
+  not_in_price_catalog: 'no API host in the OpenRouter catalog sells it',
+  listed_without_price: 'listed in the catalog without a price',
+  organization_not_mapped: 'made by an organisation we do not map yet',
+};
+const CATEGORY_NOTE = {
+  coding: "Arena's text coding category: people compare two models' answers to coding questions in chat. Arena's separate WebDev board, where models build working web apps, is a different test, so its order can differ from this one.",
+};
+function provenanceBlock(r) {
+  const p = r.provenance;
+  if (!p) return '';
+  const left = (p.not_on_board || []).slice(0, 15).map(x => `<li>${esc(x.arena_name)} (Arena #${esc(x.arena_rank ?? '?')}, ${x.votes != null ? `${num(x.votes)} votes` : 'votes not published'}): ${esc(NOT_ON_BOARD_WHY[x.reason] || x.reason)}</li>`).join('');
+  return `<section id="sources"><h2>Where these ranks come from</h2><div class="card">
+<p>Every score on this board is Arena's own published number for the entry named under each model: Arena's <b>${esc(p.arena_board)}</b> leaderboard${p.arena_category && p.arena_category !== 'overall' ? `, <b>${esc(p.arena_category.replace(/_/g, ' '))}</b> category` : ''}, published ${esc(p.published)} and read ${esc(day(p.read_at))}. When Arena lists a model at several effort settings, the board uses the highest-scoring one. Models are in Arena's score order; a model appears only if an API host sells it at a listed price, so the numbers in the first column can differ from Arena's own ranks.</p>
+${CATEGORY_NOTE[p.arena_category] ? `<p>${esc(CATEGORY_NOTE[p.arena_category])}</p>` : ''}
+${left ? `<p><b>Rated by Arena in this range but not on the board:</b></p><ul>${left}</ul>${(p.not_on_board_total ?? p.not_on_board.length) > 15 ? `<p class="sub">${(p.not_on_board_total ?? p.not_on_board.length) - 15} more; the top 40 are in the JSON.</p>` : ''}` : '<p>Every Arena entry scored in this range is on the board.</p>'}
+<p class="sub">Source: <a href="${esc(p.dataset_url)}">Arena leaderboard dataset</a> (CC-BY-4.0). The same data per row is in <a href="/api/v1/route/${esc(r.task)}.json">/api/v1/route/${esc(r.task)}.json</a> (capability.measured_variant, rank_on_board, votes, and provenance.not_on_board).</p>
+</div></section>`;
 }
 
 // One dated sentence that answers the page's question outright, so a person

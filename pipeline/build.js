@@ -263,6 +263,21 @@ if (catSnap) sources.or_categories = { label: 'OpenRouter category rankings', ur
 
 // Per-task routing tables (capability vs cost). Requires the LMArena snapshot.
 const routes = lmSnap ? router.build(lmSnap.payload, models, matcher, sources) : {};
+// Every ranked position must match the source it cites. This runs before any
+// file is written: on a failure the build stops and the last good site stays up.
+const sourceAudit = lmSnap ? require('./source-audit').audit({
+  routes, boards: lmSnap.payload, models, matcher, router,
+  allow: (() => { try { return JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'audit-allow.json'), 'utf8')).arena_names || []; } catch { return []; } })(),
+}) : null;
+if (sourceAudit) {
+  for (const w of sourceAudit.warnings) console.warn(`source audit warning: ${w}`);
+  if (sourceAudit.status === 'fail') {
+    for (const f of sourceAudit.failures) console.error(`source audit FAILED: ${f}`);
+    console.error('FATAL: ranks do not match their source; nothing written, the last good site stays up.');
+    process.exit(1);
+  }
+  console.log(`✓ source audit passed: ${Object.keys(sourceAudit.boards).length} boards, every row matches Arena ${lmSnap.payload.overall?.published || ''}`);
+}
 const usage = catSnap ? catSnap.payload : null;
 
 // Attach each model's headline capability scores so the model table can show them.
@@ -293,6 +308,7 @@ const data = {
   site: config.siteUrl,
   generated_at: new Date().toISOString(),
   policy: 'Every metric traces to a public source with a retrieved-at timestamp. Missing data is shown as null, never estimated.',
+  source_audit: sourceAudit ? { status: sourceAudit.status, checked_at: sourceAudit.checked_at, warnings: sourceAudit.warnings.length, detail: '/api/v1/source-audit.json' } : null,
   sources,
   counts: {
     models: models.length, providers: new Set(models.map(m => m.provider)).size,
@@ -319,6 +335,7 @@ write('data/leaderboard.json', JSON.stringify(data, null, 2));
 
 // Machine endpoints (static JSON, CORS added by nginx)
 write('api/v1/leaderboard.json', JSON.stringify(data));
+if (sourceAudit) write('api/v1/source-audit.json', JSON.stringify(sourceAudit, null, 2));
 write('api/v1/models.json', JSON.stringify({ generated_at: data.generated_at, source: data.sources.openrouter, models }));
 write('api/v1/frameworks.json', JSON.stringify({ generated_at: data.generated_at, source: data.sources.github, frameworks }));
 write('api/v1/swebench.json', JSON.stringify({ generated_at: data.generated_at, source: data.sources.swebench, boards: swebench }));
