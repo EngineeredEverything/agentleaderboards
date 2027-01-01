@@ -65,7 +65,11 @@ function checkedAt(store) {
   return f && f.prices_checked_at ? f.prices_checked_at : null;
 }
 function hostNote(pr) { return pr ? ` Sold by ${pr.hosts} hosts from $${pr.min_blended_per_mtok} to $${pr.max_blended_per_mtok} per 1M blended (median $${pr.median_blended_per_mtok}; cheapest ${pr.cheapest.provider})${pr.cheaper_low_precision ? `; ${pr.cheaper_low_precision.quantization} hosts from $${pr.cheaper_low_precision.blended_per_mtok}` : ''}.` : ''; }
-function checkedNote(at) { return at ? ` Prices checked ${String(at).slice(0, 16).replace('T', ' ')} UTC.` : ''; }
+function checkedNote(at, store) {
+  const f = store && store.freshness && store.freshness();
+  const paused = f && f.build_failed_since ? ` Updates paused since ${String(f.build_failed_since).slice(0, 16).replace('T', ' ')} UTC: the latest rebuild failed its rank check, so this is the last build that passed.` : '';
+  return (at ? ` Prices checked ${String(at).slice(0, 16).replace('T', ' ')} UTC.` : '') + paused;
+}
 
 function strengthPct(m, r) {
   const p = r.retention?.parity_value || 0.5;
@@ -216,8 +220,8 @@ async function callTool(store, name, args, ask) {
     const line = e => e.type === 'new_model' ? `${e.at.slice(0, 16).replace('T', ' ')} new: ${e.name} (${e.id}), ${p(e.price?.input)} in / ${p(e.price?.output)} out per 1M. ${e.page || pageOf(e.id)}`
       : e.type === 'removed' ? `${e.at.slice(0, 16).replace('T', ' ')} dropped: ${e.name} (${e.id})`
       : `${e.at.slice(0, 16).replace('T', ' ')} price: ${e.name} (${e.id}), input ${p(e.from?.input)} -> ${p(e.to?.input)}, output ${p(e.from?.output)} -> ${p(e.to?.output)} per 1M. ${e.page || pageOf(e.id)}`;
-    if (!list.length) return ok(`No ${args.type ? args.type.replace('_', ' ') + ' ' : ''}changes recorded in the last ${days} days.${checkedNote(out.prices_checked_at)} Feed: ${out.feed}`, out);
-    return ok(`${all.length} change${all.length === 1 ? '' : 's'} in the last ${days} days${all.length > list.length ? `, newest ${list.length} shown` : ''}:\n${list.map(line).join('\n')}\nTimes are UTC. Feed: ${out.feed} (source: agentleaderboards.com).${checkedNote(out.prices_checked_at)}`, out);
+    if (!list.length) return ok(`No ${args.type ? args.type.replace('_', ' ') + ' ' : ''}changes recorded in the last ${days} days.${checkedNote(out.prices_checked_at, store)} Feed: ${out.feed}`, out);
+    return ok(`${all.length} change${all.length === 1 ? '' : 's'} in the last ${days} days${all.length > list.length ? `, newest ${list.length} shown` : ''}:\n${list.map(line).join('\n')}\nTimes are UTC. Feed: ${out.feed} (source: agentleaderboards.com).${checkedNote(out.prices_checked_at, store)}`, out);
   }
   if (name === 'agent_results') {
     const data = store.agents();
@@ -258,7 +262,7 @@ async function callTool(store, name, args, ask) {
     const out = { task: r.task, label: r.label, measured_by: r.capability_metric?.name, data_as_of: r.generated_at, board: `${BASE}/best-model-for-${r.task}.html`, prices_checked_at: checkedAt(store), models: picked };
     if (!picked.length) return ok(`No model on the ${r.label} board meets those limits. Loosen the price or strength limit, or see ${out.board}.`, out);
     const lines = picked.map(p => `${p.rank_on_board}. ${p.name} (${p.provider}): ${p.strength_vs_leader_pct ?? '?'}% of leader strength, $${p.blended_price_per_mtok}/1M blended${p.tool_calling ? ', tools' : ''}${p.open_weight ? ', open weights' : ''}. ${p.page}`);
-    return ok(`${r.label}, ranked by ${out.measured_by}, data as of ${String(r.generated_at).slice(0, 10)}:\n${lines.join('\n')}\nBoard: ${out.board} (source: agentleaderboards.com).${checkedNote(out.prices_checked_at)}`, out);
+    return ok(`${r.label}, ranked by ${out.measured_by}, data as of ${String(r.generated_at).slice(0, 10)}:\n${lines.join('\n')}\nBoard: ${out.board} (source: agentleaderboards.com).${checkedNote(out.prices_checked_at, store)}`, out);
   }
   if (name === 'route_prompt') {
     const r = await RoutePrompt.route(store, args);
@@ -266,7 +270,7 @@ async function callTool(store, name, args, ask) {
     const b = r.body;
     if (!b.pick) return ok(`Task type: ${b.label}. ${b.reason}`, b);
     const alt = b.alternatives.map(x => `${x.name} ($${x.est_cost_per_call_usd})`).join(', ');
-    return ok(`Task type: ${b.label}${b.intuition ? ` (confidence ${b.intuition.confidence}, ${b.difficulty})` : ''}. Use ${b.pick.name} (${b.pick.id}), about $${b.pick.est_cost_per_call_usd} per call, ${Math.round(b.quality_vs_leader * 100)}% of the leader on ${b.board}.${alt ? ` Alternatives: ${alt}.` : ''} ${b.tip}${checkedNote(b.prices_checked_at)} (source: agentleaderboards.com)`, b);
+    return ok(`Task type: ${b.label}${b.intuition ? ` (confidence ${b.intuition.confidence}, ${b.difficulty})` : ''}. Use ${b.pick.name} (${b.pick.id}), about $${b.pick.est_cost_per_call_usd} per call, ${Math.round(b.quality_vs_leader * 100)}% of the leader on ${b.board}.${alt ? ` Alternatives: ${alt}.` : ''} ${b.tip}${checkedNote(b.prices_checked_at, store)} (source: agentleaderboards.com)`, b);
   }
   if (name === 'get_model') {
     const m = findModel(store, args.model);
@@ -276,7 +280,7 @@ async function callTool(store, name, args, ask) {
       input_per_mtok: money(m.price_input_per_mtok), output_per_mtok: money(m.price_output_per_mtok), blended_price_per_mtok: money(m.price_blended_per_mtok),
       tool_calling: !!m.tool_calling, open_weight: !!m.open_weight, price_range: m.price_range || null, retires_on: m.retires_on ?? null, page: pageOf(m.id), prices_checked_at: checkedAt(store), ranks };
     const r = ranks.length ? ranks.map(x => `#${x.rank} of ${x.of} on ${x.label}`).join('; ') : 'no published score on any board yet';
-    return ok(`${m.name} (${out.provider}): $${out.input_per_mtok} in / $${out.output_per_mtok} out per 1M tokens, ${m.context_length ?? '?'} context${m.tool_calling ? ', tool calling' : ''}.${m.retires_on ? ` Its host retires it on ${m.retires_on}; requests fail after that.` : ''} Ranks: ${r}.${hostNote(m.price_range)} ${out.page}${checkedNote(out.prices_checked_at)}`, out);
+    return ok(`${m.name} (${out.provider}): $${out.input_per_mtok} in / $${out.output_per_mtok} out per 1M tokens, ${m.context_length ?? '?'} context${m.tool_calling ? ', tool calling' : ''}.${m.retires_on ? ` Its host retires it on ${m.retires_on}; requests fail after that.` : ''} Ranks: ${r}.${hostNote(m.price_range)} ${out.page}${checkedNote(out.prices_checked_at, store)}`, out);
   }
   if (name === 'compare_models') {
     const a = findModel(store, args.a), b = findModel(store, args.b);

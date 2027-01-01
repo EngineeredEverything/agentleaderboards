@@ -4,7 +4,7 @@ const assert = require('assert');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { diff, retiredNow } = require('../pipeline/quick-refresh.js');
+const { diff, retiredNow, rebuild } = require('../pipeline/quick-refresh.js');
 const mcp = require('../server/mcp.js');
 
 let n = 0;
@@ -53,6 +53,24 @@ w('api/v1/models.json', { models: [{ id: 'p/m1', name: 'M1', provider: 'P', pric
     assert.deepStrictEqual(retiredNow(list, t), ['g/preview-a']);
     assert.deepStrictEqual(retiredNow(list, Date.parse('2026-12-27T23:00:00Z')), []);
     n++; console.log('✓ the 15-minute check notices a listed model whose retirement date has passed');
+  }
+  {
+    const fresh = { prices_checked_at: '2026-12-25T04:15:09.000Z' };
+    assert.strictEqual(rebuild(fresh, '2027-01-02T00:00:00Z', () => { throw new Error('exit 1\nsource audit FAILED'); }), false);
+    assert.strictEqual(fresh.build_pending, true);
+    assert.strictEqual(fresh.prices_checked_at, '2026-12-25T04:15:09.000Z', 'a failed build does not claim fresh prices');
+    assert.strictEqual(rebuild(fresh, '2027-01-02T00:15:00Z', () => { throw new Error('again'); }), false);
+    assert.strictEqual(fresh.build_failed_since, '2027-01-02T00:00:00Z', 'keeps the first failure time');
+    assert.strictEqual(fresh.build_failed_at, '2027-01-02T00:15:00Z');
+    w('api/v1/freshness.json', fresh);
+    r = await mcp.callTool(store, 'choose_model', { task: 'coding' });
+    assert.ok(/Updates paused since 2027-01-02 00:00 UTC/.test(r.content[0].text), r.content[0].text);
+    assert.strictEqual(rebuild(fresh, '2027-01-02T00:30:00Z', () => {}), true);
+    assert.ok(!fresh.build_pending && !fresh.build_failed_since);
+    w('api/v1/freshness.json', fresh);
+    r = await mcp.callTool(store, 'choose_model', { task: 'coding' });
+    assert.ok(!/paused/.test(r.content[0].text));
+    n++; console.log('✓ a failed rebuild is retried, keeps the old price time, and MCP answers say updates are paused');
   }
   console.log(`${n} freshness checks passed`);
 })().catch(e => { console.error('✗', e); process.exit(1); });
