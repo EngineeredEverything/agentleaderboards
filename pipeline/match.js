@@ -11,6 +11,14 @@
 //     YYMM stamp (mistral-small-2603 vs mistral-small-2506 are different models).
 //     If both names carry a stamp and the stamps differ, the match is refused.
 //     A stamp on only one side is fine: "deepseek-v4-pro-0813" -> "deepseek-v4-pro".
+//  3. LETTER-DIGIT SPACING — Arena writes "Qwen2.5-72B" where the catalog has
+//     "qwen-2.5-72b", and "Qwen 3.8 27B" where it has "qwen3.8-27b". Both sides
+//     get a hyphen between a letter and the digit after it, so the spacing no
+//     longer decides whether two names match. No two models we list differ
+//     only in that hyphen.
+//  4. DUPLICATE ROWS — Arena sometimes lists one name twice with different
+//     scores. dedupeRows keeps the row with the most votes (the better-measured
+//     one), and every reader of the snapshot sees only that row.
 
 const ORG_TO_PROVIDER = {
   anthropic: 'anthropic', openai: 'openai', google: 'google', deepseek: 'deepseek',
@@ -33,6 +41,7 @@ const DATE_STAMP = /(?:^|-)((?:19|20)\d{6}|\d{2}-\d{2}|\d{4})(?=-|$)/g;
 const base = (raw) => String(raw).toLowerCase().trim()
   .replace(/\([^)]*\)/g, ' ')
   .replace(/[\s_.]+/g, '-')
+  .replace(/([a-z])(\d)/g, '$1-$2')
   .replace(/-+/g, '-').replace(/^-|-$/g, '');
 
 function stripSuffixes(s, list) {
@@ -75,13 +84,27 @@ function normalizeOpenRouterId(id) {
 }
 
 /**
+ * One row per Arena name: where a name appears more than once, keep the row
+ * with the most votes (ties: the higher score). Order is otherwise kept.
+ */
+function dedupeRows(rows) {
+  const best = new Map();
+  for (const r of rows) {
+    const prev = best.get(r.model_name);
+    const v = r.votes ?? -1, pv = prev ? (prev.votes ?? -1) : -2;
+    if (!prev || v > pv || (v === pv && r.score > prev.score)) best.set(r.model_name, r);
+  }
+  return rows.filter(r => best.get(r.model_name) === r);
+}
+
+/**
  * Index LMArena rows by provider + normalized key at every tier. A more specific
  * (lower-tier) entry always wins; among equals we keep the best score, so effort
  * variants collapse to the model's best published result.
  */
 function indexArenaRows(rows) {
   const idx = new Map();
-  for (const r of rows) {
+  for (const r of dedupeRows(rows)) {
     const provider = ORG_TO_PROVIDER[String(r.organization || '').toLowerCase()];
     if (!provider) continue;
     const rowStamps = stamps(r.model_name);
@@ -113,4 +136,4 @@ function lookup(idx, openrouterId) {
   return null;
 }
 
-module.exports = { tiers, stamps, normalizeOpenRouterId, indexArenaRows, lookup, ORG_TO_PROVIDER };
+module.exports = { tiers, stamps, dedupeRows, normalizeOpenRouterId, indexArenaRows, lookup, ORG_TO_PROVIDER };

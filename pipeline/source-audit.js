@@ -27,7 +27,12 @@
 const STALE_DAYS = 14;
 
 const squash = s => String(s).toLowerCase().replace(/[^a-z0-9]/g, '');
-const words = s => String(s).toLowerCase().split(/[^a-z0-9]+/).filter(Boolean).sort().join(' ');
+// Same words in any order, but numbers keep their order: "glm-4-5" and
+// "glm-5-4" are different versions, not a reordering.
+const words = s => {
+  const t = String(s).toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+  return t.filter(w => !/^\d+$/.test(w)).sort().join(' ') + ' | ' + t.filter(w => /^\d+$/.test(w)).join('.');
+};
 // A catalog name in the same normalized form as an Arena family key.
 const relaxed = (matcher, name) => { const t = matcher.tiers(name); return t.length ? t[t.length - 1].key : ''; };
 
@@ -45,8 +50,9 @@ function audit({ routes, boards, models, matcher, router, allow = [], now = Date
     const src = boards[taskBoard[task]];
     const f = (msg) => failures.push(`${task}: ${msg}`);
     if (!src) { f('no source board in the Arena snapshot'); continue; }
-    const byName = new Map(src.models.map(x => [x.model_name, x]));
-    const idx = matcher.indexArenaRows(src.models);
+    const rows = matcher.dedupeRows(src.models); // one row per Arena name, as the build uses
+    const byName = new Map(rows.map(x => [x.model_name, x]));
+    const idx = matcher.indexArenaRows(rows);
     let exact = 0, effort = 0, version = 0;
 
     if (r.capability_metric.published !== src.published) f(`published ${r.capability_metric.published} but the source says ${src.published}`);
@@ -64,10 +70,10 @@ function audit({ routes, boards, models, matcher, router, allow = [], now = Date
       if (!again || again.model_name !== c.measured_variant) f(`#${i + 1} ${m.id}: re-matching picks "${again && again.model_name}", not "${c.measured_variant}"`);
       // best variant: no sibling entry of the same model scores higher
       const fam = router.familyKey(matcher, row.model_name, row.organization);
-      const better = src.models.find(x => x.score > row.score && router.familyKey(matcher, x.model_name, x.organization) === fam
+      const better = rows.find(x => x.score > row.score && router.familyKey(matcher, x.model_name, x.organization) === fam
         && matcher.tiers(x.model_name)[0].key === matcher.tiers(row.model_name)[0].key);
       if (better) f(`#${i + 1} ${m.id}: uses "${row.model_name}" (${row.score}) though "${better.model_name}" scores ${better.score}`);
-      const otherName = src.models.find(x => x.score > row.score && router.familyKey(matcher, x.model_name, x.organization) === fam
+      const otherName = rows.find(x => x.score > row.score && router.familyKey(matcher, x.model_name, x.organization) === fam
         && matcher.tiers(x.model_name)[0].key !== matcher.tiers(row.model_name)[0].key);
       if (otherName) warnings.push(`${task}: ${m.id} uses "${row.model_name}" (${row.score}); Arena also lists "${otherName.model_name}" at ${otherName.score}, kept apart because the names differ beyond an effort setting`);
       if (i > 0 && r.models[i - 1].capability.score < c.score) f(`#${i + 1} ${m.id}: out of score order`);
@@ -78,7 +84,7 @@ function audit({ routes, boards, models, matcher, router, allow = [], now = Date
     const catalog = models.filter(m => router.blended(m) != null).map(m => ({ id: m.id, provider: m.id.split('/')[0], name: relaxed(matcher, m.id.split('/').slice(1).join('/')) }));
     const onBoard = new Set(r.models.map(m => m.id));
     // Re-derive the full list (the board file keeps only the top 40).
-    const full = router.notOnBoardRows(src, r.models, models, matcher, idx);
+    const full = router.notOnBoardRows({ ...src, models: rows }, r.models, models, matcher, idx);
     for (const x of full) {
       if (x.reason !== 'not_in_price_catalog' || allowSet.has(x.arena_name)) continue;
       const fam = router.familyKey(matcher, x.arena_name, x.organization);

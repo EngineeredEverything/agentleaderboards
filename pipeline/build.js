@@ -233,6 +233,13 @@ const orSnap = loadSnapshot('openrouter');
 const swSnap = loadSnapshot('swebench');
 const ghSnap = loadSnapshot('github');
 const lmSnap = loadSnapshot('lmarena', true);
+// Arena sometimes lists one name twice; keep the most-voted row everywhere.
+if (lmSnap) for (const [name, b] of Object.entries(lmSnap.payload)) {
+  if (!b || !Array.isArray(b.models)) continue;
+  const n = b.models.length;
+  b.models = matcher.dedupeRows(b.models);
+  if (b.models.length < n) console.log(`Arena ${name}: ${n - b.models.length} duplicate name(s), kept the most-voted row`);
+}
 const catSnap = loadSnapshot('or_categories', true);
 
 const { models, newReleases } = buildModels(orSnap);
