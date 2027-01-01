@@ -122,6 +122,7 @@ function buildTask(task, boards, models, matcher, sources) {
   if (entries.length < 3) return null;
 
   entries.sort((a, b) => b.capability.score - a.capability.score);
+  const notOnBoard = notOnBoardRows(board, entries, models, matcher, idx);
   const top = entries[0];
   const isElo = board.scale === 'elo';
 
@@ -263,8 +264,67 @@ function buildTask(task, boards, models, matcher, sources) {
         : `No model with native tool calling qualifies (${rules.near_parity}), so this is the highest-scoring model with tool calling.`),
     },
     pareto_frontier: entries.filter(e => e.pareto).map(e => e.id),
+    // Where every rank comes from, so anyone can check a row against the source.
+    provenance: {
+      source: 'Arena (formerly LMArena) leaderboard dataset',
+      arena_board: board.board,
+      arena_category: board.category,
+      published: board.published,
+      read_at: sources.lmarena.retrieved_at,
+      dataset_url: sources.lmarena.url,
+      how: 'Each row is the Arena entry named in capability.measured_variant, with its published score, votes and Arena rank (capability.rank_on_board). '
+        + 'When Arena lists a model at several effort settings, the row uses the highest-scoring one. A model is on this board only if an API host in the OpenRouter catalog sells it with a price; '
+        + 'not_on_board lists the Arena entries scored within this board\'s range that we could not price, and why.',
+      arena_entries: board.models.length,
+      // Highest-scoring first, capped so the all-boards file stays small; the total says how many there are.
+      not_on_board: notOnBoard.slice(0, 40),
+      not_on_board_total: notOnBoard.length,
+    },
     models: entries,
   };
+}
+
+/** provider/most-relaxed-name for an Arena row: every effort variant of one model shares it. */
+function familyKey(matcher, name, org) {
+  const p = matcher.ORG_TO_PROVIDER[String(org || '').toLowerCase()];
+  const t = matcher.tiers(name);
+  return p && t.length ? `${p}/${t[t.length - 1].key}` : null;
+}
+
+/**
+ * Arena entries scored at or above this board's lowest row that are not on it,
+ * with the reason: no OpenRouter listing, a listing without a price, or an
+ * organisation we don't map. Other effort variants of a model that is on the
+ * board are not listed (the board shows that model's best variant).
+ */
+function notOnBoardRows(board, entries, models, matcher, idx) {
+  const covered = new Set();
+  for (const e of entries) {
+    const row = board.models.find(r => r.model_name === e.capability.measured_variant);
+    if (row) covered.add(familyKey(matcher, row.model_name, row.organization));
+  }
+  const unpriced = new Map();
+  for (const m of models) {
+    if (blended(m) != null) continue;
+    const hit = matcher.lookup(idx, m.id);
+    if (hit) unpriced.set(familyKey(matcher, hit.model_name, hit.organization), m.id);
+  }
+  const floor = entries[entries.length - 1].capability.score;
+  const out = [], seen = new Set();
+  for (const r of [...board.models].sort((a, b) => b.score - a.score)) {
+    if (r.score < floor) break;
+    const fam = familyKey(matcher, r.model_name, r.organization);
+    if (fam && covered.has(fam)) continue;
+    const k = fam || r.model_name;
+    if (seen.has(k)) continue;
+    seen.add(k);
+    out.push({
+      arena_name: r.model_name, organization: r.organization || null, score: r.score, arena_rank: r.rank ?? null, votes: r.votes ?? null,
+      reason: !fam ? 'organization_not_mapped' : unpriced.has(fam) ? 'listed_without_price' : 'not_in_price_catalog',
+      catalog_id: unpriced.get(fam) || null,
+    });
+  }
+  return out;
 }
 
 function build(boards, models, matcher, sources) {
@@ -276,4 +336,4 @@ function build(boards, models, matcher, sources) {
   return tasks;
 }
 
-module.exports = { build, TASKS, BLEND_INPUT, BLEND_OUTPUT, blended };
+module.exports = { build, TASKS, BLEND_INPUT, BLEND_OUTPUT, blended, familyKey, notOnBoardRows };
