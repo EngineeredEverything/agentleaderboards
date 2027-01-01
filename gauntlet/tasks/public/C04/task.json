@@ -1,0 +1,10 @@
+{
+  "id": "C04",
+  "created_at": "2026-12-21",
+  "canary": "ALB_CANARY_v1_9d3d69993373",
+  "category": "coding",
+  "kind": "single",
+  "split": "public",
+  "max_turns": 1,
+  "answer_file": "lru.py"
+}

@@ -1,0 +1,9 @@
+{
+  "id": "I01",
+  "created_at": "2026-12-21",
+  "canary": "ALB_CANARY_v1_3c66be0c19e1",
+  "category": "instruction_following",
+  "kind": "single",
+  "split": "public",
+  "max_turns": 1
+}

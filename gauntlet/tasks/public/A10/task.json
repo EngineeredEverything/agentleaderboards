@@ -1,0 +1,18 @@
+{
+  "id": "A10",
+  "created_at": "2026-12-21",
+  "canary": "ALB_CANARY_v1_c5149141fcdd",
+  "category": "agent_tool_use",
+  "kind": "agent",
+  "split": "public",
+  "max_turns": 14,
+  "test_command": [
+    "python3",
+    "-m",
+    "unittest",
+    "discover",
+    "-s",
+    "tests",
+    "-q"
+  ]
+}

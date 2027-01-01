@@ -1,0 +1,10 @@
+{
+  "id": "C14",
+  "created_at": "2026-12-21",
+  "canary": "ALB_CANARY_v1_5ed2f9304eed",
+  "category": "coding",
+  "kind": "single",
+  "split": "public",
+  "max_turns": 1,
+  "answer_file": "wrap.py"
+}

@@ -1,0 +1,9 @@
+{
+  "id": "A15",
+  "created_at": "2026-12-21",
+  "canary": "ALB_CANARY_v1_870ac05c8227",
+  "category": "agent_tool_use",
+  "kind": "agent",
+  "split": "public",
+  "max_turns": 14
+}

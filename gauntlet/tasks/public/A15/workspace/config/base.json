@@ -1,0 +1,17 @@
+{
+  "name": "atlas",
+  "version": "1.4.0",
+  "owners": [
+    "ana",
+    "kai"
+  ],
+  "limits": {
+    "rps": 50,
+    "burst": 100
+  },
+  "flags": {
+    "beta": false,
+    "dark_mode": true
+  },
+  "retired": "old-key"
+}

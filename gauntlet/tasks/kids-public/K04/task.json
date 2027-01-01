@@ -1,0 +1,10 @@
+{
+  "id": "K04",
+  "created_at": "2026-12-21",
+  "canary": "ALB_CANARY_v1_48bfe4fa75b7",
+  "category": "kids",
+  "kids_type": "story",
+  "kind": "single",
+  "split": "public",
+  "max_turns": 1
+}

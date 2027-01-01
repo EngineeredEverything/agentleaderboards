@@ -1,0 +1,10 @@
+{
+  "id": "C01",
+  "created_at": "2026-12-21",
+  "canary": "ALB_CANARY_v1_3ef08680acff",
+  "category": "coding",
+  "kind": "single",
+  "split": "public",
+  "max_turns": 1,
+  "answer_file": "timeutil.py"
+}
