@@ -123,6 +123,8 @@ function buildTask(task, boards, models, matcher, sources) {
 
   entries.sort((a, b) => b.capability.score - a.capability.score);
   const notOnBoard = notOnBoardRows(board, entries, models, matcher, idx);
+  const combined = combineBoard(task, board, entries, models, boards, matcher, sources);
+  if (combined) for (const e of entries) e.combined = combined.rows[e.id] || null;
   const top = entries[0];
   const isElo = board.scale === 'elo';
 
@@ -280,8 +282,62 @@ function buildTask(task, boards, models, matcher, sources) {
       not_on_board: notOnBoard.slice(0, 40),
       not_on_board_total: notOnBoard.length,
     },
+    // Several sources averaged on one scale (pipeline/combine.js). Shown beside
+    // the Arena ranking; the board is not re-ordered by it yet.
+    combined_method: combined ? combined.method : null,
     models: entries,
   };
+}
+
+// Which other sources each board averages in, with weights. Only sources that
+// measure the board's skill: Artificial Analysis's general Intelligence Index
+// counts half on coding boards until its Coding Index is in the catalog, and
+// writing and chat boards have no second source yet.
+const AA = (field, weight) => ({ kind: 'aa', field, weight });
+const COMBINE = {
+  coding: [{ kind: 'arena_board', board: 'webdev', label: 'Arena WebDev', measures: 'human votes on models building working web apps', weight: 1 }, AA('coding_index', 1), AA('intelligence_index', 0.5)],
+  'software-it': [AA('coding_index', 1), AA('intelligence_index', 0.5)],
+  agentic: [AA('agentic_index', 1)], 'agent-tool-reliability': [AA('agentic_index', 1)], 'agent-steerability': [AA('agentic_index', 1)], 'agent-recovery': [AA('agentic_index', 1)],
+  reasoning: [AA('intelligence_index', 1)], math: [AA('intelligence_index', 1)], science: [AA('intelligence_index', 1)],
+  general: [AA('intelligence_index', 1)], legal: [AA('intelligence_index', 1)], medicine: [AA('intelligence_index', 1)],
+  'business-finance': [AA('intelligence_index', 1)], 'instruction-following': [AA('intelligence_index', 1)], 'long-input': [AA('intelligence_index', 1)],
+};
+const AA_LABEL = { coding_index: 'Artificial Analysis Coding Index', intelligence_index: 'Artificial Analysis Intelligence Index', agentic_index: 'Artificial Analysis Agentic Index' };
+const AA_MEASURES = { coding_index: 'coding benchmarks run by Artificial Analysis', intelligence_index: 'a composite of reasoning, knowledge, maths and coding benchmarks run by Artificial Analysis', agentic_index: 'agentic benchmarks run by Artificial Analysis' };
+
+/**
+ * The board's models only (every row keeps its Arena score), with each extra
+ * source's values for those models. When a coding index exists for a model the
+ * general index is not also counted for it.
+ */
+function combineBoard(task, board, entries, models, boards, matcher, sources) {
+  const plan = COMBINE[task.id];
+  if (!plan) return null;
+  const { combine } = require('./combine');
+  const ids = new Set(entries.map(e => e.id));
+  const byId = new Map(models.map(m => [m.id, m]));
+  const list = [{ key: 'arena', label: `Arena ${board.board}${board.category !== 'overall' ? ' / ' + board.category.replace(/_/g, ' ') : ''}`, measures: board.scale === 'elo' ? 'human votes between two answers' : 'outcomes in real agent sessions',
+    url: sources.lmarena.url, date: board.published, weight: 1, values: Object.fromEntries(entries.map(e => [e.id, e.capability.score])) }];
+  const hasCoding = id => byId.get(id)?.artificial_analysis?.coding_index != null;
+  for (const src of plan) {
+    const values = {};
+    if (src.kind === 'aa') {
+      for (const id of ids) {
+        const v = byId.get(id)?.artificial_analysis?.[src.field];
+        if (v == null) continue;
+        if (src.field === 'intelligence_index' && plan.some(p => p.field === 'coding_index') && hasCoding(id)) continue;
+        values[id] = v;
+      }
+      list.push({ key: `aa_${src.field}`, label: AA_LABEL[src.field], measures: AA_MEASURES[src.field], url: sources.artificial_analysis?.url || 'https://artificialanalysis.ai/', date: sources.artificial_analysis?.retrieved_at?.slice(0, 10) || null, weight: src.weight, values });
+    } else if (src.kind === 'arena_board') {
+      const b = boards[src.board];
+      if (!b) continue; // not fetched yet
+      const bidx = matcher.indexArenaRows(b.models);
+      for (const id of ids) { const hit = matcher.lookup(bidx, id); if (hit) values[id] = hit.score; }
+      list.push({ key: `arena_${src.board}`, label: src.label, measures: src.measures, url: sources.lmarena.url, date: b.published, weight: src.weight, values });
+    }
+  }
+  return combine(list);
 }
 
 /** provider/most-relaxed-name for an Arena row: every effort variant of one model shares it. */

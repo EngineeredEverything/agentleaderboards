@@ -43,6 +43,13 @@ TEXT_CATEGORIES = {
     "industry_writing_and_literature_and_language": "writing",
 }
 
+# Other Arena leaderboards on the Elo scale, used as extra sources in combined
+# rankings (pipeline/combine.js), not as boards of their own. The dataset folder
+# name for WebDev is not yet confirmed; a missing folder only logs a warning.
+EXTRA_ELO_BOARDS = {
+    "webdev": "webdev",
+}
+
 # Agent boards: board dir -> our slug. These use the `score` scale.
 AGENT_BOARDS = {
     "agent": "agent_overall",
@@ -102,6 +109,23 @@ def main():
                 print(f"  lmarena text/{cat}: {len(rows)} models", file=sys.stderr)
     except Exception as e:
         print(f"  lmarena text FAILED: {e}", file=sys.stderr)
+
+    # --- other Elo leaderboards (extra sources for combined rankings) ---
+    for board, slug in EXTRA_ELO_BOARDS.items():
+        try:
+            df = fetch_parquet(f"{board}/latest-00000-of-00001.parquet")
+            pub = sorted(df["leaderboard_publish_date"].astype(str).unique())[-1]
+            published[board] = pub
+            if "category" in df.columns and (df["category"] == "overall").any():
+                df = df[df["category"] == "overall"]
+            rows = rows_from(df, "rating")
+            if rows:
+                boards[slug] = {"scale": "elo", "board": board, "category": "overall",
+                                "published": pub, "count": len(rows), "models": rows}
+                print(f"  lmarena {board}: {len(rows)} models", file=sys.stderr)
+        except Exception as e:
+            print(f"  lmarena {board} not fetched (optional): {e}", file=sys.stderr)
+        time.sleep(0.5)
 
     # --- agent boards (Arena agent score: IPS effect vs the average model) ---
     for board, slug in AGENT_BOARDS.items():
