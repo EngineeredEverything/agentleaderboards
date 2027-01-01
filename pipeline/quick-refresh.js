@@ -55,6 +55,24 @@ function retiredNow(list, t) {
   return list.filter(m => m.expiration_date && Date.parse(m.expiration_date) < t).map(m => m.id).sort();
 }
 
+/**
+ * Run the build. On failure (say, the rank check stopped it) the site keeps its
+ * last good build, so prices were NOT updated: prices_checked_at is left alone,
+ * the failure is recorded on `fresh`, and the next run retries (build_pending).
+ * Returns true when the build succeeded.
+ */
+function rebuild(fresh, now, run) {
+  try { run(); } catch (e) {
+    console.error(`rebuild failed, the site keeps its last good build: ${String(e.message).split('\n')[0]}`);
+    fresh.build_pending = true;
+    fresh.build_failed_at = now;
+    fresh.build_failed_since = fresh.build_failed_since || now;
+    return false;
+  }
+  delete fresh.build_pending; delete fresh.build_failed_at; delete fresh.build_failed_since;
+  return true;
+}
+
 async function main() {
   const now = new Date().toISOString();
   let fresh = {};
@@ -79,13 +97,20 @@ async function main() {
   // changes nothing above, but build.js drops it: rebuild so nobody is routed
   // to a retired model until the nightly run (several Google previews retire Dec 28).
   d.retired = retiredNow(list, Date.now()).filter(id => !(fresh.retired_ids || []).includes(id));
-  const changed = d.added.length + d.removed.length + d.priced.length + d.retired.length > 0;
+  // A rebuild that failed (say, the rank check stopped it) leaves the snapshot
+  // newer than the site, and the next diff would find nothing to do. Retry it.
+  const changed = d.added.length + d.removed.length + d.priced.length + d.retired.length > 0 || !!fresh.build_pending;
   console.log(`checked ${list.length} models: ${d.added.length} new, ${d.removed.length} removed, ${d.priced.length} price changes`);
 
   if (changed && !DRY) {
     writeAtomic(SNAP, JSON.stringify({ source: config.sources.openrouter.url, retrieved_at: now, payload: list }));
     const t0 = Date.now();
-    execFileSync(process.execPath, [path.join(__dirname, 'build.js')], { cwd: __dirname, stdio: ['ignore', 'ignore', 'inherit'] });
+    if (!rebuild(fresh, now, () => execFileSync(process.execPath, [path.join(__dirname, 'build.js')], { cwd: __dirname, stdio: ['ignore', 'ignore', 'inherit'] }))) {
+      fs.appendFileSync(LOG, JSON.stringify({ at: now, build_failed: true }) + '\n');
+      writeAtomic(FRESH, JSON.stringify(fresh));
+      process.exitCode = 1;
+      return;
+    }
     const entry = { at: now, new: d.added.length, removed: d.removed.length, price_changes: d.priced.length, retired: d.retired.length,
       examples: { new: d.added.slice(0, 5), removed: d.removed.slice(0, 5), price: d.priced.slice(0, 5) }, build_ms: Date.now() - t0 };
     fs.appendFileSync(LOG, JSON.stringify(entry) + '\n');
@@ -102,4 +127,4 @@ async function main() {
 }
 
 if (require.main === module) main();
-module.exports = { diff, priceKey, retiredNow };
+module.exports = { diff, priceKey, retiredNow, rebuild };

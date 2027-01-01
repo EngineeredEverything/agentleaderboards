@@ -228,6 +228,21 @@ function buildFrameworks(snap) {
   return frameworks;
 }
 
+// Record in api/v1/freshness.json whether the last build passed, so the MCP
+// server, the quick refresh (which retries) and the daily team check can see a
+// stalled site. The quick refresh owns the other fields; keep them.
+function markBuild(ok) {
+  const file = path.join(ROOT, 'api', 'v1', 'freshness.json');
+  let f = {};
+  try { f = JSON.parse(fs.readFileSync(file, 'utf8')); } catch {}
+  if (ok) { delete f.build_pending; delete f.build_failed_at; delete f.build_failed_since; }
+  else { const now = new Date().toISOString(); f.build_pending = true; f.build_failed_at = now; f.build_failed_since = f.build_failed_since || now; }
+  const tmp = `${file}.${process.pid}.tmp`;
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(tmp, JSON.stringify(f));
+  fs.renameSync(tmp, file);
+}
+
 // ---------- main ----------
 const orSnap = loadSnapshot('openrouter');
 const swSnap = loadSnapshot('swebench');
@@ -280,7 +295,15 @@ if (sourceAudit) {
   for (const w of sourceAudit.warnings) console.warn(`source audit warning: ${w}`);
   if (sourceAudit.status === 'fail') {
     for (const f of sourceAudit.failures) console.error(`source audit FAILED: ${f}`);
-    console.error('FATAL: ranks do not match their source; nothing written, the last good site stays up.');
+    // Say so publicly: the check page is the one file a failed build writes, so
+    // anyone (or any agent) reading it sees that the site shows older data and why.
+    let prev = null;
+    try { prev = JSON.parse(fs.readFileSync(path.join(ROOT, 'api', 'v1', 'source-audit.json'), 'utf8')); } catch {}
+    const siteFrom = prev ? (prev.status === 'pass' ? prev.checked_at : prev.site_data_from || null) : null;
+    write('api/v1/source-audit.json', JSON.stringify({ ...sourceAudit, site_data_from: siteFrom,
+      note: 'The latest rebuild stopped because some ranks did not match their source. The site still shows the last build that passed this check.' }, null, 2));
+    markBuild(false);
+    console.error('FATAL: ranks do not match their source; only the check page and freshness.json were written, the last good site stays up.');
     process.exit(1);
   }
   console.log(`✓ source audit passed: ${Object.keys(sourceAudit.boards).length} boards, every row matches Arena ${lmSnap.payload.overall?.published || ''}`);
@@ -342,7 +365,7 @@ write('data/leaderboard.json', JSON.stringify(data, null, 2));
 
 // Machine endpoints (static JSON, CORS added by nginx)
 write('api/v1/leaderboard.json', JSON.stringify(data));
-if (sourceAudit) write('api/v1/source-audit.json', JSON.stringify(sourceAudit, null, 2));
+if (sourceAudit) write('api/v1/source-audit.json', JSON.stringify({ ...sourceAudit, site_data_from: sourceAudit.checked_at }, null, 2));
 write('api/v1/models.json', JSON.stringify({ generated_at: data.generated_at, source: data.sources.openrouter, models }));
 write('api/v1/frameworks.json', JSON.stringify({ generated_at: data.generated_at, source: data.sources.github, frameworks }));
 write('api/v1/swebench.json', JSON.stringify({ generated_at: data.generated_at, source: data.sources.swebench, boards: swebench }));
@@ -583,3 +606,6 @@ console.log(`  sitemap dates: ${sitemapDates.changed} changed, ${sitemapDates.ad
 write('sitemap.xml', templates.sitemap(data, sitemapExtra, sitemapDates.dates));
 
 console.log(`\nBuild complete: ${models.length} models, ${frameworks.length} frameworks, SWE-bench Verified top ${swebench['Verified']?.top.length ?? 0}.`);
+
+// Every file above was written: clear any failed-build mark.
+markBuild(true);
